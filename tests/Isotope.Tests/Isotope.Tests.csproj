@@ -5,11 +5,31 @@
     <PublishAot>true</PublishAot>
     <!-- Test method names use underscores (Given_when_then). -->
     <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <!-- Isotope.TestChild is a framework-dependent helper exe started by ShTests, not linked in (NETSDK1150). -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="TUnit" Version="1.90.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Isotope/Isotope.csproj" />
+    <!-- Built first, not referenced: its output is copied to testchild/ next to the test binary. -->
+    <ProjectReference Include="../Isotope.TestChild/Isotope.TestChild.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <!-- ShTests start the helper from AppContext.BaseDirectory/testchild, for `dotnet test` and the AOT publish. -->
+  <Target Name="CollectTestChild">
+    <MSBuild Projects="../Isotope.TestChild/Isotope.TestChild.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" PropertyName="TestChildDll" />
+    </MSBuild>
+    <ItemGroup>
+      <TestChildFile Include="$([System.IO.Path]::GetDirectoryName($(TestChildDll)))/*" />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopyTestChildToOutput" AfterTargets="Build" DependsOnTargets="CollectTestChild">
+    <Copy SourceFiles="@(TestChildFile)" DestinationFolder="$(OutDir)testchild" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyTestChildToPublish" AfterTargets="Publish" DependsOnTargets="CollectTestChild">
+    <Copy SourceFiles="@(TestChildFile)" DestinationFolder="$(PublishDir)testchild" SkipUnchangedFiles="true" />
+  </Target>
 </Project>
