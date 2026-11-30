@@ -44,7 +44,6 @@
       <li><a href="#planresult">PlanResult</a>
         <ul>
           <li><a href="#executionplan">ExecutionPlan</a></li>
-          <li><a href="#dependencycycle">DependencyCycle</a></li>
           <li><a href="#duplicatetargetname">DuplicateTargetName</a></li>
         </ul>
       </li>
@@ -74,15 +73,15 @@
 
     <!-- ============================================================ Target -->
     <h2 id="target"><code>Target</code></h2>
-<pre class="sig">public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params Target[] DependsOn);</pre>
+<pre class="sig">public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn);</pre>
     <p>A named unit of build work and the targets it depends on.</p>
     <dl class="members">
       <dt>string Name</dt>
       <dd>What you call the target. Names must be unique within a plan, ignoring case (see <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>).</dd>
       <dt>Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run</dt>
       <dd>The work. It receives the run's cancellation token and returns a <a href="#step"><code>Step</code></a>. Return a value for every expected failure; an exception is treated as a bug and reported as <a href="#crashed"><code>Crashed</code></a> by the executor. Honouring the token by throwing <code>OperationCanceledException</code> (for example through <code>Task.Delay(delay, ct)</code>) is fine: once the run is cancelled, that is reported as <a href="#cancelled"><code>Cancelled</code></a>.</dd>
-      <dt>Target[] DependsOn</dt>
-      <dd>The targets that must succeed before this one runs. They are references, not names, so a typo does not compile.</dd>
+      <dt>IReadOnlyList&lt;Target&gt; DependsOn</dt>
+      <dd>The targets that must succeed before this one runs. They are references, not names, so a typo does not compile. The target keeps a read-only copy, taken when it is built or set through <code>with</code>: changing the array you passed in afterwards changes nothing. So a target can only depend on targets that already exist, and no dependency cycle can be built. <code>null</code> throws <code>ArgumentNullException</code>. Each target holds its own list, which record equality compares by reference, so compare targets by reference rather than with <code>==</code>. Changed from earlier builds: <code>DependsOn</code> was the caller's own <code>Target[]</code>, a loop could be made by writing into that array, and <code>Planner.Plan</code> reported it as <code>DependencyCycle</code>. That type is gone from <code>PlanResult</code>; use <code>.Count</code> where you used <code>.Length</code>.</dd>
     </dl>
 <pre data-label="Example"><code>Target restore = new("restore", ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
 Target compile = new("compile", async ct =&gt;
@@ -222,7 +221,7 @@ Step quiet = await Sh.Run("git", ["log", "-1", "--format=%s"], ct, workingDirect
       <li>Targets are identified by reference: a target reached through several paths, or requested twice, is planned once.</li>
       <li>Within a level, targets keep the order in which the walk finished them (dependencies first, in the order you listed them).</li>
       <li>An empty list gives an <code>ExecutionPlan</code> with no levels.</li>
-      <li>It never throws for a bad graph: a loop gives <a href="#dependencycycle"><code>DependencyCycle</code></a>, two different targets with the same name give <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>.</li>
+      <li>It never throws for a bad graph: two different targets with the same name give <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>. A loop cannot be built (see <a href="#target"><code>Target.DependsOn</code></a>).</li>
     </ul>
 <pre data-label="Example"><code>Target restore = new("restore", Done);
 Target lint    = new("lint", Done);
@@ -234,7 +233,6 @@ Target publish = new("publish", Done, test, pack);
 var text = Planner.Plan([publish, lint]) switch
 {
     ExecutionPlan plan =&gt; string.Join(" / ", plan.Levels.Select(level =&gt; string.Join(", ", level.Select(t =&gt; t.Name)))),
-    DependencyCycle cycle =&gt; "cycle: " + string.Join(" &gt; ", cycle.Path),
     DuplicateTargetName duplicate =&gt; "duplicate name: " + duplicate.Name,
 };
 Console.WriteLine(text); <span class="c">// restore, lint / compile / test, pack / publish</span>
@@ -243,25 +241,12 @@ static Task&lt;Step&gt; Done(CancellationToken ct) =&gt; Task.FromResult&lt;Step
 
     <!-- ======================================================== PlanResult -->
     <h2 id="planresult"><code>PlanResult</code></h2>
-<pre class="sig">public union PlanResult(ExecutionPlan, DependencyCycle, DuplicateTargetName);</pre>
+<pre class="sig">public union PlanResult(ExecutionPlan, DuplicateTargetName);</pre>
     <p>What planning returns: a plan, or the reason there is none.</p>
 
     <h3 id="executionplan"><code>ExecutionPlan</code></h3>
 <pre class="sig">public sealed record ExecutionPlan(IReadOnlyList&lt;IReadOnlyList&lt;Target&gt;&gt; Levels);</pre>
     <p>Targets grouped into levels; every target of a level may run concurrently. Pass it to <a href="#executor-run"><code>Executor.Run</code></a>. Build plans with <code>Planner.Plan</code>: the executor trusts the shape of the plan it is given.</p>
-
-    <h3 id="dependencycycle"><code>DependencyCycle</code></h3>
-<pre class="sig">public sealed record DependencyCycle(IReadOnlyList&lt;string&gt; Path);</pre>
-    <p>The dependency graph loops back on itself. <code>Path</code> lists the target names around the loop, starting and ending on the same name. A target that depends on itself gives a path of two.</p>
-<pre data-label="Example"><code>var bDependencies = new Target[1];
-Target b = new("b", Done, bDependencies);
-Target a = new("a", Done, b);
-bDependencies[0] = a; <span class="c">// a &gt; b &gt; a</span>
-
-if (Planner.Plan([a]) is { Value: DependencyCycle cycle })
-    Console.WriteLine(string.Join(" &gt; ", cycle.Path)); <span class="c">// a &gt; b &gt; a</span>
-
-static Task&lt;Step&gt; Done(CancellationToken ct) =&gt; Task.FromResult&lt;Step&gt;(new Ok());</code></pre>
 
     <h3 id="duplicatetargetname"><code>DuplicateTargetName</code></h3>
 <pre class="sig">public sealed record DuplicateTargetName(string Name);</pre>
@@ -432,7 +417,7 @@ Console.WriteLine(p.Get("output", "artifacts"));   <span class="c">// artifacts<
       <li><strong>Target names</strong> come from <code>args</code> as <code>Params</code> reads them (names first, options after, and everything after a bare <code>--</code>). They match, ignoring case, any target passed to <code>Run</code> or reachable through <code>DependsOn</code>.</li>
       <li><strong>No arguments</strong> prints the targets, dependencies first, and returns <code>0</code>.</li>
       <li><strong>Output</strong>: the target list and the summary lines go to standard output, <code>error:</code> lines to standard error.</li>
-      <li><strong>Errors before running</strong> print one <code>error:</code> line to standard error and return <code>2</code>, running nothing: an unknown target name, two targets with the same name, a dependency cycle, or options with no target name (which also prints the target list, to standard output). With output redirected, as in <code>dotnet run build.cs -- deploy &gt; build.log</code>, the reason still reaches the terminal.</li>
+      <li><strong>Errors before running</strong> print one <code>error:</code> line to standard error and return <code>2</code>, running nothing: an unknown target name, two targets with the same name, or options with no target name (which also prints the target list, to standard output). With output redirected, as in <code>dotnet run build.cs -- deploy &gt; build.log</code>, the reason still reaches the terminal.</li>
       <li><strong>Ctrl+C</strong> cancels the run: targets not yet started are reported <code>CANCEL</code>, running ones receive the cancelled token. A second Ctrl+C ends the process at once.</li>
     </ul>
     <div class="table-wrap">
@@ -442,7 +427,7 @@ Console.WriteLine(p.Get("output", "artifacts"));   <span class="c">// artifacts<
         <tbody>
           <tr><td><code>0</code></td><td>every target <code>Succeeded</code>, or there were no arguments (target list)</td></tr>
           <tr><td><code>1</code></td><td>any other outcome: failed, skipped, cancelled, crashed</td></tr>
-          <tr><td><code>2</code></td><td>options without a target, unknown target, duplicate name, or dependency cycle</td></tr>
+          <tr><td><code>2</code></td><td>options without a target, unknown target, or duplicate name</td></tr>
         </tbody>
       </table>
     </div>

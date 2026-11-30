@@ -9,8 +9,8 @@ public static class Build
     /// lines) go to standard error. Ctrl+C cancels the run; a second Ctrl+C ends the process.
     /// </summary>
     /// <returns><c>0</c> when every target succeeded (or the arguments are empty, which lists the targets),
-    /// <c>1</c> when one did not, <c>2</c> for options without a target, an unknown target name, a
-    /// duplicate name or a cycle.</returns>
+    /// <c>1</c> when one did not, <c>2</c> for options without a target, an unknown target name or a
+    /// duplicate name.</returns>
     public static async Task<int> Run(string[] args, params Target[] targets)
     {
         using var cts = new CancellationTokenSource();
@@ -56,7 +56,7 @@ public static class Build
             output.WriteLine("Targets:");
             foreach (var target in known)
             {
-                output.WriteLine(target.DependsOn.Length == 0
+                output.WriteLine(target.DependsOn.Count == 0
                     ? $"  {target.Name}"
                     : $"  {target.Name} (depends on: {string.Join(", ", target.DependsOn.Select(d => d.Name))})");
             }
@@ -90,7 +90,6 @@ public static class Build
         var message = result switch
         {
             ExecutionPlan => null,
-            DependencyCycle cycle => $"dependency cycle: {string.Join(" -> ", cycle.Path)}",
             DuplicateTargetName duplicate => $"two targets are named '{duplicate.Name}'",
         };
         if (message is not null)
