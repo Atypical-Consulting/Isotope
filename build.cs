@@ -1,6 +1,8 @@
-#:project src/Isotope/Isotope.csproj
-// Isotope builds itself: CI and the release run `dotnet run build.cs -- <targets>`.
+#:project src/Isotope.Mcp/Isotope.Mcp.csproj
+// Isotope builds itself: CI and the release run `dotnet run build.cs -- <targets>`, and agents reach
+// the same targets over MCP with `dotnet run build.cs -- --mcp` (.mcp.json).
 using Isotope;
+using Isotope.Mcp;
 
 var config = new Params(args).Get("configuration", "Release");
 
@@ -22,4 +24,4 @@ Target pack = new("pack", async ct =>
     return core is Ok ? await Sh.Run("dotnet", ["pack", "src/Isotope.Mcp", "--no-build", "-c", config, "-o", "artifacts/pkg"], ct) : core;
 }, compile);
 
-return await Build.Run(args, restore, compile, test, testAot, pack);
+return await IsotopeMcp.Run(args, restore, compile, test, testAot, pack);
