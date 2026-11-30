@@ -148,4 +148,32 @@ public static class IsotopeMcp
 
     static CallToolResult Failure(string message) =>
         new() { IsError = true, Content = [new TextContentBlock { Text = message }] };
+
+    // One entry per TargetOutcome case: the switch has no default arm, so a new case fails to compile
+    // here (CS8509) instead of vanishing from the result. `name` is the target's, so the missing
+    // parameter's name goes under `parameter`.
+    internal static JsonObject Entry(TargetReport report)
+    {
+        var name = report.Target.Name;
+        return report.Outcome switch
+        {
+            Succeeded s => new JsonObject { ["name"] = name, ["outcome"] = "succeeded", ["durationMs"] = (long)s.Duration.TotalMilliseconds },
+            Skipped s => new JsonObject { ["name"] = name, ["outcome"] = "skipped", ["reason"] = s.Reason },
+            Cancelled => new JsonObject { ["name"] = name, ["outcome"] = "cancelled" },
+            Crashed c => new JsonObject { ["name"] = name, ["outcome"] = "crashed", ["exception"] = Exception(c.Error.GetType().Name, c.Error.Message) },
+            ToolFailed f => new JsonObject { ["name"] = name, ["outcome"] = "toolFailed", ["tool"] = f.Tool, ["exitCode"] = f.ExitCode, ["outputTail"] = Lines(f.OutputTail) },
+            ToolTimedOut t => new JsonObject { ["name"] = name, ["outcome"] = "toolTimedOut", ["tool"] = t.Tool, ["afterMs"] = (long)t.After.TotalMilliseconds },
+            ToolNotFound n => new JsonObject { ["name"] = name, ["outcome"] = "toolNotFound", ["tool"] = n.Tool },
+            MissingParameter m => new JsonObject { ["name"] = name, ["outcome"] = "missingParameter", ["parameter"] = m.Name },
+            // default(TargetOutcome): a caller bug, never a pass (as Reporter reads it).
+            null => new JsonObject { ["name"] = name, ["outcome"] = "crashed", ["exception"] = Exception("", "no outcome") },
+        };
+
+        static JsonObject Exception(string type, string message) => new() { ["type"] = type, ["message"] = message };
+
+        // The lines of a tail, as Reporter splits them; a blank tail has none.
+        static JsonArray Lines(string tail) => string.IsNullOrWhiteSpace(tail)
+            ? []
+            : new([.. tail.ReplaceLineEndings("\n").Split('\n').Select(line => (JsonNode)line)]);
+    }
 }
