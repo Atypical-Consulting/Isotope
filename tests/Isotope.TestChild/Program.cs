@@ -8,6 +8,7 @@ using System.Globalization;
 //   spam <bytes> [n]    write ~bytes of numbered lines, alternating stdout/stderr, then exit n
 //   spawn-and-sleep     start a grandchild (sleep 60000), print its PID, sleep 60000
 //   read-stdin          read stdin to EOF, print "eof"
+//   cwd                 print the current directory
 static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
 switch (args[0])
@@ -40,6 +41,9 @@ switch (args[0])
     case "read-stdin":
         Console.In.ReadToEnd();
         Console.WriteLine("eof");
+        return 0;
+    case "cwd":
+        Console.WriteLine(Environment.CurrentDirectory);
         return 0;
     default:
         Console.Error.WriteLine($"unknown mode {args[0]}");

@@ -8,8 +8,10 @@ public static class Sh
 {
     const int TailLines = 20;
 
-    // ENOENT on Unix and ERROR_FILE_NOT_FOUND on Windows are both 2.
+    // ENOENT on Unix and ERROR_FILE_NOT_FOUND on Windows are both 2; Windows says 3 when a folder
+    // in the tool's path is missing.
     const int FileNotFound = 2;
+    const int PathNotFound = 3;
 
     /// <summary>
     /// Runs <paramref name="tool"/> with <paramref name="args"/> passed verbatim (no quoting) and
@@ -18,6 +20,7 @@ public static class Sh
     /// <paramref name="timeout"/> elapses or <paramref name="ct"/> is cancelled, the whole process tree
     /// is killed and <see cref="ToolTimedOut"/> or <see cref="Cancelled"/> is returned.
     /// </summary>
+    /// <exception cref="DirectoryNotFoundException"><paramref name="workingDirectory"/> does not exist.</exception>
     /// <remarks>
     /// ponytail: no Windows PATHEXT lookup, so <c>npm</c> must be called as <c>npm.cmd</c> there;
     /// add it when a real build needs it.
@@ -32,8 +35,25 @@ public static class Sh
     {
         ArgumentNullException.ThrowIfNull(tool);
         ArgumentNullException.ThrowIfNull(args);
-        var writer = output ?? Console.Out;
+        if (workingDirectory is not null && !Directory.Exists(workingDirectory))
+        {
+            // Checked here: Unix would report it as ENOENT, indistinguishable from a missing tool.
+            throw new DirectoryNotFoundException($"Working directory '{workingDirectory}' does not exist.");
+        }
 
+        if (ct.IsCancellationRequested)
+        {
+            return new Cancelled();
+        }
+
+        // Armed before the tool starts, so an invalid timeout throws without leaving a process behind.
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (timeout is { } limit)
+        {
+            stop.CancelAfter(limit);
+        }
+
+        var writer = output ?? Console.Out;
         var startInfo = new ProcessStartInfo(tool)
         {
             RedirectStandardInput = true,
@@ -74,7 +94,7 @@ public static class Sh
         {
             process.Start();
         }
-        catch (Win32Exception e) when (e.NativeErrorCode == FileNotFound)
+        catch (Win32Exception e) when (e.NativeErrorCode is FileNotFound or PathNotFound)
         {
             return new ToolNotFound(tool);
         }
@@ -83,12 +103,6 @@ public static class Sh
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        if (timeout is { } limit)
-        {
-            stop.CancelAfter(limit);
-        }
-
         try
         {
             // Also waits for both streams to reach EOF, so every line has been written by now.
@@ -96,9 +110,11 @@ public static class Sh
         }
         catch (OperationCanceledException)
         {
+            // Decided before the kill: a cancel arriving while we wait for the tree to die is not the cause.
+            var cancelled = ct.IsCancellationRequested;
             process.Kill(entireProcessTree: true);
             await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-            return ct.IsCancellationRequested ? new Cancelled() : new ToolTimedOut(tool, timeout.GetValueOrDefault());
+            return cancelled ? new Cancelled() : new ToolTimedOut(tool, timeout.GetValueOrDefault());
         }
 
         if (process.ExitCode == 0)

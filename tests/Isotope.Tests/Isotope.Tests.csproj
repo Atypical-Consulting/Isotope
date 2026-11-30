@@ -25,6 +25,7 @@
     <ItemGroup>
       <TestChildFile Include="$([System.IO.Path]::GetDirectoryName($(TestChildDll)))/*" />
     </ItemGroup>
+    <Error Condition="'@(TestChildFile)' == ''" Text="Isotope.TestChild output not found next to $(TestChildDll)." />
   </Target>
   <Target Name="CopyTestChildToOutput" AfterTargets="Build" DependsOnTargets="CollectTestChild">
     <Copy SourceFiles="@(TestChildFile)" DestinationFolder="$(OutDir)testchild" SkipUnchangedFiles="true" />

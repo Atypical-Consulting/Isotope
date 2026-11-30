@@ -92,6 +92,7 @@ public class ShTests
         var step = await Sh.Run(Child, ["spawn-and-sleep"], timeout: TimeSpan.FromSeconds(3), output: output);
 
         await Assert.That(Describe(step)).IsEqualTo("timed out after 3000 ms");
+        await Assert.That(output.ToString()).Contains("grandchild ");
         await Assert.That(await IsAliveAfterGrace(GrandchildPid(output.ToString()))).IsFalse();
     }
 
@@ -130,6 +131,44 @@ public class ShTests
 
         var tailLines = step.Value is ToolFailed failed ? failed.OutputTail.Split('\n').Length : -1;
         await Assert.That(tailLines).IsEqualTo(20);
+        // Each stream keeps its order and line 0 has 24 stdout lines after it, so it can never be in the tail.
+        await Assert.That(step.Value is ToolFailed f && !f.OutputTail.Contains("00000000 ", StringComparison.Ordinal)).IsTrue();
+    }
+
+    [Test]
+    public async Task Run_tool_in_a_missing_folder_returns_ToolNotFound()
+    {
+        var tool = Path.Combine(AppContext.BaseDirectory, "no-such-folder", "tool");
+
+        var step = await Sh.Run(tool, [], output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo($"not found {tool}");
+    }
+
+    [Test]
+    public async Task Run_missing_working_directory_throws_before_starting()
+    {
+        var missing = Path.Combine(AppContext.BaseDirectory, "no-such-folder");
+
+        await Assert.That(() => Sh.Run(Child, ["exit", "0"], workingDirectory: missing, output: TextWriter.Null))
+            .Throws<DirectoryNotFoundException>();
+    }
+
+    [Test]
+    public async Task Run_already_cancelled_token_returns_Cancelled_without_starting()
+    {
+        // A missing tool would say ToolNotFound if Run tried to start it.
+        var step = await Sh.Run("isotope-no-such-tool", [], output: TextWriter.Null, ct: new CancellationToken(canceled: true));
+
+        await Assert.That(Describe(step)).IsEqualTo("cancelled");
+    }
+
+    [Test]
+    public async Task Run_invalid_timeout_throws_before_starting()
+    {
+        // A missing tool would say ToolNotFound if Run tried to start it before arming the timeout.
+        await Assert.That(() => Sh.Run("isotope-no-such-tool", [], timeout: TimeSpan.FromSeconds(-5), output: TextWriter.Null))
+            .Throws<ArgumentOutOfRangeException>();
     }
 
     static int GrandchildPid(string output) =>
