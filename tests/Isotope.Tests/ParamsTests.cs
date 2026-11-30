@@ -56,6 +56,28 @@ public class ParamsTests
     }
 
     [Test]
+    public async Task Params_empty_environment_variable_uses_fallback()
+    {
+        await Assert.That(Of([], env: "").Get("configuration", "Release")).IsEqualTo("Release");
+    }
+
+    [Test]
+    public async Task Params_default_environment_reads_process_environment()
+    {
+        var name = "t" + Guid.NewGuid().ToString("N");
+        var variable = "ISOTOPE_" + name.ToUpperInvariant();
+        Environment.SetEnvironmentVariable(variable, "from-process");
+        try
+        {
+            await Assert.That(new Params([]).Get(name)).IsEqualTo("from-process");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, null);
+        }
+    }
+
+    [Test]
     public async Task Params_option_names_ignore_case_and_last_wins()
     {
         var p = Of(["--Configuration", "Debug", "--configuration=Release"]);

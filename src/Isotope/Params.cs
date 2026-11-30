@@ -48,14 +48,16 @@ public sealed class Params
 
     /// <summary>
     /// The value of option <paramref name="name"/>, else the environment variable <c>ISOTOPE_&lt;NAME&gt;</c>
-    /// (upper case, <c>-</c> becomes <c>_</c>), else <see langword="null"/>.
+    /// (upper case, <c>-</c> becomes <c>_</c>; an empty variable counts as unset), else <see langword="null"/>.
     /// </summary>
     public string? Get(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return options.TryGetValue(name, out var value)
-            ? value
-            : environment("ISOTOPE_" + name.ToUpperInvariant().Replace('-', '_'));
+        if (options.TryGetValue(name, out var value))
+            return value;
+
+        var fromEnvironment = environment("ISOTOPE_" + name.ToUpperInvariant().Replace('-', '_'));
+        return string.IsNullOrEmpty(fromEnvironment) ? null : fromEnvironment;
     }
 
     /// <summary>Like <see cref="Get(string)"/>, returning <paramref name="fallback"/> when there is no value.</summary>

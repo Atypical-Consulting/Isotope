@@ -36,8 +36,8 @@ return await Build.Run(args, restore, compile, test);
 dotnet run build.cs -- test --configuration Debug
 ```
 
-Run with no target to list the targets. The exit code is `0` when every target succeeded, `1` when
-one did not, and `2` for an unknown target name or a broken graph. Reference:
+Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
+one did not, and `2` for a usage error (no or unknown target name) or a broken graph. Reference:
 [`Params`](docs/reference/params.md), [`Build.Run`](docs/reference/build.md),
 [`Reporter`](docs/reference/reporter.md), [`Sh.Run`](docs/reference/sh.md),
 [`Executor`](docs/reference/executor.md).

@@ -8,15 +8,23 @@ public static class Build
     /// target to the console and returns the process exit code. Ctrl+C cancels the run; a second
     /// Ctrl+C ends the process.
     /// </summary>
-    /// <returns><c>0</c> when every target succeeded (or none was named, which lists the targets),
-    /// <c>1</c> when one did not, <c>2</c> for an unknown target name, a duplicate name or a cycle.</returns>
+    /// <returns><c>0</c> when every target succeeded (or the arguments are empty, which lists the targets),
+    /// <c>1</c> when one did not, <c>2</c> for options without a target, an unknown target name, a
+    /// duplicate name or a cycle.</returns>
     public static async Task<int> Run(string[] args, params Target[] targets)
     {
         using var cts = new CancellationTokenSource();
         void OnCancel(object? sender, ConsoleCancelEventArgs e)
         {
-            e.Cancel = !cts.IsCancellationRequested;
-            cts.Cancel();
+            try
+            {
+                e.Cancel = !cts.IsCancellationRequested;
+                cts.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Ctrl+C landed while the run was returning: nothing left to cancel.
+            }
         }
 
         Console.CancelKeyPress += OnCancel;
@@ -40,6 +48,11 @@ public static class Build
         var names = new Params(args).Targets;
         if (names.Count == 0)
         {
+            // Options but no target: a flag placed before the target swallowed it as its value.
+            // Fail rather than exit 0 having run nothing.
+            if (args.Length > 0)
+                output.WriteLine("error: no target named (put target names before options)");
+
             output.WriteLine("Targets:");
             foreach (var target in known)
             {
@@ -48,7 +61,7 @@ public static class Build
                     : $"  {target.Name} (depends on: {string.Join(", ", target.DependsOn.Select(d => d.Name))})");
             }
 
-            return 0;
+            return args.Length > 0 ? 2 : 0;
         }
 
         var requested = new List<Target>();
@@ -56,7 +69,7 @@ public static class Build
         {
             if (known.Find(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } target)
             {
-                output.WriteLine($"error: unknown target '{name}' (run with no target to list them)");
+                output.WriteLine($"error: unknown target '{name}' (run with no arguments to list them)");
                 return 2;
             }
 

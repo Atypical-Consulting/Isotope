@@ -11,7 +11,7 @@ public static Task<int> Run(string[] args, params Target[] targets);
 
 - **Target names** come from `args` as `Params` reads them (names first, options after). They match
   case-insensitively any target passed to `Run` or reachable through `DependsOn`.
-- **No target named** prints the targets, dependencies first, and returns `0`:
+- **No arguments** prints the targets, dependencies first, and returns `0`:
 
   ```text
   Targets:
@@ -21,8 +21,9 @@ public static Task<int> Run(string[] args, params Target[] targets);
   ```
 
 - **Errors before running** print one `error:` line and return `2`, running nothing: an unknown
-  target name, two targets with the same name, or a dependency cycle (`error: dependency cycle:
-  a -> b -> a`).
+  target name, two targets with the same name, a dependency cycle (`error: dependency cycle:
+  a -> b -> a`), or options with no target name. The last one also prints the target list: it is
+  what `--verbose test` gives, since `test` is read as the flag's value.
 - **The run** goes through `Executor.Run`, then `Reporter.Write` prints one line per target.
 - **Ctrl+C** cancels the run: targets not yet started are reported `CANCEL`, running ones receive
   the cancelled token. A second Ctrl+C ends the process at once.
@@ -31,9 +32,9 @@ public static Task<int> Run(string[] args, params Target[] targets);
 
 | Code | When |
 |---:|---|
-| `0` | every target `Succeeded`, or no target was named |
+| `0` | every target `Succeeded`, or there were no arguments (target list) |
 | `1` | any other outcome (failed, skipped, cancelled, crashed) |
-| `2` | unknown target, duplicate name, or dependency cycle |
+| `2` | options without a target, unknown target, duplicate name, or dependency cycle |
 
 ## Example
 

@@ -25,7 +25,8 @@ Target names first, then options:
 | `--verbose` | option `verbose` = `"true"` (a bare flag, or one followed by another `--` token) |
 
 `--name` takes the next token as its value unless that token starts with `--`. So
-`--verbose test` reads `test` as the value of `verbose`: put target names first. Option names ignore
+`--verbose test` reads `test` as the value of `verbose`: put target names first (`Build.Run`
+reports options with no target as an error). Option names ignore
 case; when an option repeats, the last value wins.
 
 ## Lookup order
@@ -34,7 +35,7 @@ case; when an option repeats, the last value wins.
 
 1. the option `--name` from the arguments;
 2. the environment variable `ISOTOPE_<NAME>`, upper case with `-` turned into `_`
-   (`nuget-api-key` reads `ISOTOPE_NUGET_API_KEY`);
+   (`nuget-api-key` reads `ISOTOPE_NUGET_API_KEY`); an empty variable counts as unset;
 3. `null`, or `fallback` with `Get(name, fallback)`.
 
 Pass `environment` to replace the environment lookup, for example in a test.
@@ -44,7 +45,7 @@ Pass `environment` to replace the environment lookup, for example in a test.
 ```csharp
 var p = new Params(["test", "pack", "--configuration", "Debug", "--verbose"]);
 
-p.Targets;                         // ["test", "pack"]
+var targets = p.Targets;           // ["test", "pack"]
 p.Get("configuration");            // "Debug"
 p.Get("verbose");                  // "true"
 p.Get("output", "artifacts");      // ISOTOPE_OUTPUT if set, else "artifacts"

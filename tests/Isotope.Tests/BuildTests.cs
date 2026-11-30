@@ -33,7 +33,7 @@ public class BuildTests
 
         Target restore = new("restore", ct => Sh(new Ok(), "dotnet", "restore"));
         Target compile = new("compile", ct => Sh(compileResult, "dotnet", "build", "-c", config, "--no-restore"), restore);
-        Target test    = new("test",    ct => Sh(new Ok(), "dotnet", "test", "--no-build", "-c", config), compile);
+        Target test = new("test", ct => Sh(new Ok(), "dotnet", "test", "--no-build", "-c", config), compile);
 
         var (code, output) = await Run(args, restore, compile, test);
         return (code, output, string.Join("; ", ran));
@@ -65,19 +65,30 @@ public class BuildTests
         var (code, output) = await Run(["test", "deploy"], T("test"));
 
         await Assert.That(code).IsEqualTo(2);
-        await Assert.That(output).IsEqualTo("error: unknown target 'deploy' (run with no target to list them)\n");
+        await Assert.That(output).IsEqualTo("error: unknown target 'deploy' (run with no arguments to list them)\n");
     }
 
     [Test]
     public async Task Run_no_target_lists_targets_with_dependencies_and_returns_0()
     {
         var restore = T("restore");
+        var lint = T("lint");
         var compile = T("compile", restore);
 
-        var (code, output) = await Run(["--configuration", "Debug"], T("test", compile), T("lint"));
+        var (code, output) = await Run([], T("test", compile, lint), lint);
 
         await Assert.That(code).IsEqualTo(0);
-        await Assert.That(output).IsEqualTo("Targets:\n  restore\n  lint\n  compile (depends on: restore)\n  test (depends on: compile)\n");
+        await Assert.That(output).IsEqualTo("Targets:\n  restore\n  lint\n  compile (depends on: restore)\n  test (depends on: compile, lint)\n");
+    }
+
+    [Test]
+    public async Task Run_options_without_target_returns_2_and_lists_targets()
+    {
+        // `--verbose test` reads `test` as the flag's value: no target is named.
+        var (code, output) = await Run(["--verbose", "test"], T("test"));
+
+        await Assert.That(code).IsEqualTo(2);
+        await Assert.That(output).IsEqualTo("error: no target named (put target names before options)\nTargets:\n  test\n");
     }
 
     [Test]

@@ -24,7 +24,8 @@ Labels are ASCII, so no console encoding can garble them. One line shape per `Ta
 | `ToolNotFound` | `FAIL   pack: nuget not found` |
 | `MissingParameter` | `FAIL   push: missing parameter 'api-key'` |
 
-`ToolFailed` does not repeat the tool's output: `Sh.Run` has already streamed it.
+`ToolFailed` does not repeat the tool's output: `Sh.Run` has already streamed it. A multi-line
+exception message is joined onto one line.
 
 ## Example
 
