@@ -49,8 +49,8 @@
 
     <h2 id="targets">Targets and dependencies</h2>
     <p>A target is a plain C# record. It has a name, a function that does the work and returns a <code>Step</code>, and the targets it depends on:</p>
-<pre data-label="C#"><code>public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params Target[] DependsOn);</code></pre>
-    <p>Dependencies are references to other <code>Target</code> values, not strings. A typo is a compile error, and renaming a target is an ordinary refactoring. There is no base class to inherit, no attribute to discover and no registry: the targets you pass to the planner, and everything they depend on, are the build.</p>
+<pre data-label="C#"><code>public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn);</code></pre>
+    <p>Dependencies are references to other <code>Target</code> values, not strings. A typo is a compile error, and renaming a target is an ordinary refactoring. The target keeps its own read-only copy of them, so a target can only depend on targets that already exist: a dependency cycle cannot be built. There is no base class to inherit, no attribute to discover and no registry: the targets you pass to the planner, and everything they depend on, are the build.</p>
 <pre data-label="C#"><code>Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
 Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore"], ct), restore);</code></pre>
     <p>Target names must be unique, ignoring case, because they are what you type on the command line. A target reached through several paths (a diamond) is still planned once, by reference.</p>
@@ -67,7 +67,7 @@ Target publish = new("publish", Done, test, pack);
 <span class="c">// restore, lint / compile / test, pack / publish</span>
 var plan = Planner.Plan([publish, lint]);</code></pre>
     <p>Here <code>restore</code> and <code>lint</code> start together, <code>test</code> and <code>pack</code> start together once <code>compile</code> is done, and <code>publish</code> waits for both. The only limit on parallelism is the dependency graph you wrote.</p>
-    <p>Planning cannot throw on a bad graph. It returns a <code>PlanResult</code> union: an <code>ExecutionPlan</code>, or a <code>DependencyCycle</code> carrying the loop (<code>a &gt; b &gt; a</code>), or a <code>DuplicateTargetName</code>.</p>
+    <p>Planning cannot throw on a bad graph. It returns a <code>PlanResult</code> union: an <code>ExecutionPlan</code>, or a <code>DuplicateTargetName</code>.</p>
     <p><code>Executor.Run</code> runs a plan level by level: every target of a level starts at once on the thread pool, and the next level starts when the whole level has finished. A target runs only if all its dependencies <code>Succeeded</code>. Otherwise it is reported <code>Skipped</code>, naming the dependency that did not succeed, and the independent targets keep running. With <code>publish</code> depending on <code>test</code> and <code>pack</code>, a failing <code>test</code> gives:</p>
 <pre data-label="Output"><code>test: dotnet exited with 1
 pack: ok in 0.4 s
