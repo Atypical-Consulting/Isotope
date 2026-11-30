@@ -128,13 +128,33 @@ public static class Sh
             // The exit alone: a grandchild that inherited stdout/stderr can keep the streams open long after.
             await exited.Task.WaitAsync(stop.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!process.HasExited)
         {
             // Decided before the kill: a cancel arriving while we wait for the tree to die is not the cause.
             var cancelled = ct.IsCancellationRequested;
-            process.Kill(entireProcessTree: true);
-            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (Exception e) when (e is AggregateException or Win32Exception or InvalidOperationException)
+            {
+                // A tree member that cannot be killed, or the tool exiting meanwhile: still a timeout or cancel.
+            }
+
+            // Bounded like the drain: a survivor of the kill can hold the streams open too.
+            await Task.WhenAll(exited.Task, stdoutClosed.Task, stderrClosed.Task)
+                .WaitAsync(TimeSpan.FromMilliseconds(DrainGraceMs))
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            lock (writer)
+            {
+                finished = true;
+            }
+
             return cancelled ? new Cancelled() : new ToolTimedOut(tool, timeout.GetValueOrDefault());
+        }
+        catch (OperationCanceledException)
+        {
+            // The tool exited before the timeout or cancel fired: its exit code is the result.
         }
 
         // Lines still in flight when the tool exited reach the writer, unless a grandchild keeps the pipe open.
