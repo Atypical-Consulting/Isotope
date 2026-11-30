@@ -103,6 +103,11 @@ OK     test (1.3 s)
 OK     pack (0.3 s)
 OK     publish (0.3 s)</code></pre>
     <p>Options can also come from the environment: <code>--configuration</code> falls back to <code>ISOTOPE_CONFIGURATION</code>. The first run compiles <code>build.cs</code>; later runs reuse the cached build until the file changes.</p>
+    <p>In CI every job starts cold, so that first run prints nothing while it restores and compiles <code>build.cs</code> and what it references: from a few seconds to a minute on GitHub-hosted runners, Windows being the slowest. Run <code>dotnet build build.cs</code> as its own step first so the cost shows up, timed, on its own line; the <code>dotnet run build.cs</code> step after it reuses the compiled app:</p>
+<pre data-label="GitHub Actions"><code>- name: Compile build.cs
+  run: dotnet build build.cs
+- name: Build
+  run: dotnet run build.cs -- test pack</code></pre>
     <div class="table-wrap">
       <table>
         <caption class="sr-only">Exit codes</caption>
