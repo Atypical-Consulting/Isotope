@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -147,6 +148,29 @@ public class ShTests
     }
 
     [Test]
+    public async Task Run_tool_exits_while_a_grandchild_holds_the_output_returns_Ok_with_its_lines()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        try
+        {
+            // The tool exits at once; only the grandchild holds the output open. The fix returns about
+            // 2 s after the exit. The 30 s timeout only bounds a regression, which would still report
+            // Ok (the tool exited before it fired), so the elapsed time is what catches it.
+            var started = Stopwatch.GetTimestamp();
+            var step = await Sh.Run(Child, ["spawn-and-exit"], timeout: TimeSpan.FromSeconds(30), output: output);
+            var elapsed = Stopwatch.GetElapsedTime(started);
+
+            await Assert.That(Describe(step)).IsEqualTo("ok");
+            await Assert.That(elapsed).IsLessThan(TimeSpan.FromSeconds(10));
+            await Assert.That(output.ToString()).Contains("grandchild ");
+        }
+        finally
+        {
+            KillIfRunning(output.ToString());
+        }
+    }
+
+    [Test]
     public async Task Run_large_output_on_both_streams_completes_without_deadlock()
     {
         var step = await Sh.Run(Child, ["spam", "10000000"], timeout: TimeSpan.FromSeconds(30), output: TextWriter.Null);
@@ -204,6 +228,29 @@ public class ShTests
 
     static int GrandchildPid(string output) =>
         int.Parse(output.ReplaceLineEndings("\n").Split('\n').First(l => l.StartsWith("grandchild ", StringComparison.Ordinal))[11..], CultureInfo.InvariantCulture);
+
+    static void KillIfRunning(string output)
+    {
+        if (!output.Contains("grandchild ", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        try
+        {
+            using var grandchild = Process.GetProcessById(GrandchildPid(output));
+
+            // The PID may have been reused if the grandchild died early: only kill our own helper.
+            if (grandchild.ProcessName == "Isotope.TestChild")
+            {
+                grandchild.Kill();
+            }
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception)
+        {
+            // Already gone, exited between the lookup and the kill, or not ours to kill.
+        }
+    }
 
     // A killed process can linger briefly until it is reaped; give it a few seconds.
     static async Task<bool> IsAliveAfterGrace(int pid)
