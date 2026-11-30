@@ -42,3 +42,5 @@ jobs:
         with:
           name: package
           path: artifacts/pkg/*.nupkg
+          # build.cs owns the pack path now; the release job pushes from the same folder.
+          if-no-files-found: error
