@@ -7,9 +7,6 @@ on:
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
-  # TEMPORARY (#28): workflow_dispatch only works once the file is on main, so prove it on the PR.
-  pull_request:
-    paths: [.github/workflows/mutation.yml]
 
 permissions:
   contents: read
