@@ -114,6 +114,24 @@ public class ShTests
         await Assert.That(await IsAliveAfterGrace(GrandchildPid(output.ToString()))).IsFalse();
     }
 
+    [Test]
+    public async Task Run_large_output_on_both_streams_completes_without_deadlock()
+    {
+        var step = await Sh.Run(Child, ["spam", "10000000"], timeout: TimeSpan.FromSeconds(30), output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+    }
+
+    [Test]
+    public async Task Run_failed_output_tail_holds_only_the_last_20_lines()
+    {
+        // 50 lines, then exit 3.
+        var step = await Sh.Run(Child, ["spam", "5000", "3"], timeout: TimeSpan.FromSeconds(30), output: TextWriter.Null);
+
+        var tailLines = step.Value is ToolFailed failed ? failed.OutputTail.Split('\n').Length : -1;
+        await Assert.That(tailLines).IsEqualTo(20);
+    }
+
     static int GrandchildPid(string output) =>
         int.Parse(output.ReplaceLineEndings("\n").Split('\n').First(l => l.StartsWith("grandchild ", StringComparison.Ordinal))[11..], CultureInfo.InvariantCulture);
 
