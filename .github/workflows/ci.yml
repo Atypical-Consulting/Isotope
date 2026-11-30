@@ -58,6 +58,18 @@ jobs:
           fi
           grep -qx "FAIL   $fixtures/bad.md:3" "$RUNNER_TEMP/bad.log"
           grep -qx "FAIL   $fixtures/bad.html:2" "$RUNNER_TEMP/bad.log"
+      # docs/llms.txt, llms-full.txt and the <page>.html.md companions are generated from the pages
+      # (#56): regenerating must change nothing, so a page edited without running the script fails.
+      - name: Markdown companions and llms.txt are up to date
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          dotnet run scripts/gen-llms.cs
+          if [ -n "$(git status --porcelain docs/)" ]; then
+            git status --short docs/
+            git diff docs/
+            echo "::error::docs/ is out of date with its generator. Run 'dotnet run scripts/gen-llms.cs' and commit the result."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'ubuntu-latest'
         with:
