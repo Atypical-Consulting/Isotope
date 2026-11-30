@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -152,10 +153,15 @@ public class ShTests
         using var output = new StringWriter(CultureInfo.InvariantCulture);
         try
         {
-            // The safety timeout only bounds a regression: the fix returns about 2 s after the tool exits.
+            // The tool exits at once; only the grandchild holds the output open. The fix returns about
+            // 2 s after the exit. The 30 s timeout only bounds a regression, which would still report
+            // Ok (the tool exited before it fired), so the elapsed time is what catches it.
+            var started = Stopwatch.GetTimestamp();
             var step = await Sh.Run(Child, ["spawn-and-exit"], timeout: TimeSpan.FromSeconds(30), output: output);
+            var elapsed = Stopwatch.GetElapsedTime(started);
 
             await Assert.That(Describe(step)).IsEqualTo("ok");
+            await Assert.That(elapsed).IsLessThan(TimeSpan.FromSeconds(10));
             await Assert.That(output.ToString()).Contains("grandchild ");
         }
         finally
@@ -233,15 +239,16 @@ public class ShTests
         try
         {
             using var grandchild = Process.GetProcessById(GrandchildPid(output));
-            grandchild.Kill();
+
+            // The PID may have been reused if the grandchild died early: only kill our own helper.
+            if (grandchild.ProcessName == "Isotope.TestChild")
+            {
+                grandchild.Kill();
+            }
         }
-        catch (ArgumentException)
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception)
         {
-            // Already gone.
-        }
-        catch (InvalidOperationException)
-        {
-            // Exited between the lookup and the kill.
+            // Already gone, exited between the lookup and the kill, or not ours to kill.
         }
     }
 
