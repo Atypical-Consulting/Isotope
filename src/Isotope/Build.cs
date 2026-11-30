@@ -5,7 +5,7 @@ public static class Build
 {
     /// <summary>
     /// Runs the targets named in <paramref name="args"/> and their dependencies, prints one line per
-    /// target to standard output and returns the process exit code. Usage errors (the <c>error:</c>
+    /// target (with a failing tool's output tail under it, see <see cref="Reporter.Write"/>) to standard output and returns the process exit code. Usage errors (the <c>error:</c>
     /// lines) go to standard error. Ctrl+C cancels the run; a second Ctrl+C ends the process.
     /// </summary>
     /// <returns><c>0</c> when every target succeeded (or the arguments are empty, which lists the targets),

@@ -5,7 +5,12 @@ namespace Isotope;
 /// <summary>Prints a run's summary and turns it into a process exit code.</summary>
 public static class Reporter
 {
-    /// <summary>Writes one ASCII line per report to <paramref name="output"/>.</summary>
+    /// <summary>
+    /// Writes one ASCII status line per report to <paramref name="output"/>. Under a
+    /// <see cref="ToolFailed"/> line come the lines of its <see cref="ToolFailed.OutputTail"/>, indented by
+    /// four spaces and written as the tool printed them, so the cause stays next to its target even when
+    /// parallel tools interleaved their output. A blank tail adds nothing.
+    /// </summary>
     /// <returns><c>0</c> when every outcome is <see cref="Succeeded"/>, otherwise <c>1</c>.</returns>
     public static int Write(IReadOnlyList<TargetReport> reports, TextWriter output)
     {
@@ -31,6 +36,11 @@ public static class Reporter
             if (report.Outcome.Value is not Succeeded)
                 exitCode = 1;
             output.WriteLine(line);
+            if (report.Outcome.Value is ToolFailed failed && !string.IsNullOrWhiteSpace(failed.OutputTail))
+            {
+                foreach (var tailLine in failed.OutputTail.ReplaceLineEndings("\n").Split('\n'))
+                    output.WriteLine($"    {tailLine}".TrimEnd());
+            }
         }
 
         return exitCode;
