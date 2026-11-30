@@ -10,7 +10,8 @@ static state, exceptions as control flow, and a single maintainer.
   as a Native AOT binary in CI. A trim/AOT warning fails the build.
 - **No mutable static state.** Pass context explicitly (`Params`, `CancellationToken`, ...).
 - **Expected failures are values, not exceptions.** Use C# 15 `union` types. Exceptions are only
-  for bugs; the Executor converts an exception thrown by a user action into a `Crashed` outcome.
+  for bugs; the Executor converts an exception thrown by a user action into a `Crashed` outcome,
+  except an `OperationCanceledException` thrown once the run's token is cancelled: that is `Cancelled`.
 - **Unions stay flat.** A union nested in another does not convert implicitly (CS0029). Never expose
   or rely on `default(SomeUnion)`: its `Value` is null and a switch without a null arm throws
   `SwitchExpressionException` at runtime with no compiler warning.
