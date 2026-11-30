@@ -25,6 +25,13 @@
   --sc-accent: #ffb547;
   --sc-accent-ink: #1a1205;
   --ok: #74d49f;
+  /* Code tokens, set by assets/highlight.js. Each is AA (>= 4.5:1) on --sc-surface. */
+  --sc-code-keyword: #c8a6ff;
+  --sc-code-type: #7fd1e6;
+  --sc-code-string: #a8d8a0;
+  --sc-code-number: #f2b380;
+  --sc-code-directive: var(--sc-accent);
+  --sc-code-comment: #8a929d;
   --sc-hairline: color-mix(in oklab, var(--sc-ink) 12%, transparent);
   --sc-hairline-strong: color-mix(in oklab, var(--sc-ink) 22%, transparent);
   --sc-font-display: "Geist", system-ui, sans-serif;
@@ -176,7 +183,12 @@ table { font-variant-numeric: tabular-nums; }
   content: attr(data-label); position: absolute; top: 0.7rem; left: 1.25rem;
   font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sc-ink-soft);
 }
-.c { color: #8a929d; }
+.c { color: var(--sc-code-comment); }
+.hl-k { color: var(--sc-code-keyword); }
+.hl-t { color: var(--sc-code-type); }
+.hl-s { color: var(--sc-code-string); }
+.hl-n { color: var(--sc-code-number); }
+.hl-d { color: var(--sc-code-directive); }
 
 .note {
   margin: 0 0 1.5rem; padding: 1rem 1.2rem;
