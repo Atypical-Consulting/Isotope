@@ -16,7 +16,7 @@ program, and keeps the core small enough to stay maintained:
 
 > Status: pre-release (v0.1 in progress). Requires the .NET 11 SDK.
 
-## Example (target API for v0.1)
+## Example
 
 ```csharp
 #:package Isotope@0.1.0
@@ -35,6 +35,12 @@ return await Build.Run(args, restore, compile, test);
 ```sh
 dotnet run build.cs -- test --configuration Debug
 ```
+
+Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
+one did not, and `2` for a usage error (no or unknown target name) or a broken graph. Reference:
+[`Params`](docs/reference/params.md), [`Build.Run`](docs/reference/build.md),
+[`Reporter`](docs/reference/reporter.md), [`Sh.Run`](docs/reference/sh.md),
+[`Executor`](docs/reference/executor.md).
 
 ## Development
 
