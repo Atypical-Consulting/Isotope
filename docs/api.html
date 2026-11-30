@@ -367,7 +367,7 @@ if (Planner.Plan([flaky]).Value is ExecutionPlan plan)
         </tbody>
       </table>
     </div>
-    <p><code>ToolFailed</code> does not repeat the tool's output: <code>Sh.Run</code> has already streamed it. A multi-line exception message is joined onto one line.</p>
+    <p>Under a <code>ToolFailed</code> line come the lines of its <code>OutputTail</code> (the tool's last 20 output lines), indented by four spaces, so the cause stays next to its target even when targets running in parallel interleaved their streamed output. An empty tail adds nothing. A multi-line exception message is joined onto one line.</p>
 <pre data-label="Example"><code>Target compile = new("compile", ct =&gt; Task.FromResult&lt;Step&gt;(new ToolFailed("dotnet", 1, "error CS1002")));
 Target test    = new("test",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()), compile);
 Target lint    = new("lint",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
@@ -377,6 +377,7 @@ if (Planner.Plan([test, lint]).Value is not ExecutionPlan plan)
 
 return Reporter.Write(await Executor.Run(plan), Console.Out);</code></pre>
 <pre data-label="Output (exit code 1)"><code>FAIL   compile: dotnet exited with code 1
+    error CS1002
 OK     lint (0.0 s)
 SKIP   test: dependency 'compile' did not succeed</code></pre>
 
