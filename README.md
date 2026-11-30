@@ -49,8 +49,9 @@ options: every argument after it is a target name. Reference:
 [`Executor`](https://atypical-consulting.github.io/Isotope/api.html#executor-run)
 (source in [`docs/api.html`](docs/api.html)).
 
-Isotope builds itself this way: [`build.cs`](build.cs) at the root of this repository is the build
-that CI and the release run.
+Isotope builds itself this way:
+[`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of this
+repository is the build that CI and the release run.
 
 ## Development
 
