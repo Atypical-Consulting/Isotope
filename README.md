@@ -1,3 +1,5 @@
+![Isotope banner](.github/banner.png)
+
 # Isotope
 
 Build automation for .NET, written in plain C#. Targets are code, failures are values, and the whole
