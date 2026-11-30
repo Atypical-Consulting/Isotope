@@ -495,3 +495,6 @@ $RECYCLE.BIN/
 
 # Stryker.NET reports
 StrykerOutput/
+
+# Lifecycle-kit decision telemetry (decide.sh)
+.claude/decision-events.jsonl
