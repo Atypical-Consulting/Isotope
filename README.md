@@ -31,7 +31,7 @@ Target restore = new("restore", ct => Sh.Run("dotnet", ["restore"], ct));
 Target compile = new("compile", ct => Sh.Run("dotnet", ["build", "-c", config, "--no-restore"], ct), restore);
 Target test    = new("test",    ct => Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
 
-return await Build.Rnu(args, restore, compile, test);
+return await Build.Run(args, restore, compile, test);
 ```
 
 ```sh
