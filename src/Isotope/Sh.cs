@@ -14,7 +14,9 @@ public static class Sh
     /// <summary>
     /// Runs <paramref name="tool"/> with <paramref name="args"/> passed verbatim (no quoting) and
     /// streams every stdout and stderr line to <paramref name="output"/> (default <see cref="Console.Out"/>).
-    /// Stdin is closed, so a tool waiting for input sees EOF instead of hanging.
+    /// Stdin is closed, so a tool waiting for input sees EOF instead of hanging. When
+    /// <paramref name="timeout"/> elapses or <paramref name="ct"/> is cancelled, the whole process tree
+    /// is killed and <see cref="ToolTimedOut"/> or <see cref="Cancelled"/> is returned.
     /// </summary>
     /// <remarks>
     /// ponytail: no Windows PATHEXT lookup, so <c>npm</c> must be called as <c>npm.cmd</c> there;
@@ -81,8 +83,23 @@ public static class Sh
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
-        // Also waits for both streams to reach EOF, so every line has been written by now.
-        await process.WaitForExitAsync(ct).ConfigureAwait(false);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (timeout is { } limit)
+        {
+            stop.CancelAfter(limit);
+        }
+
+        try
+        {
+            // Also waits for both streams to reach EOF, so every line has been written by now.
+            await process.WaitForExitAsync(stop.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            return ct.IsCancellationRequested ? new Cancelled() : new ToolTimedOut(tool, timeout.GetValueOrDefault());
+        }
 
         if (process.ExitCode == 0)
         {

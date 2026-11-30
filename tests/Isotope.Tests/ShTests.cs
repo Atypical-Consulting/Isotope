@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Globalization;
+
 namespace Isotope.Tests;
 
 public class ShTests
@@ -70,5 +73,80 @@ public class ShTests
 
         await Assert.That(Describe(step)).IsEqualTo("ok");
         await Assert.That(output.ToString().Trim()).IsEqualTo("eof");
+    }
+
+    [Test]
+    public async Task Run_timeout_elapsed_returns_ToolTimedOut()
+    {
+        var step = await Sh.Run(Child, ["sleep", "10000"], timeout: TimeSpan.FromMilliseconds(100), output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("timed out after 100 ms");
+    }
+
+    [Test]
+    public async Task Run_timeout_kills_the_whole_process_tree()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+        // Long enough for the child to start its grandchild and print the PID, even on a cold CI runner.
+        var step = await Sh.Run(Child, ["spawn-and-sleep"], timeout: TimeSpan.FromSeconds(3), output: output);
+
+        await Assert.That(Describe(step)).IsEqualTo("timed out after 3000 ms");
+        await Assert.That(await IsAliveAfterGrace(GrandchildPid(output.ToString()))).IsFalse();
+    }
+
+    [Test]
+    public async Task Run_cancelled_token_returns_Cancelled_and_kills_the_whole_process_tree()
+    {
+        using var cts = new CancellationTokenSource();
+        using var output = new WatchingWriter(line =>
+        {
+            if (line.StartsWith("grandchild ", StringComparison.Ordinal))
+            {
+                // Off the reader thread: Sh.Run holds the writer lock while calling us.
+                _ = cts.CancelAsync();
+            }
+        });
+
+        var step = await Sh.Run(Child, ["spawn-and-sleep"], timeout: TimeSpan.FromSeconds(30), output: output, ct: cts.Token);
+
+        await Assert.That(Describe(step)).IsEqualTo("cancelled");
+        await Assert.That(await IsAliveAfterGrace(GrandchildPid(output.ToString()))).IsFalse();
+    }
+
+    static int GrandchildPid(string output) =>
+        int.Parse(output.ReplaceLineEndings("\n").Split('\n').First(l => l.StartsWith("grandchild ", StringComparison.Ordinal))[11..], CultureInfo.InvariantCulture);
+
+    // A killed process can linger briefly until it is reaped; give it a few seconds.
+    static async Task<bool> IsAliveAfterGrace(int pid)
+    {
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                if (process.HasExited)
+                {
+                    return false;
+                }
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+
+            await Task.Delay(100);
+        }
+
+        return true;
+    }
+
+    sealed class WatchingWriter(Action<string> onLine) : StringWriter(CultureInfo.InvariantCulture)
+    {
+        public override void WriteLine(string? value)
+        {
+            base.WriteLine(value);
+            onLine(value ?? "");
+        }
     }
 }
