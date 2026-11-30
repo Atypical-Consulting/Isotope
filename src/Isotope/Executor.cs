@@ -14,7 +14,8 @@ public static class Executor
         // ponytail: level barrier, switch to per-target scheduling if uneven graphs measurably waste time
         foreach (var level in plan.Levels)
         {
-            var finished = await Task.WhenAll(level.Select(target => RunOne(target, outcomes, ct))).ConfigureAwait(false);
+            // Task.Run: an action that blocks before its first await must not hold back its siblings.
+            var finished = await Task.WhenAll(level.Select(target => Task.Run(() => RunOne(target, outcomes, ct), CancellationToken.None))).ConfigureAwait(false);
             foreach (var report in finished)
                 outcomes[report.Target.Name] = report.Outcome;
             reports.AddRange(finished);
@@ -44,6 +45,7 @@ public static class Executor
                 ToolTimedOut timedOut => timedOut,
                 ToolNotFound notFound => notFound,
                 MissingParameter missing => missing,
+                null => new Crashed(new InvalidOperationException($"target '{target.Name}' returned default(Step)")),
             };
             return new TargetReport(target, outcome);
         }

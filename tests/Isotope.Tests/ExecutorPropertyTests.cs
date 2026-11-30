@@ -47,7 +47,7 @@ public class ExecutorPropertyTests
             await Assert.That(string.Join(",", reports.Select(r => r.Target.Name)))
                 .IsEqualTo(string.Join(",", plan.Levels.SelectMany(l => l).Select(t => t.Name))).Because(context);
 
-            var outcome = reports.ToDictionary(r => r.Target.Name, r => r.Outcome.Value?.GetType().Name);
+            var outcome = reports.ToDictionary(r => r.Target.Name, r => ExecutorTests.CaseName(r.Outcome));
             for (var i = 0; i < size; i++)
             {
                 var target = targets[i];

@@ -21,7 +21,7 @@ public class ExecutorTests
     static Task<IReadOnlyList<TargetReport>> RunReports(params Target[] requested) => Executor.Run(PlanOf(requested));
 
     static string Shape(IEnumerable<TargetReport> reports) =>
-        string.Join(", ", reports.Select(r => $"{r.Target.Name}:{r.Outcome.Value?.GetType().Name}"));
+        string.Join(", ", reports.Select(r => $"{r.Target.Name}:{CaseName(r.Outcome)}"));
 
     static TargetOutcome OutcomeOf(IReadOnlyList<TargetReport> reports, string name) => reports.Single(r => r.Target.Name == name).Outcome;
 
@@ -168,5 +168,67 @@ public class ExecutorTests
         await running;
 
         await Assert.That(context.Posts).IsEqualTo(0);
+    }
+
+    // No reflection: the test suite also runs as a Native AOT binary.
+    internal static string CaseName(TargetOutcome outcome) => outcome switch
+    {
+        Succeeded => "Succeeded",
+        Skipped => "Skipped",
+        Cancelled => "Cancelled",
+        Crashed => "Crashed",
+        ToolFailed => "ToolFailed",
+        ToolTimedOut => "ToolTimedOut",
+        ToolNotFound => "ToolNotFound",
+        MissingParameter => "MissingParameter",
+        null => "null",
+    };
+
+    [Test]
+    [Timeout(60_000)]
+    public async Task Run_two_targets_blocking_synchronously_in_one_level_both_running_at_the_same_time(CancellationToken cancellationToken)
+    {
+        var aStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var bStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Blocks its thread before returning a Task, like a synchronous File.Copy or WaitForExit.
+        Target Blocks(string name, TaskCompletionSource mine, TaskCompletionSource other) => new(name, _ =>
+        {
+            mine.SetResult();
+            var met = other.Task.Wait(TimeSpan.FromSeconds(20), cancellationToken);
+            return Task.FromResult<Step>(met ? new Ok() : new ToolTimedOut(name, TimeSpan.FromSeconds(20)));
+        });
+
+        var shape = await RunShape(Blocks("a", aStarted, bStarted), Blocks("b", bStarted, aStarted));
+
+        await Assert.That(shape).IsEqualTo("a:Succeeded, b:Succeeded");
+    }
+
+    [Test]
+    public async Task Run_action_returns_default_Step_gives_Crashed_naming_the_target()
+    {
+        var reports = await RunReports(new Target("broken", _ => Task.FromResult(default(Step))));
+
+        var error = (OutcomeOf(reports, "broken").Value as Crashed)?.Error;
+        await Assert.That(error is InvalidOperationException).IsTrue();
+        await Assert.That(error?.Message).IsEqualTo("target 'broken' returned default(Step)");
+    }
+
+    [Test]
+    public async Task Run_succeeded_target_reports_Duration_covering_its_action()
+    {
+        var inside = TimeSpan.Zero;
+        var build = new Target("build", async _ =>
+        {
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            await Task.Yield();
+            inside = System.Diagnostics.Stopwatch.GetElapsedTime(start);
+            return new Ok();
+        });
+
+        var reports = await RunReports(build);
+
+        var duration = (OutcomeOf(reports, "build").Value as Succeeded)?.Duration;
+        await Assert.That(inside).IsGreaterThan(TimeSpan.Zero);
+        await Assert.That(duration >= inside).IsTrue();
     }
 }
