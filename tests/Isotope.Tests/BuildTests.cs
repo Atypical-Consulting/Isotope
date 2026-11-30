@@ -117,21 +117,6 @@ public class BuildTests
     }
 
     [Test]
-    public async Task Run_dependency_cycle_returns_2_on_error()
-    {
-        var bDependencies = new Target[1];
-        var b = T("b", bDependencies);
-        var a = T("a", b);
-        bDependencies[0] = a;
-
-        var (code, output, error) = await Run(["a"], a);
-
-        await Assert.That(code).IsEqualTo(2);
-        await Assert.That(error).IsEqualTo("error: dependency cycle: a -> b -> a\n");
-        await Assert.That(output).IsEqualTo("");
-    }
-
-    [Test]
     public async Task Run_duplicate_target_name_returns_2_on_error()
     {
         var (code, output, error) = await Run(["test"], T("test"), T("test"));

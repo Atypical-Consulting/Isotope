@@ -55,47 +55,28 @@ public class PlannerTests
     }
 
     [Test]
-    public async Task Plan_cycle_gives_DependencyCycle_with_its_path()
+    public async Task Plan_array_changed_after_construction_does_not_change_the_plan()
     {
-        var bDependencies = new Target[1];
-        var b = T("b", bDependencies);
-        var a = T("a", b);
-        bDependencies[0] = a;  // records are immutable, but an array can still be mutated after construction
+        var dependencies = new[] { T("restore") };
+        var compile = T("compile", dependencies);
+        dependencies[0] = compile;  // would have been a self-loop when the array was stored as is
 
-        var result = Planner.Plan([a]);
-
-        await Assert.That(result.Value is DependencyCycle cycle ? string.Join(" > ", cycle.Path) : $"{result.Value}")
-            .IsEqualTo("a > b > a");
+        await Assert.That(Shape(Planner.Plan([compile]))).IsEqualTo("restore / compile");
     }
 
     [Test]
-    public async Task Plan_self_dependency_gives_DependencyCycle()
+    public async Task Plan_array_given_to_with_and_changed_after_does_not_change_the_plan()
     {
-        var dependencies = new Target[1];
-        var a = T("a", dependencies);
-        dependencies[0] = a;
+        var dependencies = new[] { T("restore") };
+        var compile = T("compile") with { DependsOn = dependencies };
+        dependencies[0] = compile;
 
-        await Assert.That(Planner.Plan([a]).Value is DependencyCycle).IsTrue();
+        await Assert.That(Shape(Planner.Plan([compile]))).IsEqualTo("restore / compile");
     }
 
     [Test]
     public async Task Plan_no_targets_gives_empty_plan()
         => await Assert.That(Shape(Planner.Plan([]))).IsEqualTo("");
-
-    [Test]
-    public async Task Plan_cycle_path_excludes_finished_siblings()
-    {
-        // a -> [c, b], b -> a: c finishes before the loop is found and must not appear in the path.
-        var aDependencies = new Target[2];
-        var a = T("a", aDependencies);
-        aDependencies[0] = T("c");
-        aDependencies[1] = T("b", a);
-
-        var result = Planner.Plan([a]);
-
-        await Assert.That(result.Value is DependencyCycle cycle ? string.Join(" > ", cycle.Path) : $"{result.Value}")
-            .IsEqualTo("a > b > a");
-    }
 
     [Test]
     public async Task Plan_names_differing_only_in_case_give_DuplicateTargetName()

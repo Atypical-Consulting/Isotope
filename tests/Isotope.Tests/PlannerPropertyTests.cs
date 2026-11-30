@@ -49,7 +49,7 @@ public class PlannerPropertyTests
             foreach (var target in targets.Where(t => reachable.Contains(t.Name)))
             {
                 // Exactly one level above the highest dependency: never later than it has to be.
-                var expected = target.DependsOn.Length == 0 ? 0 : target.DependsOn.Max(d => level[d.Name]) + 1;
+                var expected = target.DependsOn.Count == 0 ? 0 : target.DependsOn.Max(d => level[d.Name]) + 1;
                 await Assert.That(level[target.Name]).IsEqualTo(expected).Because(context);
             }
         }
