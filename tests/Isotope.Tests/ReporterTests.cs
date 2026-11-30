@@ -91,6 +91,22 @@ public class ReporterTests
     }
 
     [Test]
+    public async Task Write_ToolFailed_with_a_blank_tail_prints_only_the_FAIL_line()
+    {
+        var (_, output) = Write(Report("test", new ToolFailed("dotnet", 2, "\n  ")));
+
+        await Assert.That(output).IsEqualTo("FAIL   test: dotnet exited with code 2\n");
+    }
+
+    [Test]
+    public async Task Write_ToolFailed_blank_tail_line_prints_an_empty_line()
+    {
+        var (_, output) = Write(Report("test", new ToolFailed("dotnet", 2, "a\n\nb")));
+
+        await Assert.That(output).IsEqualTo("FAIL   test: dotnet exited with code 2\n    a\n\n    b\n");
+    }
+
+    [Test]
     public async Task Write_ToolFailed_CRLF_tail_prints_one_indented_line_each()
     {
         var (_, output) = Write(Report("test", new ToolFailed("dotnet", 2, "a\r\nb")));
