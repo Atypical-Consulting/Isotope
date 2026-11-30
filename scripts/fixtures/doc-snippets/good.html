@@ -1,0 +1,4 @@
+<!-- Fixture: an Example block with escaped markup and a comment span, and a C# fragment (#24) -->
+<pre data-label="Example"><code>Target a = new("a", ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
+Console.WriteLine(a.Name.Length &gt; 0 &amp;&amp; true ? "a" : "b"); <span class="c">// a</span></code></pre>
+<pre data-label="C#"><code>Target b = new("b", Done, a);</code></pre>
