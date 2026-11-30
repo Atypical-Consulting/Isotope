@@ -91,6 +91,14 @@ public class ReporterTests
     }
 
     [Test]
+    public async Task Write_ToolFailed_CRLF_tail_prints_one_indented_line_each()
+    {
+        var (_, output) = Write(Report("test", new ToolFailed("dotnet", 2, "a\r\nb")));
+
+        await Assert.That(output).IsEqualTo("FAIL   test: dotnet exited with code 2\n    a\n    b\n");
+    }
+
+    [Test]
     public async Task Write_multi_line_crash_message_stays_on_one_line()
     {
         var (_, output) = Write(Report("test", new Crashed(new InvalidOperationException("a\nb"))));
