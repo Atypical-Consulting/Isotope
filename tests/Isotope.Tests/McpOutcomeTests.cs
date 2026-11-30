@@ -41,7 +41,7 @@ public class McpOutcomeTests
 
     [Test]
     public async Task Entry_ToolFailed_gives_the_tool_exit_code_and_output_tail_lines() =>
-        await Assert.That(Entry(new ToolFailed("dotnet", 1, "first\r\nsecond")))
+        await Assert.That(Entry(new ToolFailed("dotnet", 1, "first  \r\nsecond")))
             .IsEqualTo("""{"name":"x","outcome":"toolFailed","tool":"dotnet","exitCode":1,"outputTail":["first","second"]}""");
 
     [Test]

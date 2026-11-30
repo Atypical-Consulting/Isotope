@@ -99,6 +99,9 @@ public class McpTests
         await Assert.That(Required(plan.OutputSchema)).IsEqualTo("""["levels"]""");
         await Assert.That(Required(run.OutputSchema)).IsEqualTo("""["succeeded","targets"]""");
         await Assert.That(Required(run.OutputSchema, "targets")).IsEqualTo("""["name","outcome"]""");
+        // Every outcome Entry writes (McpOutcomeTests), so a client validating against the schema accepts it.
+        await Assert.That(run.OutputSchema!.Value.GetProperty("properties").GetProperty("targets").GetProperty("items").GetProperty("properties").GetProperty("outcome").GetProperty("enum").GetRawText())
+            .IsEqualTo("""["succeeded","skipped","cancelled","crashed","toolFailed","toolTimedOut","toolNotFound","missingParameter"]""");
     }
 
     [Test]
@@ -232,6 +235,8 @@ public class McpTests
         await Assert.That(result.IsError ?? false).IsTrue();
         // The SDK re-escapes structuredContent on the wire (' as \u0027): the same JSON value.
         await Assert.That(JsonElement.DeepEquals(result.StructuredContent!.Value, JsonElement.Parse(json))).IsTrue();
+        // Two text blocks: the reporter's lines, then the JSON alone, for a client that parses the text.
+        await Assert.That(result.Content.OfType<TextContentBlock>().Last().Text).IsEqualTo(json);
         await Assert.That(Text(result)).IsEqualTo(
             "FAIL   restore: dotnet exited with code 1\n    error NU1101\n    Restore failed.\nSKIP   compile: dependency 'restore' did not succeed\n" + json);
     }
@@ -312,7 +317,8 @@ public class McpTests
 
         // The handler's own token, which the request's cancellation cancels (the test above).
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var running = IsotopeMcp.RunTargets([waiting], new Dictionary<string, JsonElement> { ["targets"] = JsonElement.Parse("""["waiting"]""") }, cancel.Token);
+        using var oneRun = new SemaphoreSlim(1, 1);
+        var running = IsotopeMcp.RunTargets([waiting], new Dictionary<string, JsonElement> { ["targets"] = JsonElement.Parse("""["waiting"]""") }, oneRun, cancel.Token);
         await started.Task.WaitAsync(cancellationToken);
         await cancel.CancelAsync();
         var result = await running;
@@ -321,5 +327,33 @@ public class McpTests
         await Assert.That(result.IsError ?? false).IsTrue();
         await Assert.That(Structured(result)).IsEqualTo(json);
         await Assert.That(Text(result)).IsEqualTo("CANCEL waiting\n" + json);
+    }
+
+    [Test]
+    public async Task Run_while_another_run_is_in_progress_is_a_tool_error_and_runs_nothing(CancellationToken cancellationToken)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var runs = 0;
+        var gated = new Target("gated", async ct =>
+        {
+            Interlocked.Increment(ref runs);
+            started.TrySetResult();
+            await release.Task.WaitAsync(ct);
+            return new Ok();
+        });
+
+        var answers = await WithClient(async client =>
+        {
+            var first = Call(client, "isotope_run", """["gated"]""", cancellationToken);
+            await started.Task.WaitAsync(cancellationToken);
+            var second = await Call(client, "isotope_run", """["gated"]""", cancellationToken);
+            release.SetResult();
+            var done = await first;
+            return $"{second.IsError}: {Text(second)} | {done.IsError}";
+        }, gated);
+
+        await Assert.That(answers).IsEqualTo("True: a run is already in progress; wait for its result before starting another | False");
+        await Assert.That(runs).IsEqualTo(1);
     }
 }

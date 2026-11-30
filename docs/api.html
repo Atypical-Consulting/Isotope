@@ -560,7 +560,7 @@ dotnet run build.cs -- --mcp      <span class="c"># serves the targets to an MCP
           <tr><td><code>skipped</code></td><td><code>reason</code></td></tr>
           <tr><td><code>cancelled</code></td><td>none</td></tr>
           <tr><td><code>crashed</code></td><td><code>exception</code>: <code>{"type", "message"}</code>, no stack trace</td></tr>
-          <tr><td><code>toolFailed</code></td><td><code>tool</code>, <code>exitCode</code>, <code>outputTail</code>: the tail&rsquo;s lines as an array (at most 20, empty when the tail is blank)</td></tr>
+          <tr><td><code>toolFailed</code></td><td><code>tool</code>, <code>exitCode</code>, <code>outputTail</code>: the tail&rsquo;s lines as an array, trailing spaces trimmed as <code>Reporter.Write</code> prints them (at most 20, empty when the tail is blank)</td></tr>
           <tr><td><code>toolTimedOut</code></td><td><code>tool</code>, <code>afterMs</code></td></tr>
           <tr><td><code>toolNotFound</code></td><td><code>tool</code></td></tr>
           <tr><td><code>missingParameter</code></td><td><code>parameter</code>: the missing parameter&rsquo;s name (<code>name</code> is the target&rsquo;s)</td></tr>
@@ -569,7 +569,8 @@ dotnet run build.cs -- --mcp      <span class="c"># serves the targets to an MCP
     </div>
     <ul>
       <li><strong><code>isError</code> is <code>true</code></strong> unless every target succeeded (<code>succeeded: false</code>), so the agent sees a failed build as a tool error it can act on.</li>
-      <li><strong>The text block</strong> starts with the <a href="#reporter-write"><code>Reporter.Write</code></a> lines, for humans, then the JSON.</li>
+      <li><strong>Two text blocks</strong>: the <a href="#reporter-write"><code>Reporter.Write</code></a> lines, for humans, then the JSON alone.</li>
+      <li><strong>One run at a time.</strong> A call while a run is in progress is a tool error (<code>a run is already in progress; wait for its result before starting another</code>) and runs nothing: two runs would race on the same outputs.</li>
       <li><strong>Unknown or missing names</strong> give the same tool error as <code>isotope_plan</code>, and nothing runs.</li>
       <li><strong>Cancelling the request</strong> (the client&rsquo;s <code>notifications/cancelled</code>) cancels the run&rsquo;s token: running targets end <code>Cancelled</code> and the rest do not start. As MCP asks of a cancelled request, no result is sent.</li>
       <li><strong>Tool output</strong> streams to standard error, never to the protocol stream.</li>

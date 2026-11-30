@@ -56,6 +56,7 @@ public static class IsotopeMcp
 
         // Every target reachable from `targets`, in plan order: dependencies first.
         var known = all.Levels.SelectMany(level => level).ToList();
+        using var oneRun = new SemaphoreSlim(1, 1);
         var options = new McpServerOptions
         {
             ServerInfo = new Implementation { Name = "isotope", Version = PackageVersion.Value },
@@ -67,7 +68,7 @@ public static class IsotopeMcp
                 {
                     "isotope_targets" => Targets(all),
                     "isotope_plan" => Plan(known, request.Params.Arguments),
-                    "isotope_run" => await RunTargets(known, request.Params.Arguments, requestCt).ConfigureAwait(false),
+                    "isotope_run" => await RunTargets(known, request.Params.Arguments, oneRun, requestCt).ConfigureAwait(false),
                     // An unknown tool is a protocol error (JSON-RPC -32602) in MCP, not a tool result,
                     // and this exception is how the SDK's handler contract produces one.
                     var name => throw new McpProtocolException($"unknown tool '{name}'", McpErrorCode.InvalidParams),
@@ -142,16 +143,18 @@ public static class IsotopeMcp
 
     static JsonArray Names(IEnumerable<Target> targets) => new([.. targets.Select(target => (JsonNode)target.Name)]);
 
-    // structuredContent plus the same JSON as text, for clients that only read text, after any lines for humans.
-    static CallToolResult Structured(JsonObject result, bool isError = false, string preamble = "")
+    // structuredContent plus the same JSON as a text block, for clients that only read text, after an optional block for humans.
+    static CallToolResult Structured(JsonObject result, bool isError = false, string? summary = null)
     {
         // Relaxed escaping: a skip reason reads 'restore', not \u0027restore\u0027. Never embedded in HTML.
         var json = result.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        var jsonBlock = new TextContentBlock { Text = json };
         return new CallToolResult
         {
             IsError = isError,
             StructuredContent = JsonElement.Parse(json),
-            Content = [new TextContentBlock { Text = preamble + json }],
+            // The JSON keeps a block of its own, so a client that parses the text still can.
+            Content = summary is null ? [jsonBlock] : [new TextContentBlock { Text = summary }, jsonBlock],
         };
     }
 
@@ -180,10 +183,10 @@ public static class IsotopeMcp
 
         static JsonObject Exception(string type, string message) => new() { ["type"] = type, ["message"] = message };
 
-        // The lines of a tail, as Reporter splits them; a blank tail has none.
+        // The lines of a tail, split and trimmed as Reporter prints them; a blank tail has none.
         static JsonArray Lines(string tail) => string.IsNullOrWhiteSpace(tail)
             ? []
-            : new([.. tail.ReplaceLineEndings("\n").Split('\n').Select(line => (JsonNode)line)]);
+            : new([.. tail.ReplaceLineEndings("\n").Split('\n').Select(line => (JsonNode)line.TrimEnd())]);
     }
 
     static CallToolResult? Resolve(List<Target> known, IDictionary<string, JsonElement>? arguments, out ExecutionPlan plan)
@@ -207,17 +210,27 @@ public static class IsotopeMcp
         return null;
     }
 
-    internal static async Task<CallToolResult> RunTargets(List<Target> known, IDictionary<string, JsonElement>? arguments, CancellationToken ct)
+    internal static async Task<CallToolResult> RunTargets(List<Target> known, IDictionary<string, JsonElement>? arguments, SemaphoreSlim oneRun, CancellationToken ct)
     {
-        // Runs as Build.Run does; the reporter's lines lead the text for humans, then the JSON.
+        // Runs as Build.Run does; the reporter's lines come first, in a text block of their own, for humans.
         if (Resolve(known, arguments, out var plan) is { } error)
             return error;
 
-        var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
-        using var summary = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
-        var succeeded = Reporter.Write(reports, summary) == 0;
-        var result = new JsonObject { ["succeeded"] = succeeded, ["targets"] = new JsonArray([.. reports.Select(report => (JsonNode)Entry(report))]) };
-        return Structured(result, isError: !succeeded, preamble: summary.ToString());
+        // One run at a time: two would race on the same outputs (obj/, bin/).
+        if (!oneRun.Wait(0, CancellationToken.None))
+            return Failure("a run is already in progress; wait for its result before starting another");
+        try
+        {
+            var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
+            using var summary = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
+            var succeeded = Reporter.Write(reports, summary) == 0;
+            var result = new JsonObject { ["succeeded"] = succeeded, ["targets"] = new JsonArray([.. reports.Select(report => (JsonNode)Entry(report))]) };
+            return Structured(result, isError: !succeeded, summary: summary.ToString().TrimEnd('\n'));
+        }
+        finally
+        {
+            oneRun.Release();
+        }
     }
 
     static JsonElement TargetsInput => JsonElement.Parse("""
