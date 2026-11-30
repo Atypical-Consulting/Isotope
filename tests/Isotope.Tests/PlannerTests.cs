@@ -81,4 +81,19 @@ public class PlannerTests
     [Test]
     public async Task Plan_no_targets_gives_empty_plan()
         => await Assert.That(Shape(Planner.Plan([]))).IsEqualTo("");
+
+    [Test]
+    public async Task Plan_cycle_path_excludes_finished_siblings()
+    {
+        // a -> [c, b], b -> a: c finishes before the loop is found and must not appear in the path.
+        var aDependencies = new Target[2];
+        var a = T("a", aDependencies);
+        aDependencies[0] = T("c");
+        aDependencies[1] = T("b", a);
+
+        var result = Planner.Plan([a]);
+
+        await Assert.That(result.Value is DependencyCycle cycle ? string.Join(" > ", cycle.Path) : $"{result.Value}")
+            .IsEqualTo("a > b > a");
+    }
 }

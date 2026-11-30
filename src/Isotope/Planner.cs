@@ -20,8 +20,6 @@ public static class Planner
     /// <remarks>Target names compare case-insensitively, as they do on the command line.</remarks>
     public static PlanResult Plan(IReadOnlyList<Target> requested)
     {
-        ArgumentNullException.ThrowIfNull(requested);
-
         var walk = new Walk();
         foreach (var target in requested)
         {

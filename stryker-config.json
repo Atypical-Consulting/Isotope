@@ -1,0 +1,19 @@
+{
+  "stryker-config": {
+    "project": "Isotope.csproj",
+    "test-runner": "mtp",
+    "mutate": [
+      "**/Planner.cs"
+    ],
+    "reporters": [
+      "progress",
+      "cleartext",
+      "html"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 0
+    }
+  }
+}
