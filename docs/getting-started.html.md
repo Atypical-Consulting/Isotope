@@ -1,0 +1,146 @@
+<!-- Generated from getting-started.html by scripts/gen-llms.cs. Do not edit: edit the page, then run the script. -->
+
+# Get started
+
+An Isotope build is one C# file at the root of your repository. You run it with `dotnet run build.cs`. There is no bootstrap script and no build project to maintain.
+
+> **Isotope is pre-release.** v0.1 is in progress and not on NuGet yet, so this guide references the library from a clone of the repository. Everything on this page runs against the code on `main` today.
+
+## Install the .NET 11 SDK
+
+Isotope targets .NET 11 and uses C# 15 `union` types. Install the .NET 11 SDK from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/11.0), then check the version:
+
+```bash title="Shell"
+dotnet --version
+# 11.0.100 or later
+```
+
+File-based apps (`dotnet run file.cs` and the `#:` directives) ship with the SDK. Nothing else to install.
+
+## Reference Isotope
+
+Clone Isotope next to your repository:
+
+```bash title="Shell"
+git clone https://github.com/Atypical-Consulting/Isotope.git
+```
+
+Your build file will point at the library project with a `#:project` directive. Once v0.1 is published, that one line becomes `#:package Isotope@0.1.0` and the clone is no longer needed.
+
+## Write build.cs
+
+Create `build.cs` at the root of your repository, next to the solution file. Keep it out of any folder that holds a `.csproj`: the SDK would compile it into that project and refuse the `#:` directives.
+
+```text title="Layout"
+my-app/
+  build.cs
+  Hello.slnx
+  src/Hello/Hello.csproj
+  tests/Hello.Tests/Hello.Tests.csproj
+```
+
+Each target is a `Target` record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest.
+
+```csharp title="build.cs"
+#:project ../Isotope/src/Isotope/Isotope.csproj
+using Isotope;
+
+var p = new Params(args);
+var config = p.Get("configuration", "Release");
+
+Target restore = new("restore", ct => Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct => Sh.Run("dotnet", ["build", "--no-restore", "-c", config], ct), restore);
+Target test    = new("test",    ct => Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
+Target pack    = new("pack",    ct => Sh.Run("dotnet", ["pack", "--no-build", "-c", config, "-o", "artifacts"], ct), compile);
+Target publish = new("publish", ct => Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", config], ct), test, pack);
+
+return await Build.Run(args, restore, compile, test, pack, publish);
+```
+
+`Build.Run` reads the target names from `args`, plans them with their dependencies, runs them level by level (here `restore`, then `compile`, then `test` and `pack` together, then `publish`), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.
+
+For a real one, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `test-aot` target runs two tools in a row: the AOT publish, then the test binary it produced.
+
+## Run it
+
+With no target name, the build lists its targets and exits with `0`:
+
+```bash title="Shell"
+dotnet run build.cs
+```
+
+```text title="Output"
+Targets:
+  restore
+  compile (depends on: restore)
+  test (depends on: compile)
+  pack (depends on: compile)
+  publish (depends on: test, pack)
+```
+
+Name the targets after `--`, then the options. Each tool streams its own output as it runs, then the build prints one line per target:
+
+```bash title="Shell"
+dotnet run build.cs -- publish
+dotnet run build.cs -- test --configuration Debug
+```
+
+```text title="Output"
+OK     restore (0.3 s)
+OK     compile (0.4 s)
+OK     test (1.3 s)
+OK     pack (0.3 s)
+OK     publish (0.3 s)
+```
+
+Options can also come from the environment: `--configuration` falls back to `ISOTOPE_CONFIGURATION`. The first run compiles `build.cs`; later runs reuse the cached build until the file changes.
+
+In CI every job starts cold, so that first run prints nothing while it restores and compiles `build.cs` and what it references: from a few seconds to a minute on GitHub-hosted runners, Windows being the slowest. Run `dotnet build build.cs` as its own step first so the cost shows up, timed, on its own line; the `dotnet run build.cs` step after it reuses the compiled app:
+
+```yaml title="GitHub Actions"
+- name: Compile build.cs
+  run: dotnet build build.cs
+- name: Build
+  run: dotnet run build.cs -- test pack
+```
+
+| Exit code | When |
+| --- | --- |
+| `0` | every target succeeded, or there were no arguments (the target list) |
+| `1` | any target failed, was skipped, cancelled or crashed |
+| `2` | options without a target name, an unknown target or a duplicate name; nothing runs |
+
+## When a step fails
+
+Nothing throws. When a test fails, `dotnet test` exits with a non-zero code and `Sh.Run` returns a `ToolFailed` value. The executor skips `publish`, because it depends on `test`, and still finishes `pack`, which does not. The build exits with `1`. Under the `FAIL` line come the tool's last 20 output lines, indented, so the cause stays with `test` even when `pack` wrote its own lines in between:
+
+```text title="Output"
+  Failed TestMethod1 [19 ms]
+  Error Message:
+   Assert.Fail failed. boom
+...
+OK     restore (0.3 s)
+OK     compile (0.4 s)
+FAIL   test: dotnet exited with code 1
+      Failed TestMethod1 [19 ms]
+    ...
+    Test run summary: Failed!
+OK     pack (0.4 s)
+SKIP   publish: dependency 'test' did not succeed
+```
+
+A tool that is not installed gives `ToolNotFound`, a timeout gives `ToolTimedOut`, Ctrl+C gives `Cancelled` for the targets that had not started and for running ones that stop on the cancelled token (by returning `Cancelled` or throwing `OperationCanceledException`, bare or wrapped in an `AggregateException` by a blocking wait), and any other exception thrown by a target's own code is caught and reported as `Crashed`. An unknown target name stops before anything runs, with the reason on standard error:
+
+```text title="Output"
+error: unknown target 'deploy' (run with no arguments to list them)
+```
+
+Read [Failures are values](https://atypical-consulting.github.io/Isotope/concepts.html#failures) for why, and [Executor.Run](https://atypical-consulting.github.io/Isotope/api.html#executor-run) to drive the plan yourself.
+
+## Once v0.1 is on NuGet
+
+Only the first line changes. Drop the clone and reference the package:
+
+```csharp title="build.cs"
+#:package Isotope@0.1.0
+```

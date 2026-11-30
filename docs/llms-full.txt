@@ -1,0 +1,734 @@
+<!-- Generated from getting-started.html by scripts/gen-llms.cs. Do not edit: edit the page, then run the script. -->
+
+# Get started
+
+An Isotope build is one C# file at the root of your repository. You run it with `dotnet run build.cs`. There is no bootstrap script and no build project to maintain.
+
+> **Isotope is pre-release.** v0.1 is in progress and not on NuGet yet, so this guide references the library from a clone of the repository. Everything on this page runs against the code on `main` today.
+
+## Install the .NET 11 SDK
+
+Isotope targets .NET 11 and uses C# 15 `union` types. Install the .NET 11 SDK from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/11.0), then check the version:
+
+```bash title="Shell"
+dotnet --version
+# 11.0.100 or later
+```
+
+File-based apps (`dotnet run file.cs` and the `#:` directives) ship with the SDK. Nothing else to install.
+
+## Reference Isotope
+
+Clone Isotope next to your repository:
+
+```bash title="Shell"
+git clone https://github.com/Atypical-Consulting/Isotope.git
+```
+
+Your build file will point at the library project with a `#:project` directive. Once v0.1 is published, that one line becomes `#:package Isotope@0.1.0` and the clone is no longer needed.
+
+## Write build.cs
+
+Create `build.cs` at the root of your repository, next to the solution file. Keep it out of any folder that holds a `.csproj`: the SDK would compile it into that project and refuse the `#:` directives.
+
+```text title="Layout"
+my-app/
+  build.cs
+  Hello.slnx
+  src/Hello/Hello.csproj
+  tests/Hello.Tests/Hello.Tests.csproj
+```
+
+Each target is a `Target` record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest.
+
+```csharp title="build.cs"
+#:project ../Isotope/src/Isotope/Isotope.csproj
+using Isotope;
+
+var p = new Params(args);
+var config = p.Get("configuration", "Release");
+
+Target restore = new("restore", ct => Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct => Sh.Run("dotnet", ["build", "--no-restore", "-c", config], ct), restore);
+Target test    = new("test",    ct => Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
+Target pack    = new("pack",    ct => Sh.Run("dotnet", ["pack", "--no-build", "-c", config, "-o", "artifacts"], ct), compile);
+Target publish = new("publish", ct => Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", config], ct), test, pack);
+
+return await Build.Run(args, restore, compile, test, pack, publish);
+```
+
+`Build.Run` reads the target names from `args`, plans them with their dependencies, runs them level by level (here `restore`, then `compile`, then `test` and `pack` together, then `publish`), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.
+
+For a real one, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `test-aot` target runs two tools in a row: the AOT publish, then the test binary it produced.
+
+## Run it
+
+With no target name, the build lists its targets and exits with `0`:
+
+```bash title="Shell"
+dotnet run build.cs
+```
+
+```text title="Output"
+Targets:
+  restore
+  compile (depends on: restore)
+  test (depends on: compile)
+  pack (depends on: compile)
+  publish (depends on: test, pack)
+```
+
+Name the targets after `--`, then the options. Each tool streams its own output as it runs, then the build prints one line per target:
+
+```bash title="Shell"
+dotnet run build.cs -- publish
+dotnet run build.cs -- test --configuration Debug
+```
+
+```text title="Output"
+OK     restore (0.3 s)
+OK     compile (0.4 s)
+OK     test (1.3 s)
+OK     pack (0.3 s)
+OK     publish (0.3 s)
+```
+
+Options can also come from the environment: `--configuration` falls back to `ISOTOPE_CONFIGURATION`. The first run compiles `build.cs`; later runs reuse the cached build until the file changes.
+
+In CI every job starts cold, so that first run prints nothing while it restores and compiles `build.cs` and what it references: from a few seconds to a minute on GitHub-hosted runners, Windows being the slowest. Run `dotnet build build.cs` as its own step first so the cost shows up, timed, on its own line; the `dotnet run build.cs` step after it reuses the compiled app:
+
+```yaml title="GitHub Actions"
+- name: Compile build.cs
+  run: dotnet build build.cs
+- name: Build
+  run: dotnet run build.cs -- test pack
+```
+
+| Exit code | When |
+| --- | --- |
+| `0` | every target succeeded, or there were no arguments (the target list) |
+| `1` | any target failed, was skipped, cancelled or crashed |
+| `2` | options without a target name, an unknown target or a duplicate name; nothing runs |
+
+## When a step fails
+
+Nothing throws. When a test fails, `dotnet test` exits with a non-zero code and `Sh.Run` returns a `ToolFailed` value. The executor skips `publish`, because it depends on `test`, and still finishes `pack`, which does not. The build exits with `1`. Under the `FAIL` line come the tool's last 20 output lines, indented, so the cause stays with `test` even when `pack` wrote its own lines in between:
+
+```text title="Output"
+  Failed TestMethod1 [19 ms]
+  Error Message:
+   Assert.Fail failed. boom
+...
+OK     restore (0.3 s)
+OK     compile (0.4 s)
+FAIL   test: dotnet exited with code 1
+      Failed TestMethod1 [19 ms]
+    ...
+    Test run summary: Failed!
+OK     pack (0.4 s)
+SKIP   publish: dependency 'test' did not succeed
+```
+
+A tool that is not installed gives `ToolNotFound`, a timeout gives `ToolTimedOut`, Ctrl+C gives `Cancelled` for the targets that had not started and for running ones that stop on the cancelled token (by returning `Cancelled` or throwing `OperationCanceledException`, bare or wrapped in an `AggregateException` by a blocking wait), and any other exception thrown by a target's own code is caught and reported as `Crashed`. An unknown target name stops before anything runs, with the reason on standard error:
+
+```text title="Output"
+error: unknown target 'deploy' (run with no arguments to list them)
+```
+
+Read [Failures are values](https://atypical-consulting.github.io/Isotope/concepts.html#failures) for why, and [Executor.Run](https://atypical-consulting.github.io/Isotope/api.html#executor-run) to drive the plan yourself.
+
+## Once v0.1 is on NuGet
+
+Only the first line changes. Drop the clone and reference the package:
+
+```csharp title="build.cs"
+#:package Isotope@0.1.0
+```
+
+<!-- Generated from concepts.html by scripts/gen-llms.cs. Do not edit: edit the page, then run the script. -->
+
+# Concepts
+
+Isotope keeps the good idea behind NUKE, a build written as a typed C# program, and drops what made NUKE hard to keep alive: a huge generated surface, reflection, static state and exceptions as control flow.
+
+## Targets and dependencies
+
+A target is a plain C# record. It has a name, a function that does the work and returns a `Step`, and the targets it depends on:
+
+```csharp title="C#"
+public sealed record Target(string Name, Func<CancellationToken, Task<Step>> Run, params IReadOnlyList<Target> DependsOn);
+```
+
+Dependencies are references to other `Target` values, not strings. A typo is a compile error, and renaming a target is an ordinary refactoring. The target keeps its own read-only copy of them, so a target can only depend on targets that already exist: a dependency cycle cannot be built. There is no base class to inherit, no attribute to discover and no registry: the targets you pass to the planner, and everything they depend on, are the build.
+
+```csharp title="C#"
+Target restore = new("restore", ct => Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct => Sh.Run("dotnet", ["build", "--no-restore"], ct), restore);
+```
+
+Target names must be unique, ignoring case, because they are what you type on the command line. A target reached through several paths (a diamond) is still planned once, by reference.
+
+## Plan levels and parallelism
+
+`Planner.Plan` walks the requested targets and their dependencies and groups them into **levels**. A target with no dependencies is on level 0. Any other target is one level above its deepest dependency. Two targets on the same level never depend on each other, so a whole level can run at once.
+
+```csharp title="C#"
+Target restore = new("restore", Done);
+Target lint    = new("lint", Done);
+Target compile = new("compile", Done, restore);
+Target test    = new("test", Done, compile);
+Target pack    = new("pack", Done, compile);
+Target publish = new("publish", Done, test, pack);
+
+// restore, lint / compile / test, pack / publish
+var plan = Planner.Plan([publish, lint]);
+```
+
+Here `restore` and `lint` start together, `test` and `pack` start together once `compile` is done, and `publish` waits for both. The only limit on parallelism is the dependency graph you wrote.
+
+Planning cannot throw on a bad graph. It returns a `PlanResult` union: an `ExecutionPlan`, or a `DuplicateTargetName`.
+
+`Executor.Run` runs a plan level by level: every target of a level starts at once on the thread pool, and the next level starts when the whole level has finished. A target runs only if all its dependencies `Succeeded`. Otherwise it is reported `Skipped`, naming the dependency that did not succeed, and the independent targets keep running. With `publish` depending on `test` and `pack`, a failing `test` gives:
+
+```text title="Output"
+test: dotnet exited with 1
+pack: ok in 0.4 s
+publish: skipped, dependency 'test' did not succeed
+```
+
+## Failures are values
+
+A build fails all the time, and for ordinary reasons: a test is red, a tool is missing, a step runs too long. Isotope treats those as results, not as exceptions. The work of a target returns a `Step`, a C# 15 `union`:
+
+```csharp title="C#"
+public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+```
+
+Each case is a record with the data that case needs: `ToolFailed` has the tool, the exit code and the tail of its output, `ToolTimedOut` has how long it ran. You handle them with a `switch`, and the compiler checks that you named every case. Leave one out and you get warning CS8509, which a project with `TreatWarningsAsErrors` turns into a build error:
+
+```csharp title="C#"
+static string Describe(Step step) => step switch
+{
+    Ok => "ok",
+    Cancelled => "cancelled",
+    ToolFailed f => $"{f.Tool} exited with {f.ExitCode}: {f.OutputTail}",
+    ToolTimedOut t => $"{t.Tool} was killed after {t.After.TotalSeconds}s",
+    ToolNotFound n => $"{n.Tool} is not installed",
+    MissingParameter p => $"--{p.Name} is required",
+};
+```
+
+The executor reports each target as a `TargetOutcome`, a second flat union: `Succeeded` (with the duration), `Skipped` (with the reason), `Crashed`, and the failure cases of `Step` passed through as they are.
+
+Exceptions are kept for bugs. A missing working directory passed to `Sh.Run` throws, because that is a mistake in the build script, not an outcome of the build. An exception thrown by a target's own code never escapes `Executor.Run`: it is reported as `Crashed`, holding the exception. The one exception is a cancellation: an `OperationCanceledException` thrown after the run's token was cancelled (or an `AggregateException` holding only such exceptions, as a blocking `.Wait()` throws) is reported `Cancelled`, because the target honoured the token rather than failed.
+
+Two rules keep unions safe:
+
+- **Unions stay flat.** A union nested inside another does not convert implicitly, so every case of a union is a record, never another union.
+- **Never rely on `default(Step)`.** Its `Value` is `null`, and a `switch` with no null arm throws `SwitchExpressionException` at run time without any compiler warning. Always return a real case.
+
+## No reflection, Native AOT
+
+Isotope uses no reflection and no runtime code generation. The library is marked `IsAotCompatible`, a trim or AOT warning fails its build, and its test suite runs in CI both under the JIT and as a Native AOT binary, on Linux, macOS and Windows.
+
+That rules out the convenient tricks: no attribute scanning to find targets, no injection of `[Parameter]` fields. You pass values where they are used. The payoff is a build you can read top to bottom, that starts fast, and that cannot break when a trimmer removes something reflection needed.
+
+There is no mutable static state either. Context such as the cancellation token is passed explicitly, so two builds in one process, or two tests, cannot step on each other.
+
+## No tool wrappers
+
+Isotope does not ship a typed wrapper per CLI. `Sh.Run` starts any tool with its arguments as a list:
+
+```csharp title="C#"
+Step step = await Sh.Run("dotnet", ["test", "--no-build", "-c", "Release"], ct);
+```
+
+The arguments go through `ProcessStartInfo.ArgumentList`, never through a command string, so spaces, quotes, backslashes and empty strings reach the tool unchanged on every OS. There is nothing to escape and no quoting bug to write. The tool's own documentation is the documentation: the flags you type are the flags it receives.
+
+Wrappers look friendly, but every one of them has to follow every release of the tool it wraps. NUKE generated wrappers for 62 tools, and they made up 99k of its 139k lines.
+
+## One file, no bootstrap
+
+A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:project` (today) or `#:package` (from v0.1) directive at the top of the file brings in Isotope.
+
+## Isotope and NUKE
+
+[NUKE](https://github.com/nuke-build/nuke) showed that a build belongs in C#. Its last release, 10.1.0, came out on 2 December 2025, and it has been unmaintained since. Isotope is a from-scratch successor in spirit, not a port: it shares no code and keeps a much smaller surface.
+
+|  | NUKE | Isotope |
+| --- | --- | --- |
+| Size | 139k lines, 99k of them generated tool wrappers | A small core: targets, planner, process runner |
+| Tools | Generated typed wrappers for 62 tools | No wrappers: `Sh.Run(tool, args)` with an argument list |
+| Targets | Properties on a build class, discovered by reflection | Plain `Target` records you pass in |
+| Parameters | Attributes injected through reflection | Read explicitly where used, with `Params` |
+| Failures | Exceptions | `union` values the compiler makes you handle |
+| State | Static state | No mutable static state |
+| Native AOT | Relies on reflection, so no Native AOT | AOT-compatible; tests run as an AOT binary in CI |
+| Parallelism | Targets run one after another | Independent targets share a plan level and run together |
+| Entry point | Bootstrap scripts plus a build project | One file: `dotnet run build.cs` |
+| Maintenance | One maintainer; last release 10.1.0 on 2 December 2025 | Every new public member needs an issue that justifies it |
+
+<!-- Generated from api.html by scripts/gen-llms.cs. Do not edit: edit the page, then run the script. -->
+
+# API reference
+
+Every public type and member on `main`, all in the `Isotope` namespace. Each example is a complete file-based app, checked with `dotnet run`; add `#:project ../Isotope/src/Isotope/Isotope.csproj` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference).
+
+## `Target`
+
+```csharp
+public sealed record Target(string Name, Func<CancellationToken, Task<Step>> Run, params IReadOnlyList<Target> DependsOn);
+```
+
+A named unit of build work and the targets it depends on.
+
+- `string Name`: What you call the target. Names must be unique within a plan, ignoring case (see [`DuplicateTargetName`](https://atypical-consulting.github.io/Isotope/api.html#duplicatetargetname)).
+- `Func<CancellationToken, Task<Step>> Run`: The work. It receives the run's cancellation token and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). Return a value for every expected failure; an exception is treated as a bug and reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed) by the executor. Honouring the token by throwing `OperationCanceledException` (for example through `Task.Delay(delay, ct)`) is fine: once the run is cancelled, that is reported as [`Cancelled`](https://atypical-consulting.github.io/Isotope/api.html#cancelled), and so is the `AggregateException` a blocking `.Wait()` wraps it in.
+- `IReadOnlyList<Target> DependsOn`: The targets that must succeed before this one runs. They are references, not names, so a typo does not compile. The target keeps a read-only copy, taken when it is built or set through `with`: changing the array you passed in afterwards changes nothing. So a target can only depend on targets that already exist, and no dependency cycle can be built. `null` throws `ArgumentNullException`. Each target holds its own list, which record equality compares by reference, so compare targets by reference rather than with `==`. Changed from earlier builds: `DependsOn` was the caller's own `Target[]`, a loop could be made by writing into that array, and `Planner.Plan` reported it as `DependencyCycle`. That type is gone from `PlanResult`; use `.Count` where you used `.Length`.
+
+```csharp title="Example"
+Target restore = new("restore", ct => Task.FromResult<Step>(new Ok()));
+Target compile = new("compile", async ct =>
+{
+    await Task.Delay(100, ct);
+    return new Ok();
+}, restore);
+
+Console.WriteLine(compile.Name);              // compile
+Console.WriteLine(compile.DependsOn[0].Name); // restore
+Step step = await compile.Run(CancellationToken.None);
+Console.WriteLine(step.Value);                // Ok { }
+```
+
+## `Step`
+
+```csharp
+public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+```
+
+What a target's work returns. A C# 15 union: a value of one of its six case types. Assign a case directly (`Step s = new Ok();`) and match it with a `switch`; the compiler warns (CS8509) when a case is not handled. Never use `default(Step)`: its `Value` is `null`, and the executor reports it as `Crashed`.
+
+```csharp title="Example"
+Step failed = new ToolFailed("dotnet", 1, "Build FAILED.");
+Console.WriteLine(Describe(failed)); // dotnet exited with 1: Build FAILED.
+
+static string Describe(Step step) => step switch
+{
+    Ok => "ok",
+    Cancelled => "cancelled",
+    ToolFailed f => $"{f.Tool} exited with {f.ExitCode}: {f.OutputTail}",
+    ToolTimedOut t => $"{t.Tool} was killed after {t.After.TotalSeconds}s",
+    ToolNotFound n => $"{n.Tool} is not installed",
+    MissingParameter p => $"--{p.Name} is required",
+};
+```
+
+### `Ok`
+
+```csharp
+public sealed record Ok;
+```
+
+A step that completed successfully.
+
+### `Cancelled`
+
+```csharp
+public sealed record Cancelled;
+```
+
+The work was cancelled before or while it ran. Also a case of [`TargetOutcome`](https://atypical-consulting.github.io/Isotope/api.html#targetoutcome).
+
+### `ToolFailed`
+
+```csharp
+public sealed record ToolFailed(string Tool, int ExitCode, string OutputTail);
+```
+
+A tool exited with a non-zero code. `OutputTail` holds the end of its output; [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run) keeps the last 20 lines, stdout and stderr interleaved as received, joined with `\n`.
+
+### `ToolTimedOut`
+
+```csharp
+public sealed record ToolTimedOut(string Tool, TimeSpan After);
+```
+
+A tool ran longer than its timeout and was killed. `After` is the timeout it exceeded.
+
+### `ToolNotFound`
+
+```csharp
+public sealed record ToolNotFound(string Tool);
+```
+
+A tool could not be started because its executable was not found.
+
+### `MissingParameter`
+
+```csharp
+public sealed record MissingParameter(string Name);
+```
+
+A required parameter had no value. Return it from your own target when an input it needs is missing.
+
+```csharp title="Example: every case"
+Step[] steps =
+[
+    new Ok(),
+    new Cancelled(),
+    new ToolFailed("dotnet", 1, "error CS1002: ; expected"),
+    new ToolTimedOut("dotnet", TimeSpan.FromMinutes(10)),
+    new ToolNotFound("docker"),
+    new MissingParameter("api-key"),
+];
+foreach (var s in steps) Console.WriteLine(s.Value);
+// Ok { }
+// Cancelled { }
+// ToolFailed { Tool = dotnet, ExitCode = 1, OutputTail = error CS1002: ; expected }
+// ToolTimedOut { Tool = dotnet, After = 00:10:00 }
+// ToolNotFound { Tool = docker }
+// MissingParameter { Name = api-key }
+```
+
+## `Sh.Run`
+
+```csharp
+public static Task<Step> Run(
+    string tool,
+    IReadOnlyList<string> args,
+    CancellationToken ct = default,
+    TimeSpan? timeout = null,
+    string? workingDirectory = null,
+    TextWriter? output = null);
+```
+
+Starts an external tool and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). It is the only way Isotope starts processes: there are no tool wrappers and no command string to quote. Member of the static class `Sh`.
+
+- `tool`: The executable, looked up on `PATH`.
+- `args`: The arguments, passed verbatim through `ProcessStartInfo.ArgumentList`.
+- `ct`: Cancels the run; the whole process tree is killed.
+- `timeout`: Optional limit; when it elapses the whole process tree is killed.
+- `workingDirectory`: Optional; the current directory when `null`.
+- `output`: Where each output line is written as it arrives; `Console.Out` when `null`.
+
+| Situation | Result |
+| --- | --- |
+| Exit code 0 | `Ok` |
+| Non-zero exit code | `ToolFailed(Tool, ExitCode, OutputTail)` with the last 20 output lines |
+| The executable cannot be found | `ToolNotFound(Tool)` |
+| `timeout` elapses | the process tree is killed, then `ToolTimedOut(Tool, After)`, even if part of the tree cannot be killed |
+| `ct` is cancelled, before or during the run | the process tree is killed (nothing starts if `ct` was already cancelled), then `Cancelled`, even if part of the tree cannot be killed |
+| The tool exits just before `timeout` or `ct` fires | its own exit code decides: `Ok` or `ToolFailed` |
+| `workingDirectory` does not exist | throws `DirectoryNotFoundException`: a bug in the build script, not an expected failure |
+
+- **Arguments are passed verbatim.** Spaces, quotes, backslashes and empty strings reach the tool unchanged on Linux, macOS and Windows.
+- **Stdin is closed**, so a tool waiting for input sees end-of-file instead of hanging.
+- **Output is streamed** line by line. stdout and stderr are both read asynchronously, so a tool that writes a lot cannot deadlock, and lines are written under a lock on the writer, so concurrent runs that share a writer never interleave mid-line.
+- **It returns once the tool exits.** A process the tool started can inherit its stdout and stderr and outlive it (MSBuild node reuse, the Roslyn compiler server, a daemon). `Sh.Run` waits for the tool itself, then keeps reading output for at most 2 seconds. After that it stops reading: a process that still writes to that output gets a broken pipe, and what it writes is lost. After a timeout or cancel kill, it waits at most those same 2 seconds.
+- **Windows extensions.** A `tool` that is not found as given and does not end with a `PATHEXT` extension is tried with `.com` and `.exe`, in `PATHEXT` order: as a path when it has a folder part, otherwise in the current folder, then in each `PATH` folder. So `Path.Combine("artifacts", "app")` finds `app.exe`, with no OS branch in the build. A `.cmd` or `.bat` is never picked this way: it runs through `cmd.exe`, which re-reads its arguments with its own rules, so call `npm.cmd`, not `npm`, and pass it only arguments you trust.
+- **Limits.** Output is streamed, not returned; only the 20-line tail of a failed run is kept.
+
+```csharp title="Example"
+using var cts = new CancellationTokenSource();
+var ct = cts.Token;
+
+Step step = await Sh.Run("dotnet", ["--version"], ct, timeout: TimeSpan.FromMinutes(1));
+
+Console.WriteLine(step switch
+{
+    Ok => "done",
+    Cancelled => "cancelled",
+    ToolFailed failed => $"{failed.Tool} exited with {failed.ExitCode}:\n{failed.OutputTail}",
+    ToolTimedOut timedOut => $"{timedOut.Tool} ran longer than {timedOut.After}",
+    ToolNotFound notFound => $"{notFound.Tool} is not installed",
+    MissingParameter missing => $"--{missing.Name} is required",
+});
+
+// Capture the output instead of printing it.
+var log = new StringWriter();
+Step quiet = await Sh.Run("git", ["log", "-1", "--format=%s"], ct, workingDirectory: "../Isotope", output: log);
+```
+
+## `Planner.Plan`
+
+```csharp
+public static PlanResult Plan(IReadOnlyList<Target> requested);
+```
+
+Plans the requested targets and all their transitive dependencies. Member of the static class `Planner`.
+
+- A target with no dependencies is on level 0; any other target is one level above its deepest dependency. Targets of the same level never depend on each other.
+- Targets are identified by reference: a target reached through several paths, or requested twice, is planned once.
+- Within a level, targets keep the order in which the walk finished them (dependencies first, in the order you listed them).
+- An empty list gives an `ExecutionPlan` with no levels.
+- It never throws for a bad graph: two different targets with the same name give [`DuplicateTargetName`](https://atypical-consulting.github.io/Isotope/api.html#duplicatetargetname). A loop cannot be built (see [`Target.DependsOn`](https://atypical-consulting.github.io/Isotope/api.html#target)).
+
+```csharp title="Example"
+Target restore = new("restore", Done);
+Target lint    = new("lint", Done);
+Target compile = new("compile", Done, restore);
+Target test    = new("test", Done, compile);
+Target pack    = new("pack", Done, compile);
+Target publish = new("publish", Done, test, pack);
+
+var text = Planner.Plan([publish, lint]) switch
+{
+    ExecutionPlan plan => string.Join(" / ", plan.Levels.Select(level => string.Join(", ", level.Select(t => t.Name)))),
+    DuplicateTargetName duplicate => "duplicate name: " + duplicate.Name,
+};
+Console.WriteLine(text); // restore, lint / compile / test, pack / publish
+
+static Task<Step> Done(CancellationToken ct) => Task.FromResult<Step>(new Ok());
+```
+
+## `PlanResult`
+
+```csharp
+public union PlanResult(ExecutionPlan, DuplicateTargetName);
+```
+
+What planning returns: a plan, or the reason there is none.
+
+### `ExecutionPlan`
+
+```csharp
+public sealed record ExecutionPlan(IReadOnlyList<IReadOnlyList<Target>> Levels);
+```
+
+Targets grouped into levels; every target of a level may run concurrently. Pass it to [`Executor.Run`](https://atypical-consulting.github.io/Isotope/api.html#executor-run). Build plans with `Planner.Plan`: the executor trusts the shape of the plan it is given.
+
+### `DuplicateTargetName`
+
+```csharp
+public sealed record DuplicateTargetName(string Name);
+```
+
+Two different targets share a name. Names are compared ignoring case, because they are what you type on the command line. `Name` is the second one found.
+
+```csharp title="Example"
+Target one = new("Compile", Done);
+Target two = new("compile", Done);
+
+if (Planner.Plan([one, two]) is { Value: DuplicateTargetName duplicate })
+    Console.WriteLine(duplicate.Name); // compile
+
+static Task<Step> Done(CancellationToken ct) => Task.FromResult<Step>(new Ok());
+```
+
+## `Executor.Run`
+
+```csharp
+public static Task<IReadOnlyList<TargetReport>> Run(ExecutionPlan plan, CancellationToken ct = default);
+```
+
+Runs a plan and returns one [`TargetReport`](https://atypical-consulting.github.io/Isotope/api.html#targetreport) per target. It never throws for an expected failure: every way a target can end is a case of [`TargetOutcome`](https://atypical-consulting.github.io/Isotope/api.html#targetoutcome). Member of the static class `Executor`.
+
+- **Level by level.** Every target of a level starts at once, each on the thread pool; the next level starts when the whole level has finished.
+- **Dependencies must succeed.** A target runs only if every dependency ended `Succeeded`. Otherwise it is `Skipped("dependency '<name>' did not succeed")`, naming its first such dependency. Independent targets keep running after a failure elsewhere.
+- **Step results pass through.** `Ok` becomes `Succeeded` with the action's duration; `Cancelled`, `ToolFailed`, `ToolTimedOut`, `ToolNotFound` and `MissingParameter` are reported as they are.
+- **Exceptions become `Crashed`.** An exception thrown by a target's work, synchronously or from its task, is reported as `Crashed` holding that exception. It never escapes `Executor.Run`. So does a `default(Step)`. The one exception is a cancellation, below.
+- **Cancellation.** Once `ct` is cancelled, targets not yet started are reported `Cancelled`. Running targets receive `ct` and decide for themselves: one that returns `Cancelled`, or throws `OperationCanceledException` (or a subclass such as `TaskCanceledException`) while `ct` is cancelled, is reported `Cancelled`. So is an `AggregateException` holding at least one `OperationCanceledException` and nothing else (nested aggregates are flattened), which is how a blocking wait (`.Wait()`, `.Result`) surfaces the same cancellation; one that also holds another exception stays `Crashed`. An `OperationCanceledException` thrown while `ct` is not cancelled, such as the action's own timeout, is still `Crashed`.
+- **Plan order.** Reports come back in plan order, level by level.
+
+```csharp title="Example"
+Target restore = new("restore", ct => Task.FromResult<Step>(new Ok()));
+Target compile = new("compile", ct => Task.FromResult<Step>(new ToolFailed("dotnet", 1, "error CS1002")), restore);
+Target test    = new("test",    ct => Task.FromResult<Step>(new Ok()), compile);
+Target lint    = new("lint",    ct => Task.FromResult<Step>(new Ok()));
+
+if (Planner.Plan([test, lint]).Value is not ExecutionPlan plan)
+    return 1;
+
+foreach (var report in await Executor.Run(plan))
+{
+    var line = report.Outcome switch
+    {
+        Succeeded s => $"ok in {s.Duration.TotalMilliseconds:F0} ms",
+        Skipped s => $"skipped: {s.Reason}",
+        Cancelled => "cancelled",
+        Crashed c => $"crashed: {c.Error.Message}",
+        ToolFailed f => $"{f.Tool} exited with {f.ExitCode}",
+        ToolTimedOut t => $"{t.Tool} timed out after {t.After}",
+        ToolNotFound n => $"{n.Tool} not found",
+        MissingParameter m => $"missing parameter {m.Name}",
+    };
+    Console.WriteLine($"{report.Target.Name}: {line}");
+}
+return 0;
+```
+
+```text title="Output"
+restore: ok in 1 ms
+lint: ok in 1 ms
+compile: dotnet exited with 1
+test: skipped: dependency 'compile' did not succeed
+```
+
+## `TargetReport`
+
+```csharp
+public sealed record TargetReport(Target Target, TargetOutcome Outcome);
+```
+
+The outcome of one target in a run: the [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) itself and how it ended.
+
+## `TargetOutcome`
+
+```csharp
+public union TargetOutcome(Succeeded, Skipped, Cancelled, Crashed,
+                           ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+```
+
+How a target ended in a run. It reuses the failure cases of [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step) and adds three of its own. A `switch` without a discard arm makes any future case a compile-time warning until it is handled.
+
+### `Succeeded`
+
+```csharp
+public sealed record Succeeded(TimeSpan Duration);
+```
+
+The target ran and its work returned `Ok`. `Duration` is how long the work took.
+
+### `Skipped`
+
+```csharp
+public sealed record Skipped(string Reason);
+```
+
+The target did not run because a dependency did not succeed. `Reason` names that dependency.
+
+### `Crashed`
+
+```csharp
+public sealed record Crashed(Exception Error);
+```
+
+The target's work threw an exception, or returned `default(Step)`. `Error` is the exception. An `OperationCanceledException` thrown after the run's token was cancelled, or an `AggregateException` holding at least one such exception and nothing else, is reported `Cancelled` instead.
+
+```csharp title="Example"
+Target flaky = new("flaky", ct => throw new InvalidOperationException("bug in build.cs"));
+
+if (Planner.Plan([flaky]).Value is ExecutionPlan plan)
+{
+    var reports = await Executor.Run(plan);
+    if (reports[0].Outcome.Value is Crashed crashed)
+        Console.WriteLine(crashed.Error.Message); // bug in build.cs
+}
+```
+
+## `Reporter.Write`
+
+```csharp
+public static int Write(IReadOnlyList<TargetReport> reports, TextWriter output);
+```
+
+Writes one line per [`TargetReport`](https://atypical-consulting.github.io/Isotope/api.html#targetreport), plus the output tail under a `ToolFailed` line, and returns the process exit code: `0` when every outcome is `Succeeded` (or there are no reports), otherwise `1`. [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run) calls it after a run; call it yourself when you drive `Planner` and `Executor` directly. Member of the static class `Reporter`.
+
+Labels are ASCII, so no console encoding can garble them. One line shape per `TargetOutcome` case:
+
+| Outcome | Line |
+| --- | --- |
+| `Succeeded` | `OK compile (4.9 s)` |
+| `Skipped` | `SKIP test: dependency 'compile' did not succeed` |
+| `Cancelled` | `CANCEL test` |
+| `Crashed` | `CRASH test: InvalidOperationException: boom` |
+| `ToolFailed` | `FAIL compile: dotnet exited with code 1`, then its `OutputTail` lines, indented |
+| `ToolTimedOut` | `FAIL test: dotnet timed out after 90 s` |
+| `ToolNotFound` | `FAIL pack: nuget not found` |
+| `MissingParameter` | `FAIL push: missing parameter 'api-key'` |
+
+Under a `ToolFailed` line come the lines of its `OutputTail` (`Sh.Run` keeps the tool's last 20 output lines; a tail you build yourself is printed whole), indented by four spaces and written as the tool printed them, so the cause stays next to its target even when targets running in parallel interleaved their streamed output. A blank tail adds nothing. A multi-line exception message is joined onto one line.
+
+```csharp title="Example"
+Target compile = new("compile", ct => Task.FromResult<Step>(new ToolFailed("dotnet", 1, "error CS1002")));
+Target test    = new("test",    ct => Task.FromResult<Step>(new Ok()), compile);
+Target lint    = new("lint",    ct => Task.FromResult<Step>(new Ok()));
+
+if (Planner.Plan([test, lint]).Value is not ExecutionPlan plan)
+    return 2;
+
+return Reporter.Write(await Executor.Run(plan), Console.Out);
+```
+
+```text title="Output (exit code 1)"
+FAIL   compile: dotnet exited with code 1
+    error CS1002
+OK     lint (0.0 s)
+SKIP   test: dependency 'compile' did not succeed
+```
+
+## `Params`
+
+```csharp
+public sealed class Params
+{
+    public Params(IReadOnlyList<string> args, Func<string, string?>? environment = null);
+    public IReadOnlyList<string> Targets { get; }
+    public string? Get(string name);
+    public string Get(string name, string fallback);
+}
+```
+
+Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used.
+
+- `Params(args, environment)`: Parses `args`. `environment` reads an environment variable; it defaults to `Environment.GetEnvironmentVariable`. Pass your own, for example in a test.
+- `Targets`: Target names, in command-line order.
+- `Get(name)`: The option `--name`, else the environment variable `ISOTOPE_<NAME>` (upper case, `-` becomes `_`, so `nuget-api-key` reads `ISOTOPE_NUGET_API_KEY`; an empty variable counts as unset), else `null`.
+- `Get(name, fallback)`: The same, returning `fallback` when there is no value.
+
+| Token | Meaning |
+| --- | --- |
+| `test` | a target name |
+| `--configuration Debug` | option `configuration` = `Debug` |
+| `--configuration=Debug` | the same |
+| `--verbose` | option `verbose` = `"true"` (a bare flag, or one followed by another `--` token) |
+| `--` | ends options: every later token is a target name, even one that starts with `--` |
+
+`--name` takes the next token as its value unless that token starts with `--`, so `--verbose test` reads `test` as the value of `verbose`: put target names first. A bare `--` ends options, so `--configuration Debug -- test` runs `test` (this is the second `--` when you type it after `dotnet run build.cs --`, since `dotnet run` strips the first one). Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them, and return a [`MissingParameter`](https://atypical-consulting.github.io/Isotope/api.html#missingparameter) step from a target whose required value is missing.
+
+```csharp title="Example"
+var p = new Params(["test", "pack", "--configuration", "Debug", "--verbose"],
+                   environment: name => name == "ISOTOPE_NUGET_API_KEY" ? "secret" : null);
+
+Console.WriteLine(string.Join(", ", p.Targets));  // test, pack
+Console.WriteLine(p.Get("configuration"));         // Debug
+Console.WriteLine(p.Get("verbose"));               // true
+Console.WriteLine(p.Get("nuget-api-key"));         // secret (from ISOTOPE_NUGET_API_KEY)
+Console.WriteLine(p.Get("output", "artifacts"));   // artifacts
+```
+
+## `Build.Run`
+
+```csharp
+public static Task<int> Run(string[] args, params Target[] targets);
+```
+
+The entry point of a build program: resolves the target names in `args`, plans them with their dependencies, runs them with [`Executor.Run`](https://atypical-consulting.github.io/Isotope/api.html#executor-run), prints the summary with [`Reporter.Write`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write) and returns the process exit code. Member of the static class `Build`.
+
+- **Target names** come from `args` as `Params` reads them (names first, options after, and everything after a bare `--`). They match, ignoring case, any target passed to `Run` or reachable through `DependsOn`.
+- **No arguments** prints the targets, dependencies first, and returns `0`.
+- **Output**: the target list and the summary lines go to standard output, `error:` lines to standard error.
+- **Errors before running** print one `error:` line to standard error and return `2`, running nothing: an unknown target name, two targets with the same name, or options with no target name (which also prints the target list, to standard output). With output redirected, as in `dotnet run build.cs -- deploy > build.log`, the reason still reaches the terminal.
+- **Ctrl+C** cancels the run: targets not yet started are reported `CANCEL`, running ones receive the cancelled token. A second Ctrl+C ends the process at once.
+
+| Exit code | When |
+| --- | --- |
+| `0` | every target `Succeeded`, or there were no arguments (target list) |
+| `1` | any other outcome: failed, skipped, cancelled, crashed |
+| `2` | options without a target, unknown target, or duplicate name |
+
+```csharp title="Example"
+var p = new Params(args);
+var config = p.Get("configuration", "Release");
+
+Target restore = new("restore", ct => Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct => Sh.Run("dotnet", ["build", "-c", config, "--no-restore"], ct), restore);
+Target test    = new("test",    ct => Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
+
+return await Build.Run(args, restore, compile, test);
+```
+
+```bash title="Shell"
+dotnet run build.cs                              # lists the targets
+dotnet run build.cs -- test --configuration Debug
+```
