@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>API reference · Isotope</title>
-<meta name="description" content="Every public type and member of Isotope on main: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport and TargetOutcome.">
+<meta name="description" content="Every public type and member of Isotope on main: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params and Build.Run.">
 <meta name="theme-color" content="#0b0c0e">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
@@ -57,7 +57,9 @@
           <li><a href="#crashed">Crashed</a></li>
         </ul>
       </li>
-      <li><a href="#soon">Coming in v0.1</a></li>
+      <li><a href="#reporter-write">Reporter.Write</a></li>
+      <li><a href="#params">Params</a></li>
+      <li><a href="#build-run">Build.Run</a></li>
     </ol>
     <ul class="toc__pages" aria-label="Documentation">
       <li><a href="getting-started.html">Get started</a></li>
@@ -341,16 +343,113 @@ if (Planner.Plan([flaky]).Value is ExecutionPlan plan)
         Console.WriteLine(crashed.Error.Message); <span class="c">// bug in build.cs</span>
 }</code></pre>
 
-    <!-- ============================================================= soon -->
-    <h2 id="soon">Coming in v0.1</h2>
-    <div class="note note--soon">
-      <p>These are planned for v0.1 (<a href="https://github.com/Atypical-Consulting/Isotope/issues/6">issue #6</a>) and are <strong>not available on <code>main</code></strong>. They are listed so you know where the API is going; there is nothing to call yet.</p>
+    <!-- =================================================== Reporter.Write -->
+    <h2 id="reporter-write"><code>Reporter.Write</code></h2>
+<pre class="sig">public static int Write(IReadOnlyList&lt;TargetReport&gt; reports, TextWriter output);</pre>
+    <p>Writes one line per <a href="#targetreport"><code>TargetReport</code></a> and returns the process exit code: <code>0</code> when every outcome is <code>Succeeded</code> (or there are no reports), otherwise <code>1</code>. <a href="#build-run"><code>Build.Run</code></a> calls it after a run; call it yourself when you drive <code>Planner</code> and <code>Executor</code> directly. Member of the static class <code>Reporter</code>.</p>
+    <p>Labels are ASCII, so no console encoding can garble them. One line shape per <code>TargetOutcome</code> case:</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Report lines per outcome</caption>
+        <thead><tr><th scope="col">Outcome</th><th scope="col">Line</th></tr></thead>
+        <tbody>
+          <tr><td><code>Succeeded</code></td><td><code>OK     compile (4.9 s)</code></td></tr>
+          <tr><td><code>Skipped</code></td><td><code>SKIP   test: dependency 'compile' did not succeed</code></td></tr>
+          <tr><td><code>Cancelled</code></td><td><code>CANCEL test</code></td></tr>
+          <tr><td><code>Crashed</code></td><td><code>CRASH  test: InvalidOperationException: boom</code></td></tr>
+          <tr><td><code>ToolFailed</code></td><td><code>FAIL   compile: dotnet exited with code 1</code></td></tr>
+          <tr><td><code>ToolTimedOut</code></td><td><code>FAIL   test: dotnet timed out after 90 s</code></td></tr>
+          <tr><td><code>ToolNotFound</code></td><td><code>FAIL   pack: nuget not found</code></td></tr>
+          <tr><td><code>MissingParameter</code></td><td><code>FAIL   push: missing parameter 'api-key'</code></td></tr>
+        </tbody>
+      </table>
     </div>
+    <p><code>ToolFailed</code> does not repeat the tool's output: <code>Sh.Run</code> has already streamed it. A multi-line exception message is joined onto one line.</p>
+<pre data-label="Example"><code>Target compile = new("compile", ct =&gt; Task.FromResult&lt;Step&gt;(new ToolFailed("dotnet", 1, "error CS1002")));
+Target test    = new("test",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()), compile);
+Target lint    = new("lint",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
+
+if (Planner.Plan([test, lint]).Value is not ExecutionPlan plan)
+    return 2;
+
+return Reporter.Write(await Executor.Run(plan), Console.Out);</code></pre>
+<pre data-label="Output (exit code 1)"><code>FAIL   compile: dotnet exited with code 1
+OK     lint (0.0 s)
+SKIP   test: dependency 'compile' did not succeed</code></pre>
+
+    <!-- =========================================================== Params -->
+    <h2 id="params"><code>Params</code></h2>
+<pre class="sig">public sealed class Params
+{
+    public Params(IReadOnlyList&lt;string&gt; args, Func&lt;string, string?&gt;? environment = null);
+    public IReadOnlyList&lt;string&gt; Targets { get; }
+    public string? Get(string name);
+    public string Get(string name, string fallback);
+}</pre>
+    <p>Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used.</p>
+    <dl class="members">
+      <dt>Params(args, environment)</dt>
+      <dd>Parses <code>args</code>. <code>environment</code> reads an environment variable; it defaults to <code>Environment.GetEnvironmentVariable</code>. Pass your own, for example in a test.</dd>
+      <dt>Targets</dt>
+      <dd>Target names, in command-line order.</dd>
+      <dt>Get(name)</dt>
+      <dd>The option <code>--name</code>, else the environment variable <code>ISOTOPE_&lt;NAME&gt;</code> (upper case, <code>-</code> becomes <code>_</code>, so <code>nuget-api-key</code> reads <code>ISOTOPE_NUGET_API_KEY</code>; an empty variable counts as unset), else <code>null</code>.</dd>
+      <dt>Get(name, fallback)</dt>
+      <dd>The same, returning <code>fallback</code> when there is no value.</dd>
+    </dl>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Command-line grammar</caption>
+        <thead><tr><th scope="col">Token</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>test</code></td><td>a target name</td></tr>
+          <tr><td><code>--configuration Debug</code></td><td>option <code>configuration</code> = <code>Debug</code></td></tr>
+          <tr><td><code>--configuration=Debug</code></td><td>the same</td></tr>
+          <tr><td><code>--verbose</code></td><td>option <code>verbose</code> = <code>"true"</code> (a bare flag, or one followed by another <code>--</code> token)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><code>--name</code> takes the next token as its value unless that token starts with <code>--</code>, so <code>--verbose test</code> reads <code>test</code> as the value of <code>verbose</code>: put target names first. Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them, and return a <a href="#missingparameter"><code>MissingParameter</code></a> step from a target whose required value is missing.</p>
+<pre data-label="Example"><code>var p = new Params(["test", "pack", "--configuration", "Debug", "--verbose"],
+                   environment: name =&gt; name == "ISOTOPE_NUGET_API_KEY" ? "secret" : null);
+
+Console.WriteLine(string.Join(", ", p.Targets));  <span class="c">// test, pack</span>
+Console.WriteLine(p.Get("configuration"));         <span class="c">// Debug</span>
+Console.WriteLine(p.Get("verbose"));               <span class="c">// true</span>
+Console.WriteLine(p.Get("nuget-api-key"));         <span class="c">// secret (from ISOTOPE_NUGET_API_KEY)</span>
+Console.WriteLine(p.Get("output", "artifacts"));   <span class="c">// artifacts</span></code></pre>
+
+    <!-- ======================================================== Build.Run -->
+    <h2 id="build-run"><code>Build.Run</code></h2>
+<pre class="sig">public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
+    <p>The entry point of a build program: resolves the target names in <code>args</code>, plans them with their dependencies, runs them with <a href="#executor-run"><code>Executor.Run</code></a>, prints the summary with <a href="#reporter-write"><code>Reporter.Write</code></a> and returns the process exit code. Member of the static class <code>Build</code>.</p>
     <ul>
-      <li><strong><code>Params</code></strong> <span class="tag tag--soon">coming in v0.1</span>: reads target names, then <code>--name value</code>, <code>--name=value</code> or a bare <code>--flag</code>, with an <code>ISOTOPE_&lt;NAME&gt;</code> environment-variable fallback and a default.</li>
-      <li><strong><code>Reporter</code></strong> <span class="tag tag--soon">coming in v0.1</span>: writes one line per <code>TargetReport</code> and computes the exit code.</li>
-      <li><strong><code>Build.Run</code></strong> <span class="tag tag--soon">coming in v0.1</span>: resolves target names, plans, executes with Ctrl+C cancellation, reports, and returns the exit code.</li>
+      <li><strong>Target names</strong> come from <code>args</code> as <code>Params</code> reads them (names first, options after). They match, ignoring case, any target passed to <code>Run</code> or reachable through <code>DependsOn</code>.</li>
+      <li><strong>No arguments</strong> prints the targets, dependencies first, and returns <code>0</code>.</li>
+      <li><strong>Errors before running</strong> print one <code>error:</code> line and return <code>2</code>, running nothing: an unknown target name, two targets with the same name, a dependency cycle, or options with no target name (which also prints the target list).</li>
+      <li><strong>Ctrl+C</strong> cancels the run: targets not yet started are reported <code>CANCEL</code>, running ones receive the cancelled token. A second Ctrl+C ends the process at once.</li>
     </ul>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Build.Run exit codes</caption>
+        <thead><tr><th scope="col">Exit code</th><th scope="col">When</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>every target <code>Succeeded</code>, or there were no arguments (target list)</td></tr>
+          <tr><td><code>1</code></td><td>any other outcome: failed, skipped, cancelled, crashed</td></tr>
+          <tr><td><code>2</code></td><td>options without a target, unknown target, duplicate name, or dependency cycle</td></tr>
+        </tbody>
+      </table>
+    </div>
+<pre data-label="Example"><code>var p = new Params(args);
+var config = p.Get("configuration", "Release");
+
+Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "-c", config, "--no-restore"], ct), restore);
+Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
+
+return await Build.Run(args, restore, compile, test);</code></pre>
+<pre data-label="Shell"><code>dotnet run build.cs                              <span class="c"># lists the targets</span>
+dotnet run build.cs -- test --configuration Debug</code></pre>
 
     <nav class="next" aria-label="Next">
       <a class="btn btn--primary" href="getting-started.html">Get started</a>

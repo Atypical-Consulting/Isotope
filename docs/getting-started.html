@@ -33,7 +33,7 @@
       <li><a href="#write">Write build.cs</a></li>
       <li><a href="#run">Run it</a></li>
       <li><a href="#fail">When a step fails</a></li>
-      <li><a href="#next">Coming in v0.1</a></li>
+      <li><a href="#next">Once v0.1 is on NuGet</a></li>
     </ol>
     <ul class="toc__pages" aria-label="Documentation">
       <li><a href="getting-started.html" aria-current="page">Get started</a></li>
@@ -68,82 +68,70 @@
   Hello.slnx
   src/Hello/Hello.csproj
   tests/Hello.Tests/Hello.Tests.csproj</code></pre>
-    <p>Each target is a <code>Target</code> record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one.</p>
+    <p>Each target is a <code>Target</code> record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one. <code>Params</code> reads options from the command line, and <code>Build.Run</code> does the rest.</p>
 <pre data-label="build.cs"><code>#:project ../Isotope/src/Isotope/Isotope.csproj
-using Isotope;
-
-Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
-Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore", "-c", "Release"], ct), restore);
-Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build", "-c", "Release"], ct), compile);
-Target pack    = new("pack",    ct =&gt; Sh.Run("dotnet", ["pack", "--no-build", "-c", "Release", "-o", "artifacts"], ct), compile);
-Target publish = new("publish", ct =&gt; Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", "Release"], ct), test, pack);
-
-if (Planner.Plan([publish]).Value is not ExecutionPlan plan)
-    return 2; <span class="c">// a DependencyCycle or a DuplicateTargetName</span>
-
-var exitCode = 0;
-foreach (var report in await Executor.Run(plan))
-{
-    <span class="c">// A failure is a value. Leave a case out and the compiler warns (CS8509).</span>
-    var line = report.Outcome switch
-    {
-        Succeeded s =&gt; $"ok in {s.Duration.TotalSeconds:F1} s",
-        Skipped s =&gt; $"skipped, {s.Reason}",
-        Cancelled =&gt; "cancelled",
-        Crashed c =&gt; $"crashed: {c.Error.Message}",
-        ToolFailed f =&gt; $"{f.Tool} exited with {f.ExitCode}\n{f.OutputTail}",
-        ToolTimedOut t =&gt; $"{t.Tool} ran longer than {t.After}",
-        ToolNotFound n =&gt; $"{n.Tool} is not installed",
-        MissingParameter m =&gt; $"--{m.Name} is required",
-    };
-    Console.WriteLine($"{report.Target.Name}: {line}");
-    if (report.Outcome.Value is not Succeeded)
-        exitCode = 1;
-}
-return exitCode;</code></pre>
-    <p><code>Planner.Plan</code> turns the graph into four levels: <code>restore</code>, then <code>compile</code>, then <code>test</code> and <code>pack</code> together (neither depends on the other), then <code>publish</code>. <code>Executor.Run</code> runs the plan level by level and returns one <code>TargetReport</code> per target, in plan order.</p>
-
-    <h2 id="run">Run it</h2>
-<pre data-label="Shell"><code>dotnet run build.cs</code></pre>
-    <p>Each tool streams its own output as it runs, then the script prints one line per target and exits with <code>0</code>:</p>
-<pre data-label="Output"><code>restore: ok in 0.5 s
-compile: ok in 0.4 s
-test: ok in 1.9 s
-pack: ok in 0.4 s
-publish: ok in 0.4 s</code></pre>
-    <p>The first run compiles <code>build.cs</code>; later runs reuse the cached build until the file changes.</p>
-
-    <h2 id="fail">When a step fails</h2>
-    <p>Nothing throws. When a test fails, <code>dotnet test</code> exits with a non-zero code and <code>Sh.Run</code> returns a <code>ToolFailed</code> value carrying the tool, the exit code and the last 20 lines of output. The executor reports it, skips <code>publish</code> because it depends on <code>test</code>, and still finishes <code>pack</code>, which does not:</p>
-<pre data-label="Output"><code>restore: ok in 0.4 s
-compile: ok in 0.5 s
-test: dotnet exited with 1
-  ...
-  Failed TestMethod1 [11 ms]
-  Error Message:
-   Assert.Fail failed. boom
-  ...
-pack: ok in 0.4 s
-publish: skipped, dependency 'test' did not succeed</code></pre>
-    <p>The script exits with <code>1</code>. A tool that is not installed gives <code>ToolNotFound</code>, a timeout gives <code>ToolTimedOut</code>, a cancelled token gives <code>Cancelled</code>, and an exception thrown by a target's own code is caught and reported as <code>Crashed</code>. Because <code>TargetOutcome</code> is a union, the <code>switch</code> has to name every case. Read <a href="concepts.html#failures">Failures are values</a> for why.</p>
-
-    <h2 id="next">Coming in v0.1</h2>
-    <p>The last piece of v0.1 is the entry point. It does not exist on <code>main</code> yet, so the code below does not compile today. It is the call shape the README promises, and it replaces the plan-and-report code above with one line:</p>
-<pre data-label="build.cs, v0.1 (not available yet)"><code>#:package Isotope@0.1.0
 using Isotope;
 
 var p = new Params(args);
 var config = p.Get("configuration", "Release");
 
 Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
-Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "-c", config, "--no-restore"], ct), restore);
+Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore", "-c", config], ct), restore);
 Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
+Target pack    = new("pack",    ct =&gt; Sh.Run("dotnet", ["pack", "--no-build", "-c", config, "-o", "artifacts"], ct), compile);
+Target publish = new("publish", ct =&gt; Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", config], ct), test, pack);
 
-return await Build.Run(args, restore, compile, test);</code></pre>
-    <ul>
-      <li><strong>Params</strong> <span class="tag tag--soon">coming in v0.1</span> reads target names and <code>--name value</code> options from the command line, with an environment-variable fallback.</li>
-      <li><strong>Reporter</strong> and <strong>Build.Run</strong> <span class="tag tag--soon">coming in v0.1</span> plan, execute with Ctrl+C cancellation, print the summary and return the exit code.</li>
-    </ul>
+return await Build.Run(args, restore, compile, test, pack, publish);</code></pre>
+    <p><code>Build.Run</code> reads the target names from <code>args</code>, plans them with their dependencies, runs them level by level (here <code>restore</code>, then <code>compile</code>, then <code>test</code> and <code>pack</code> together, then <code>publish</code>), prints one line per target and returns the exit code.</p>
+
+    <h2 id="run">Run it</h2>
+    <p>With no target name, the build lists its targets and exits with <code>0</code>:</p>
+<pre data-label="Shell"><code>dotnet run build.cs</code></pre>
+<pre data-label="Output"><code>Targets:
+  restore
+  compile (depends on: restore)
+  test (depends on: compile)
+  pack (depends on: compile)
+  publish (depends on: test, pack)</code></pre>
+    <p>Name the targets after <code>--</code>, then the options. Each tool streams its own output as it runs, then the build prints one line per target:</p>
+<pre data-label="Shell"><code>dotnet run build.cs -- publish
+dotnet run build.cs -- test --configuration Debug</code></pre>
+<pre data-label="Output"><code>OK     restore (0.3 s)
+OK     compile (0.4 s)
+OK     test (1.3 s)
+OK     pack (0.3 s)
+OK     publish (0.3 s)</code></pre>
+    <p>Options can also come from the environment: <code>--configuration</code> falls back to <code>ISOTOPE_CONFIGURATION</code>. The first run compiles <code>build.cs</code>; later runs reuse the cached build until the file changes.</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Exit codes</caption>
+        <thead><tr><th scope="col">Exit code</th><th scope="col">When</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>every target succeeded, or there were no arguments (the target list)</td></tr>
+          <tr><td><code>1</code></td><td>any target failed, was skipped, cancelled or crashed</td></tr>
+          <tr><td><code>2</code></td><td>options without a target name, an unknown target, a duplicate name or a dependency cycle; nothing runs</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="fail">When a step fails</h2>
+    <p>Nothing throws. When a test fails, <code>dotnet test</code> exits with a non-zero code and <code>Sh.Run</code> returns a <code>ToolFailed</code> value. The executor skips <code>publish</code>, because it depends on <code>test</code>, and still finishes <code>pack</code>, which does not. The build exits with <code>1</code>:</p>
+<pre data-label="Output"><code>  Failed TestMethod1 [19 ms]
+  Error Message:
+   Assert.Fail failed. boom
+...
+OK     restore (0.3 s)
+OK     compile (0.4 s)
+FAIL   test: dotnet exited with code 1
+OK     pack (0.4 s)
+SKIP   publish: dependency 'test' did not succeed</code></pre>
+    <p>A tool that is not installed gives <code>ToolNotFound</code>, a timeout gives <code>ToolTimedOut</code>, Ctrl+C gives <code>Cancelled</code> for the targets that had not started, and an exception thrown by a target's own code is caught and reported as <code>Crashed</code>. An unknown target name stops before anything runs:</p>
+<pre data-label="Output"><code>error: unknown target 'deploy' (run with no arguments to list them)</code></pre>
+    <p>Read <a href="concepts.html#failures">Failures are values</a> for why, and <a href="api.html#executor-run">Executor.Run</a> to drive the plan yourself.</p>
+
+    <h2 id="next">Once v0.1 is on NuGet</h2>
+    <p>Only the first line changes. Drop the clone and reference the package:</p>
+<pre data-label="build.cs"><code>#:package Isotope@0.1.0</code></pre>
 
     <nav class="next" aria-label="Next">
       <a class="btn btn--primary" href="concepts.html">Read the concepts</a>

@@ -120,7 +120,7 @@ publish: skipped, dependency 'test' did not succeed</code></pre>
           <tr><th scope="row">Size</th><td>139k lines, 99k of them generated tool wrappers</td><td>A small core: targets, planner, process runner</td></tr>
           <tr><th scope="row">Tools</th><td>Generated typed wrappers for 62 tools</td><td>No wrappers: <code>Sh.Run(tool, args)</code> with an argument list</td></tr>
           <tr><th scope="row">Targets</th><td>Properties on a build class, discovered by reflection</td><td>Plain <code>Target</code> records you pass in</td></tr>
-          <tr><th scope="row">Parameters</th><td>Attributes injected through reflection</td><td>Read explicitly where used (<code>Params</code>, coming in v0.1)</td></tr>
+          <tr><th scope="row">Parameters</th><td>Attributes injected through reflection</td><td>Read explicitly where used, with <code>Params</code></td></tr>
           <tr><th scope="row">Failures</th><td>Exceptions</td><td><code>union</code> values the compiler makes you handle</td></tr>
           <tr><th scope="row">State</th><td>Static state</td><td>No mutable static state</td></tr>
           <tr><th scope="row">Native AOT</th><td>Relies on reflection, so no Native AOT</td><td>AOT-compatible; tests run as an AOT binary in CI</td></tr>
