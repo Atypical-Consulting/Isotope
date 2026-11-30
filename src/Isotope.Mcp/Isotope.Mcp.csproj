@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Isotope.Mcp</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Serves an Isotope build's targets to agents over the Model Context Protocol (stdio).</Description>
+    <Authors>Atypical Consulting</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/Atypical-Consulting/Isotope</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://atypical-consulting.github.io/Isotope/</PackageProjectUrl>
+    <PackageTags>build;build-automation;ci;native-aot;mcp;model-context-protocol</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Isotope/Isotope.csproj" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="Isotope.Tests" />
+  </ItemGroup>
+</Project>

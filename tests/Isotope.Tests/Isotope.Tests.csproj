@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Isotope/Isotope.csproj" />
+    <ProjectReference Include="../../src/Isotope.Mcp/Isotope.Mcp.csproj" />
     <!-- Built first, not referenced: its output is copied to testchild/ next to the test binary. -->
     <ProjectReference Include="../Isotope.TestChild/Isotope.TestChild.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
