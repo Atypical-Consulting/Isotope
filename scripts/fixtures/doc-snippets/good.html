@@ -1,4 +1,10 @@
-<!-- Fixture: an Example block with escaped markup and a comment span, and a C# fragment (#24) -->
+<!-- Fixture (#24): built are the two Example blocks and the multi-line build.cs block; the directive alone and the C# block are fragments. -->
 <pre data-label="Example"><code>Target a = new("a", ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
-Console.WriteLine(a.Name.Length &gt; 0 &amp;&amp; true ? "a" : "b"); <span class="c">// a</span></code></pre>
+Console.WriteLine(a.Name.Length &gt; 0 &amp;&amp; true ? &#39;a&#39; : &apos;b&apos;); <span class="c">// a</span></code></pre>
+<pre class="wide" data-label="Example: one line"><code class="cs">Console.WriteLine(new Params(["x"]).Targets.Count);</code></pre>
+<pre data-label="build.cs"><code>#:package Isotope@0.1.0</code></pre>
+<pre data-label="build.cs"><code>#:package Isotope@0.1.0
+using Isotope;
+
+return await Build.Run(args, new Target("hello", ct =&gt; Sh.Run("dotnet", ["--version"], ct)));</code></pre>
 <pre data-label="C#"><code>Target b = new("b", Done, a);</code></pre>
