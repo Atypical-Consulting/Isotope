@@ -42,6 +42,22 @@ jobs:
           test "$code" -eq 2
           test ! -s "$RUNNER_TEMP/out.log"
           grep -q "^error: unknown target 'no-such-target'" "$RUNNER_TEMP/err.log"
+      # Every complete C# sample in README.md and docs/ builds against the current API (#24).
+      # Platform-neutral, so one leg. The fixtures prove the checker still catches a broken sample.
+      - name: Doc snippets
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash # -o pipefail: the tee below must not hide a failure
+        run: |
+          scripts/check-doc-snippets.sh
+          fixtures=scripts/fixtures/doc-snippets
+          scripts/check-doc-snippets.sh "$fixtures/good.md" "$fixtures/good.html" | tee "$RUNNER_TEMP/good.log"
+          grep -qx 'doc snippets: 4 built, 0 failed, 3 fragments skipped' "$RUNNER_TEMP/good.log"
+          if scripts/check-doc-snippets.sh "$fixtures/bad.md" "$fixtures/bad.html" > "$RUNNER_TEMP/bad.log"; then
+            echo "::error::check-doc-snippets.sh passed a snippet that does not compile"
+            exit 1
+          fi
+          grep -qx "FAIL   $fixtures/bad.md:3" "$RUNNER_TEMP/bad.log"
+          grep -qx "FAIL   $fixtures/bad.html:2" "$RUNNER_TEMP/bad.log"
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'ubuntu-latest'
         with:
