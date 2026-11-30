@@ -31,6 +31,8 @@ until its documentation is.
   example when a call shape changes. Keep the README example in sync too.
 - **Samples compile.** Every C# snippet in `docs/` and `README.md` matches the current API. Copy
   it from a passing test or check it with `dotnet run` on a file-based app before committing.
+  `scripts/check-doc-snippets.sh` builds every complete one (a `#:package`/`#:project` block, an
+  html `Example` or `build.cs` block) and CI runs it; anything else is a fragment it skips.
 - **Plans include it.** Every implementation plan ends with a docs task (`docs:` scope or inside
   the feature commit) naming the pages it touches.
 - **Say so when there is nothing to document.** A PR with no user-visible change states
