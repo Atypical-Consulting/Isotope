@@ -132,8 +132,9 @@ topics:
   - build-tool
   - native-aot
   - nuke
-#
-# pages:
-#   source:
-#     branch: main
-#     path: /docs
+
+# The documentation site (docs/) is served as-is from main.
+pages:
+  source:
+    branch: main
+    path: /docs

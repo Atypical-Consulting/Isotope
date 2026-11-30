@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concepts · Isotope</title>
+<meta name="description" content="Targets and dependencies, plan levels and parallelism, failures as union values, Native AOT, no tool wrappers, and how Isotope compares with NUKE.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="bar__mark" href="./"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg>Isotope</a>
+  <nav aria-label="Site">
+    <ul class="bar__links">
+      <li><a href="getting-started.html">Get started</a></li>
+      <li class="bar__opt"><a href="concepts.html" aria-current="page">Concepts</a></li>
+      <li><a href="api.html">API</a></li>
+      <li><a class="bar__gh" href="https://github.com/Atypical-Consulting/Isotope">GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="doc">
+  <aside class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#targets">Targets and dependencies</a></li>
+      <li><a href="#levels">Plan levels and parallelism</a></li>
+      <li><a href="#failures">Failures are values</a></li>
+      <li><a href="#aot">No reflection, Native AOT</a></li>
+      <li><a href="#wrappers">No tool wrappers</a></li>
+      <li><a href="#one-file">One file, no bootstrap</a></li>
+      <li><a href="#nuke">Isotope and NUKE</a></li>
+    </ol>
+    <ul class="toc__pages" aria-label="Documentation">
+      <li><a href="getting-started.html">Get started</a></li>
+      <li><a href="concepts.html" aria-current="page">Concepts</a></li>
+      <li><a href="api.html">API reference</a></li>
+    </ul>
+  </aside>
+
+  <main id="main" class="prose">
+    <h1>Concepts</h1>
+    <p class="lede">Isotope keeps the good idea behind NUKE, a build written as a typed C# program, and drops what made NUKE hard to keep alive: a huge generated surface, reflection, static state and exceptions as control flow.</p>
+
+    <h2 id="targets">Targets and dependencies</h2>
+    <p>A target is a plain C# record. It has a name, a function that does the work and returns a <code>Step</code>, and the targets it depends on:</p>
+<pre data-label="C#"><code>public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params Target[] DependsOn);</code></pre>
+    <p>Dependencies are references to other <code>Target</code> values, not strings. A typo is a compile error, and renaming a target is an ordinary refactoring. There is no base class to inherit, no attribute to discover and no registry: the targets you pass to the planner, and everything they depend on, are the build.</p>
+<pre data-label="C#"><code>Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore"], ct), restore);</code></pre>
+    <p>Target names must be unique, ignoring case, because they are what you type on the command line. A target reached through several paths (a diamond) is still planned once, by reference.</p>
+
+    <h2 id="levels">Plan levels and parallelism</h2>
+    <p><code>Planner.Plan</code> walks the requested targets and their dependencies and groups them into <strong>levels</strong>. A target with no dependencies is on level 0. Any other target is one level above its deepest dependency. Two targets on the same level never depend on each other, so a whole level can run at once.</p>
+<pre data-label="C#"><code>Target restore = new("restore", Done);
+Target lint    = new("lint", Done);
+Target compile = new("compile", Done, restore);
+Target test    = new("test", Done, compile);
+Target pack    = new("pack", Done, compile);
+Target publish = new("publish", Done, test, pack);
+
+<span class="c">// restore, lint / compile / test, pack / publish</span>
+var plan = Planner.Plan([publish, lint]);</code></pre>
+    <p>Here <code>restore</code> and <code>lint</code> start together, <code>test</code> and <code>pack</code> start together once <code>compile</code> is done, and <code>publish</code> waits for both. The only limit on parallelism is the dependency graph you wrote.</p>
+    <p>Planning cannot throw on a bad graph. It returns a <code>PlanResult</code> union: an <code>ExecutionPlan</code>, or a <code>DependencyCycle</code> carrying the loop (<code>a &gt; b &gt; a</code>), or a <code>DuplicateTargetName</code>.</p>
+    <p><code>Executor.Run</code> runs a plan level by level: every target of a level starts at once on the thread pool, and the next level starts when the whole level has finished. A target runs only if all its dependencies <code>Succeeded</code>. Otherwise it is reported <code>Skipped</code>, naming the dependency that did not succeed, and the independent targets keep running. With <code>publish</code> depending on <code>test</code> and <code>pack</code>, a failing <code>test</code> gives:</p>
+<pre data-label="Output"><code>test: dotnet exited with 1
+pack: ok in 0.4 s
+publish: skipped, dependency 'test' did not succeed</code></pre>
+
+    <h2 id="failures">Failures are values</h2>
+    <p>A build fails all the time, and for ordinary reasons: a test is red, a tool is missing, a step runs too long. Isotope treats those as results, not as exceptions. The work of a target returns a <code>Step</code>, a C# 15 <code>union</code>:</p>
+<pre data-label="C#"><code>public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);</code></pre>
+    <p>Each case is a record with the data that case needs: <code>ToolFailed</code> has the tool, the exit code and the tail of its output, <code>ToolTimedOut</code> has how long it ran. You handle them with a <code>switch</code>, and the compiler checks that you named every case. Leave one out and you get warning CS8509, which a project with <code>TreatWarningsAsErrors</code> turns into a build error:</p>
+<pre data-label="C#"><code>static string Describe(Step step) =&gt; step switch
+{
+    Ok =&gt; "ok",
+    Cancelled =&gt; "cancelled",
+    ToolFailed f =&gt; $"{f.Tool} exited with {f.ExitCode}: {f.OutputTail}",
+    ToolTimedOut t =&gt; $"{t.Tool} was killed after {t.After.TotalSeconds}s",
+    ToolNotFound n =&gt; $"{n.Tool} is not installed",
+    MissingParameter p =&gt; $"--{p.Name} is required",
+};</code></pre>
+    <p>The executor reports each target as a <code>TargetOutcome</code>, a second flat union: <code>Succeeded</code> (with the duration), <code>Skipped</code> (with the reason), <code>Crashed</code>, and the failure cases of <code>Step</code> passed through as they are.</p>
+    <p>Exceptions are kept for bugs. A missing working directory passed to <code>Sh.Run</code> throws, because that is a mistake in the build script, not an outcome of the build. An exception thrown by a target's own code never escapes <code>Executor.Run</code>: it is reported as <code>Crashed</code>, holding the exception.</p>
+    <p>Two rules keep unions safe:</p>
+    <ul>
+      <li><strong>Unions stay flat.</strong> A union nested inside another does not convert implicitly, so every case of a union is a record, never another union.</li>
+      <li><strong>Never rely on <code>default(Step)</code>.</strong> Its <code>Value</code> is <code>null</code>, and a <code>switch</code> with no null arm throws <code>SwitchExpressionException</code> at run time without any compiler warning. Always return a real case.</li>
+    </ul>
+
+    <h2 id="aot">No reflection, Native AOT</h2>
+    <p>Isotope uses no reflection and no runtime code generation. The library is marked <code>IsAotCompatible</code>, a trim or AOT warning fails its build, and its test suite runs in CI both under the JIT and as a Native AOT binary, on Linux, macOS and Windows.</p>
+    <p>That rules out the convenient tricks: no attribute scanning to find targets, no injection of <code>[Parameter]</code> fields. You pass values where they are used. The payoff is a build you can read top to bottom, that starts fast, and that cannot break when a trimmer removes something reflection needed.</p>
+    <p>There is no mutable static state either. Context such as the cancellation token is passed explicitly, so two builds in one process, or two tests, cannot step on each other.</p>
+
+    <h2 id="wrappers">No tool wrappers</h2>
+    <p>Isotope does not ship a typed wrapper per CLI. <code>Sh.Run</code> starts any tool with its arguments as a list:</p>
+<pre data-label="C#"><code>Step step = await Sh.Run("dotnet", ["test", "--no-build", "-c", "Release"], ct);</code></pre>
+    <p>The arguments go through <code>ProcessStartInfo.ArgumentList</code>, never through a command string, so spaces, quotes, backslashes and empty strings reach the tool unchanged on every OS. There is nothing to escape and no quoting bug to write. The tool's own documentation is the documentation: the flags you type are the flags it receives.</p>
+    <p>Wrappers look friendly, but every one of them has to follow every release of the tool it wraps. NUKE generated wrappers for 62 tools, and they made up 99k of its 139k lines.</p>
+
+    <h2 id="one-file">One file, no bootstrap</h2>
+    <p>A build is a single <code>build.cs</code> run with <code>dotnet run build.cs</code>, using the SDK's file-based apps. There is no <code>build.sh</code>, <code>build.ps1</code> or <code>build.cmd</code> to keep in sync, and no extra build project in your solution. The <code>#:project</code> (today) or <code>#:package</code> (from v0.1) directive at the top of the file brings in Isotope.</p>
+
+    <h2 id="nuke">Isotope and NUKE</h2>
+    <p><a href="https://github.com/nuke-build/nuke">NUKE</a> showed that a build belongs in C#. Its last release, 10.1.0, came out on 2 December 2025, and it has been unmaintained since. Isotope is a from-scratch successor in spirit, not a port: it shares no code and keeps a much smaller surface.</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Isotope compared with NUKE</caption>
+        <thead>
+          <tr><th scope="col"></th><th scope="col">NUKE</th><th scope="col">Isotope</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Size</th><td>139k lines, 99k of them generated tool wrappers</td><td>A small core: targets, planner, process runner</td></tr>
+          <tr><th scope="row">Tools</th><td>Generated typed wrappers for 62 tools</td><td>No wrappers: <code>Sh.Run(tool, args)</code> with an argument list</td></tr>
+          <tr><th scope="row">Targets</th><td>Properties on a build class, discovered by reflection</td><td>Plain <code>Target</code> records you pass in</td></tr>
+          <tr><th scope="row">Parameters</th><td>Attributes injected through reflection</td><td>Read explicitly where used, with <code>Params</code></td></tr>
+          <tr><th scope="row">Failures</th><td>Exceptions</td><td><code>union</code> values the compiler makes you handle</td></tr>
+          <tr><th scope="row">State</th><td>Static state</td><td>No mutable static state</td></tr>
+          <tr><th scope="row">Native AOT</th><td>Relies on reflection, so no Native AOT</td><td>AOT-compatible; tests run as an AOT binary in CI</td></tr>
+          <tr><th scope="row">Parallelism</th><td>Targets run one after another</td><td>Independent targets share a plan level and run together</td></tr>
+          <tr><th scope="row">Entry point</th><td>Bootstrap scripts plus a build project</td><td>One file: <code>dotnet run build.cs</code></td></tr>
+          <tr><th scope="row">Maintenance</th><td>One maintainer; last release 10.1.0 on 2 December 2025</td><td>Every new public member needs an issue that justifies it</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="next" aria-label="Next">
+      <a class="btn btn--primary" href="getting-started.html">Get started</a>
+      <a class="btn btn--ghost" href="api.html">API reference</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <span>Isotope is MIT licensed. Built by Atypical Consulting.</span>
+  <a href="https://github.com/Atypical-Consulting/Isotope">github.com/Atypical-Consulting/Isotope</a>
+</footer>
+</body>
+</html>

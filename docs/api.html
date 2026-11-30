@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API reference · Isotope</title>
+<meta name="description" content="Every public type and member of Isotope on main: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params and Build.Run.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="bar__mark" href="./"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg>Isotope</a>
+  <nav aria-label="Site">
+    <ul class="bar__links">
+      <li><a href="getting-started.html">Get started</a></li>
+      <li class="bar__opt"><a href="concepts.html">Concepts</a></li>
+      <li><a href="api.html" aria-current="page">API</a></li>
+      <li><a class="bar__gh" href="https://github.com/Atypical-Consulting/Isotope">GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="doc">
+  <aside class="toc" aria-label="On this page">
+    <h2>Reference</h2>
+    <ol>
+      <li><a href="#target">Target</a></li>
+      <li><a href="#step">Step</a>
+        <ul>
+          <li><a href="#ok">Ok</a></li>
+          <li><a href="#cancelled">Cancelled</a></li>
+          <li><a href="#toolfailed">ToolFailed</a></li>
+          <li><a href="#tooltimedout">ToolTimedOut</a></li>
+          <li><a href="#toolnotfound">ToolNotFound</a></li>
+          <li><a href="#missingparameter">MissingParameter</a></li>
+        </ul>
+      </li>
+      <li><a href="#sh-run">Sh.Run</a></li>
+      <li><a href="#planner-plan">Planner.Plan</a></li>
+      <li><a href="#planresult">PlanResult</a>
+        <ul>
+          <li><a href="#executionplan">ExecutionPlan</a></li>
+          <li><a href="#dependencycycle">DependencyCycle</a></li>
+          <li><a href="#duplicatetargetname">DuplicateTargetName</a></li>
+        </ul>
+      </li>
+      <li><a href="#executor-run">Executor.Run</a></li>
+      <li><a href="#targetreport">TargetReport</a></li>
+      <li><a href="#targetoutcome">TargetOutcome</a>
+        <ul>
+          <li><a href="#succeeded">Succeeded</a></li>
+          <li><a href="#skipped">Skipped</a></li>
+          <li><a href="#crashed">Crashed</a></li>
+        </ul>
+      </li>
+      <li><a href="#reporter-write">Reporter.Write</a></li>
+      <li><a href="#params">Params</a></li>
+      <li><a href="#build-run">Build.Run</a></li>
+    </ol>
+    <ul class="toc__pages" aria-label="Documentation">
+      <li><a href="getting-started.html">Get started</a></li>
+      <li><a href="concepts.html">Concepts</a></li>
+      <li><a href="api.html" aria-current="page">API reference</a></li>
+    </ul>
+  </aside>
+
+  <main id="main" class="prose">
+    <h1>API reference</h1>
+    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:project ../Isotope/src/Isotope/Isotope.csproj</code> above it as in <a href="getting-started.html#reference">Get started</a>.</p>
+
+    <!-- ============================================================ Target -->
+    <h2 id="target"><code>Target</code></h2>
+<pre class="sig">public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params Target[] DependsOn);</pre>
+    <p>A named unit of build work and the targets it depends on.</p>
+    <dl class="members">
+      <dt>string Name</dt>
+      <dd>What you call the target. Names must be unique within a plan, ignoring case (see <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>).</dd>
+      <dt>Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run</dt>
+      <dd>The work. It receives the run's cancellation token and returns a <a href="#step"><code>Step</code></a>. Return a value for every expected failure; an exception is treated as a bug and reported as <a href="#crashed"><code>Crashed</code></a> by the executor.</dd>
+      <dt>Target[] DependsOn</dt>
+      <dd>The targets that must succeed before this one runs. They are references, not names, so a typo does not compile.</dd>
+    </dl>
+<pre data-label="Example"><code>Target restore = new("restore", ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
+Target compile = new("compile", async ct =&gt;
+{
+    await Task.Delay(100, ct);
+    return new Ok();
+}, restore);
+
+Console.WriteLine(compile.Name);              <span class="c">// compile</span>
+Console.WriteLine(compile.DependsOn[0].Name); <span class="c">// restore</span>
+Step step = await compile.Run(CancellationToken.None);
+Console.WriteLine(step.Value);                <span class="c">// Ok { }</span></code></pre>
+
+    <!-- ============================================================== Step -->
+    <h2 id="step"><code>Step</code></h2>
+<pre class="sig">public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);</pre>
+    <p>What a target's work returns. A C# 15 union: a value of one of its six case types. Assign a case directly (<code>Step s = new Ok();</code>) and match it with a <code>switch</code>; the compiler warns (CS8509) when a case is not handled. Never use <code>default(Step)</code>: its <code>Value</code> is <code>null</code>, and the executor reports it as <code>Crashed</code>.</p>
+<pre data-label="Example"><code>Step failed = new ToolFailed("dotnet", 1, "Build FAILED.");
+Console.WriteLine(Describe(failed)); <span class="c">// dotnet exited with 1: Build FAILED.</span>
+
+static string Describe(Step step) =&gt; step switch
+{
+    Ok =&gt; "ok",
+    Cancelled =&gt; "cancelled",
+    ToolFailed f =&gt; $"{f.Tool} exited with {f.ExitCode}: {f.OutputTail}",
+    ToolTimedOut t =&gt; $"{t.Tool} was killed after {t.After.TotalSeconds}s",
+    ToolNotFound n =&gt; $"{n.Tool} is not installed",
+    MissingParameter p =&gt; $"--{p.Name} is required",
+};</code></pre>
+
+    <h3 id="ok"><code>Ok</code></h3>
+<pre class="sig">public sealed record Ok;</pre>
+    <p>A step that completed successfully.</p>
+
+    <h3 id="cancelled"><code>Cancelled</code></h3>
+<pre class="sig">public sealed record Cancelled;</pre>
+    <p>The work was cancelled before or while it ran. Also a case of <a href="#targetoutcome"><code>TargetOutcome</code></a>.</p>
+
+    <h3 id="toolfailed"><code>ToolFailed</code></h3>
+<pre class="sig">public sealed record ToolFailed(string Tool, int ExitCode, string OutputTail);</pre>
+    <p>A tool exited with a non-zero code. <code>OutputTail</code> holds the end of its output; <a href="#sh-run"><code>Sh.Run</code></a> keeps the last 20 lines, stdout and stderr interleaved as received, joined with <code>\n</code>.</p>
+
+    <h3 id="tooltimedout"><code>ToolTimedOut</code></h3>
+<pre class="sig">public sealed record ToolTimedOut(string Tool, TimeSpan After);</pre>
+    <p>A tool ran longer than its timeout and was killed. <code>After</code> is the timeout it exceeded.</p>
+
+    <h3 id="toolnotfound"><code>ToolNotFound</code></h3>
+<pre class="sig">public sealed record ToolNotFound(string Tool);</pre>
+    <p>A tool could not be started because its executable was not found.</p>
+
+    <h3 id="missingparameter"><code>MissingParameter</code></h3>
+<pre class="sig">public sealed record MissingParameter(string Name);</pre>
+    <p>A required parameter had no value. Return it from your own target when an input it needs is missing.</p>
+<pre data-label="Example: every case"><code>Step[] steps =
+[
+    new Ok(),
+    new Cancelled(),
+    new ToolFailed("dotnet", 1, "error CS1002: ; expected"),
+    new ToolTimedOut("dotnet", TimeSpan.FromMinutes(10)),
+    new ToolNotFound("docker"),
+    new MissingParameter("api-key"),
+];
+foreach (var s in steps) Console.WriteLine(s.Value);
+<span class="c">// Ok { }
+// Cancelled { }
+// ToolFailed { Tool = dotnet, ExitCode = 1, OutputTail = error CS1002: ; expected }
+// ToolTimedOut { Tool = dotnet, After = 00:10:00 }
+// ToolNotFound { Tool = docker }
+// MissingParameter { Name = api-key }</span></code></pre>
+
+    <!-- ============================================================ Sh.Run -->
+    <h2 id="sh-run"><code>Sh.Run</code></h2>
+<pre class="sig">public static Task&lt;Step&gt; Run(
+    string tool,
+    IReadOnlyList&lt;string&gt; args,
+    CancellationToken ct = default,
+    TimeSpan? timeout = null,
+    string? workingDirectory = null,
+    TextWriter? output = null);</pre>
+    <p>Starts an external tool and returns a <a href="#step"><code>Step</code></a>. It is the only way Isotope starts processes: there are no tool wrappers and no command string to quote. Member of the static class <code>Sh</code>.</p>
+    <dl class="members">
+      <dt>tool</dt><dd>The executable, looked up on <code>PATH</code>.</dd>
+      <dt>args</dt><dd>The arguments, passed verbatim through <code>ProcessStartInfo.ArgumentList</code>.</dd>
+      <dt>ct</dt><dd>Cancels the run; the whole process tree is killed.</dd>
+      <dt>timeout</dt><dd>Optional limit; when it elapses the whole process tree is killed.</dd>
+      <dt>workingDirectory</dt><dd>Optional; the current directory when <code>null</code>.</dd>
+      <dt>output</dt><dd>Where each output line is written as it arrives; <code>Console.Out</code> when <code>null</code>.</dd>
+    </dl>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">What Sh.Run returns</caption>
+        <thead><tr><th scope="col">Situation</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><td>Exit code 0</td><td><code>Ok</code></td></tr>
+          <tr><td>Non-zero exit code</td><td><code>ToolFailed(Tool, ExitCode, OutputTail)</code> with the last 20 output lines</td></tr>
+          <tr><td>The executable cannot be found</td><td><code>ToolNotFound(Tool)</code></td></tr>
+          <tr><td><code>timeout</code> elapses</td><td>the process tree is killed, then <code>ToolTimedOut(Tool, After)</code></td></tr>
+          <tr><td><code>ct</code> is cancelled, before or during the run</td><td>the process tree is killed (nothing starts if <code>ct</code> was already cancelled), then <code>Cancelled</code></td></tr>
+          <tr><td><code>workingDirectory</code> does not exist</td><td>throws <code>DirectoryNotFoundException</code>: a bug in the build script, not an expected failure</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li><strong>Arguments are passed verbatim.</strong> Spaces, quotes, backslashes and empty strings reach the tool unchanged on Linux, macOS and Windows.</li>
+      <li><strong>Stdin is closed</strong>, so a tool waiting for input sees end-of-file instead of hanging.</li>
+      <li><strong>Output is streamed</strong> line by line. stdout and stderr are both read asynchronously, so a tool that writes a lot cannot deadlock, and lines are written under a lock on the writer, so concurrent runs that share a writer never interleave mid-line.</li>
+      <li><strong>Limits.</strong> On Windows there is no <code>PATHEXT</code> lookup: call <code>npm.cmd</code>, not <code>npm</code>. Output is streamed, not returned; only the 20-line tail of a failed run is kept.</li>
+    </ul>
+<pre data-label="Example"><code>using var cts = new CancellationTokenSource();
+var ct = cts.Token;
+
+Step step = await Sh.Run("dotnet", ["--version"], ct, timeout: TimeSpan.FromMinutes(1));
+
+Console.WriteLine(step switch
+{
+    Ok =&gt; "done",
+    Cancelled =&gt; "cancelled",
+    ToolFailed failed =&gt; $"{failed.Tool} exited with {failed.ExitCode}:\n{failed.OutputTail}",
+    ToolTimedOut timedOut =&gt; $"{timedOut.Tool} ran longer than {timedOut.After}",
+    ToolNotFound notFound =&gt; $"{notFound.Tool} is not installed",
+    MissingParameter missing =&gt; $"--{missing.Name} is required",
+});
+
+<span class="c">// Capture the output instead of printing it.</span>
+var log = new StringWriter();
+Step quiet = await Sh.Run("git", ["log", "-1", "--format=%s"], ct, workingDirectory: "../Isotope", output: log);</code></pre>
+
+    <!-- ====================================================== Planner.Plan -->
+    <h2 id="planner-plan"><code>Planner.Plan</code></h2>
+<pre class="sig">public static PlanResult Plan(IReadOnlyList&lt;Target&gt; requested);</pre>
+    <p>Plans the requested targets and all their transitive dependencies. Member of the static class <code>Planner</code>.</p>
+    <ul>
+      <li>A target with no dependencies is on level 0; any other target is one level above its deepest dependency. Targets of the same level never depend on each other.</li>
+      <li>Targets are identified by reference: a target reached through several paths, or requested twice, is planned once.</li>
+      <li>Within a level, targets keep the order in which the walk finished them (dependencies first, in the order you listed them).</li>
+      <li>An empty list gives an <code>ExecutionPlan</code> with no levels.</li>
+      <li>It never throws for a bad graph: a loop gives <a href="#dependencycycle"><code>DependencyCycle</code></a>, two different targets with the same name give <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>.</li>
+    </ul>
+<pre data-label="Example"><code>Target restore = new("restore", Done);
+Target lint    = new("lint", Done);
+Target compile = new("compile", Done, restore);
+Target test    = new("test", Done, compile);
+Target pack    = new("pack", Done, compile);
+Target publish = new("publish", Done, test, pack);
+
+var text = Planner.Plan([publish, lint]) switch
+{
+    ExecutionPlan plan =&gt; string.Join(" / ", plan.Levels.Select(level =&gt; string.Join(", ", level.Select(t =&gt; t.Name)))),
+    DependencyCycle cycle =&gt; "cycle: " + string.Join(" &gt; ", cycle.Path),
+    DuplicateTargetName duplicate =&gt; "duplicate name: " + duplicate.Name,
+};
+Console.WriteLine(text); <span class="c">// restore, lint / compile / test, pack / publish</span>
+
+static Task&lt;Step&gt; Done(CancellationToken ct) =&gt; Task.FromResult&lt;Step&gt;(new Ok());</code></pre>
+
+    <!-- ======================================================== PlanResult -->
+    <h2 id="planresult"><code>PlanResult</code></h2>
+<pre class="sig">public union PlanResult(ExecutionPlan, DependencyCycle, DuplicateTargetName);</pre>
+    <p>What planning returns: a plan, or the reason there is none.</p>
+
+    <h3 id="executionplan"><code>ExecutionPlan</code></h3>
+<pre class="sig">public sealed record ExecutionPlan(IReadOnlyList&lt;IReadOnlyList&lt;Target&gt;&gt; Levels);</pre>
+    <p>Targets grouped into levels; every target of a level may run concurrently. Pass it to <a href="#executor-run"><code>Executor.Run</code></a>. Build plans with <code>Planner.Plan</code>: the executor trusts the shape of the plan it is given.</p>
+
+    <h3 id="dependencycycle"><code>DependencyCycle</code></h3>
+<pre class="sig">public sealed record DependencyCycle(IReadOnlyList&lt;string&gt; Path);</pre>
+    <p>The dependency graph loops back on itself. <code>Path</code> lists the target names around the loop, starting and ending on the same name. A target that depends on itself gives a path of two.</p>
+<pre data-label="Example"><code>var bDependencies = new Target[1];
+Target b = new("b", Done, bDependencies);
+Target a = new("a", Done, b);
+bDependencies[0] = a; <span class="c">// a &gt; b &gt; a</span>
+
+if (Planner.Plan([a]) is { Value: DependencyCycle cycle })
+    Console.WriteLine(string.Join(" &gt; ", cycle.Path)); <span class="c">// a &gt; b &gt; a</span>
+
+static Task&lt;Step&gt; Done(CancellationToken ct) =&gt; Task.FromResult&lt;Step&gt;(new Ok());</code></pre>
+
+    <h3 id="duplicatetargetname"><code>DuplicateTargetName</code></h3>
+<pre class="sig">public sealed record DuplicateTargetName(string Name);</pre>
+    <p>Two different targets share a name. Names are compared ignoring case, because they are what you type on the command line. <code>Name</code> is the second one found.</p>
+<pre data-label="Example"><code>Target one = new("Compile", Done);
+Target two = new("compile", Done);
+
+if (Planner.Plan([one, two]) is { Value: DuplicateTargetName duplicate })
+    Console.WriteLine(duplicate.Name); <span class="c">// compile</span>
+
+static Task&lt;Step&gt; Done(CancellationToken ct) =&gt; Task.FromResult&lt;Step&gt;(new Ok());</code></pre>
+
+    <!-- ===================================================== Executor.Run -->
+    <h2 id="executor-run"><code>Executor.Run</code></h2>
+<pre class="sig">public static Task&lt;IReadOnlyList&lt;TargetReport&gt;&gt; Run(ExecutionPlan plan, CancellationToken ct = default);</pre>
+    <p>Runs a plan and returns one <a href="#targetreport"><code>TargetReport</code></a> per target. It never throws for an expected failure: every way a target can end is a case of <a href="#targetoutcome"><code>TargetOutcome</code></a>. Member of the static class <code>Executor</code>.</p>
+    <ul>
+      <li><strong>Level by level.</strong> Every target of a level starts at once, each on the thread pool; the next level starts when the whole level has finished.</li>
+      <li><strong>Dependencies must succeed.</strong> A target runs only if every dependency ended <code>Succeeded</code>. Otherwise it is <code>Skipped("dependency '&lt;name&gt;' did not succeed")</code>, naming its first such dependency. Independent targets keep running after a failure elsewhere.</li>
+      <li><strong>Step results pass through.</strong> <code>Ok</code> becomes <code>Succeeded</code> with the action's duration; <code>Cancelled</code>, <code>ToolFailed</code>, <code>ToolTimedOut</code>, <code>ToolNotFound</code> and <code>MissingParameter</code> are reported as they are.</li>
+      <li><strong>Exceptions become <code>Crashed</code>.</strong> An exception thrown by a target's work, synchronously or from its task, is reported as <code>Crashed</code> holding that exception. It never escapes <code>Executor.Run</code>. So does a <code>default(Step)</code>.</li>
+      <li><strong>Cancellation.</strong> Once <code>ct</code> is cancelled, targets not yet started are reported <code>Cancelled</code>. Running targets receive <code>ct</code> and decide for themselves.</li>
+      <li><strong>Plan order.</strong> Reports come back in plan order, level by level.</li>
+    </ul>
+<pre data-label="Example"><code>Target restore = new("restore", ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
+Target compile = new("compile", ct =&gt; Task.FromResult&lt;Step&gt;(new ToolFailed("dotnet", 1, "error CS1002")), restore);
+Target test    = new("test",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()), compile);
+Target lint    = new("lint",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
+
+if (Planner.Plan([test, lint]).Value is not ExecutionPlan plan)
+    return 1;
+
+foreach (var report in await Executor.Run(plan))
+{
+    var line = report.Outcome switch
+    {
+        Succeeded s =&gt; $"ok in {s.Duration.TotalMilliseconds:F0} ms",
+        Skipped s =&gt; $"skipped: {s.Reason}",
+        Cancelled =&gt; "cancelled",
+        Crashed c =&gt; $"crashed: {c.Error.Message}",
+        ToolFailed f =&gt; $"{f.Tool} exited with {f.ExitCode}",
+        ToolTimedOut t =&gt; $"{t.Tool} timed out after {t.After}",
+        ToolNotFound n =&gt; $"{n.Tool} not found",
+        MissingParameter m =&gt; $"missing parameter {m.Name}",
+    };
+    Console.WriteLine($"{report.Target.Name}: {line}");
+}
+return 0;</code></pre>
+<pre data-label="Output"><code>restore: ok in 1 ms
+lint: ok in 1 ms
+compile: dotnet exited with 1
+test: skipped: dependency 'compile' did not succeed</code></pre>
+
+    <!-- ===================================================== TargetReport -->
+    <h2 id="targetreport"><code>TargetReport</code></h2>
+<pre class="sig">public sealed record TargetReport(Target Target, TargetOutcome Outcome);</pre>
+    <p>The outcome of one target in a run: the <a href="#target"><code>Target</code></a> itself and how it ended.</p>
+
+    <!-- ==================================================== TargetOutcome -->
+    <h2 id="targetoutcome"><code>TargetOutcome</code></h2>
+<pre class="sig">public union TargetOutcome(Succeeded, Skipped, Cancelled, Crashed,
+                           ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);</pre>
+    <p>How a target ended in a run. It reuses the failure cases of <a href="#step"><code>Step</code></a> and adds three of its own. A <code>switch</code> without a discard arm makes any future case a compile-time warning until it is handled.</p>
+
+    <h3 id="succeeded"><code>Succeeded</code></h3>
+<pre class="sig">public sealed record Succeeded(TimeSpan Duration);</pre>
+    <p>The target ran and its work returned <code>Ok</code>. <code>Duration</code> is how long the work took.</p>
+
+    <h3 id="skipped"><code>Skipped</code></h3>
+<pre class="sig">public sealed record Skipped(string Reason);</pre>
+    <p>The target did not run because a dependency did not succeed. <code>Reason</code> names that dependency.</p>
+
+    <h3 id="crashed"><code>Crashed</code></h3>
+<pre class="sig">public sealed record Crashed(Exception Error);</pre>
+    <p>The target's work threw an exception, or returned <code>default(Step)</code>. <code>Error</code> is the exception.</p>
+<pre data-label="Example"><code>Target flaky = new("flaky", ct =&gt; throw new InvalidOperationException("bug in build.cs"));
+
+if (Planner.Plan([flaky]).Value is ExecutionPlan plan)
+{
+    var reports = await Executor.Run(plan);
+    if (reports[0].Outcome.Value is Crashed crashed)
+        Console.WriteLine(crashed.Error.Message); <span class="c">// bug in build.cs</span>
+}</code></pre>
+
+    <!-- =================================================== Reporter.Write -->
+    <h2 id="reporter-write"><code>Reporter.Write</code></h2>
+<pre class="sig">public static int Write(IReadOnlyList&lt;TargetReport&gt; reports, TextWriter output);</pre>
+    <p>Writes one line per <a href="#targetreport"><code>TargetReport</code></a> and returns the process exit code: <code>0</code> when every outcome is <code>Succeeded</code> (or there are no reports), otherwise <code>1</code>. <a href="#build-run"><code>Build.Run</code></a> calls it after a run; call it yourself when you drive <code>Planner</code> and <code>Executor</code> directly. Member of the static class <code>Reporter</code>.</p>
+    <p>Labels are ASCII, so no console encoding can garble them. One line shape per <code>TargetOutcome</code> case:</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Report lines per outcome</caption>
+        <thead><tr><th scope="col">Outcome</th><th scope="col">Line</th></tr></thead>
+        <tbody>
+          <tr><td><code>Succeeded</code></td><td><code>OK     compile (4.9 s)</code></td></tr>
+          <tr><td><code>Skipped</code></td><td><code>SKIP   test: dependency 'compile' did not succeed</code></td></tr>
+          <tr><td><code>Cancelled</code></td><td><code>CANCEL test</code></td></tr>
+          <tr><td><code>Crashed</code></td><td><code>CRASH  test: InvalidOperationException: boom</code></td></tr>
+          <tr><td><code>ToolFailed</code></td><td><code>FAIL   compile: dotnet exited with code 1</code></td></tr>
+          <tr><td><code>ToolTimedOut</code></td><td><code>FAIL   test: dotnet timed out after 90 s</code></td></tr>
+          <tr><td><code>ToolNotFound</code></td><td><code>FAIL   pack: nuget not found</code></td></tr>
+          <tr><td><code>MissingParameter</code></td><td><code>FAIL   push: missing parameter 'api-key'</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><code>ToolFailed</code> does not repeat the tool's output: <code>Sh.Run</code> has already streamed it. A multi-line exception message is joined onto one line.</p>
+<pre data-label="Example"><code>Target compile = new("compile", ct =&gt; Task.FromResult&lt;Step&gt;(new ToolFailed("dotnet", 1, "error CS1002")));
+Target test    = new("test",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()), compile);
+Target lint    = new("lint",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
+
+if (Planner.Plan([test, lint]).Value is not ExecutionPlan plan)
+    return 2;
+
+return Reporter.Write(await Executor.Run(plan), Console.Out);</code></pre>
+<pre data-label="Output (exit code 1)"><code>FAIL   compile: dotnet exited with code 1
+OK     lint (0.0 s)
+SKIP   test: dependency 'compile' did not succeed</code></pre>
+
+    <!-- =========================================================== Params -->
+    <h2 id="params"><code>Params</code></h2>
+<pre class="sig">public sealed class Params
+{
+    public Params(IReadOnlyList&lt;string&gt; args, Func&lt;string, string?&gt;? environment = null);
+    public IReadOnlyList&lt;string&gt; Targets { get; }
+    public string? Get(string name);
+    public string Get(string name, string fallback);
+}</pre>
+    <p>Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used.</p>
+    <dl class="members">
+      <dt>Params(args, environment)</dt>
+      <dd>Parses <code>args</code>. <code>environment</code> reads an environment variable; it defaults to <code>Environment.GetEnvironmentVariable</code>. Pass your own, for example in a test.</dd>
+      <dt>Targets</dt>
+      <dd>Target names, in command-line order.</dd>
+      <dt>Get(name)</dt>
+      <dd>The option <code>--name</code>, else the environment variable <code>ISOTOPE_&lt;NAME&gt;</code> (upper case, <code>-</code> becomes <code>_</code>, so <code>nuget-api-key</code> reads <code>ISOTOPE_NUGET_API_KEY</code>; an empty variable counts as unset), else <code>null</code>.</dd>
+      <dt>Get(name, fallback)</dt>
+      <dd>The same, returning <code>fallback</code> when there is no value.</dd>
+    </dl>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Command-line grammar</caption>
+        <thead><tr><th scope="col">Token</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>test</code></td><td>a target name</td></tr>
+          <tr><td><code>--configuration Debug</code></td><td>option <code>configuration</code> = <code>Debug</code></td></tr>
+          <tr><td><code>--configuration=Debug</code></td><td>the same</td></tr>
+          <tr><td><code>--verbose</code></td><td>option <code>verbose</code> = <code>"true"</code> (a bare flag, or one followed by another <code>--</code> token)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><code>--name</code> takes the next token as its value unless that token starts with <code>--</code>, so <code>--verbose test</code> reads <code>test</code> as the value of <code>verbose</code>: put target names first. Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them, and return a <a href="#missingparameter"><code>MissingParameter</code></a> step from a target whose required value is missing.</p>
+<pre data-label="Example"><code>var p = new Params(["test", "pack", "--configuration", "Debug", "--verbose"],
+                   environment: name =&gt; name == "ISOTOPE_NUGET_API_KEY" ? "secret" : null);
+
+Console.WriteLine(string.Join(", ", p.Targets));  <span class="c">// test, pack</span>
+Console.WriteLine(p.Get("configuration"));         <span class="c">// Debug</span>
+Console.WriteLine(p.Get("verbose"));               <span class="c">// true</span>
+Console.WriteLine(p.Get("nuget-api-key"));         <span class="c">// secret (from ISOTOPE_NUGET_API_KEY)</span>
+Console.WriteLine(p.Get("output", "artifacts"));   <span class="c">// artifacts</span></code></pre>
+
+    <!-- ======================================================== Build.Run -->
+    <h2 id="build-run"><code>Build.Run</code></h2>
+<pre class="sig">public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
+    <p>The entry point of a build program: resolves the target names in <code>args</code>, plans them with their dependencies, runs them with <a href="#executor-run"><code>Executor.Run</code></a>, prints the summary with <a href="#reporter-write"><code>Reporter.Write</code></a> and returns the process exit code. Member of the static class <code>Build</code>.</p>
+    <ul>
+      <li><strong>Target names</strong> come from <code>args</code> as <code>Params</code> reads them (names first, options after). They match, ignoring case, any target passed to <code>Run</code> or reachable through <code>DependsOn</code>.</li>
+      <li><strong>No arguments</strong> prints the targets, dependencies first, and returns <code>0</code>.</li>
+      <li><strong>Errors before running</strong> print one <code>error:</code> line and return <code>2</code>, running nothing: an unknown target name, two targets with the same name, a dependency cycle, or options with no target name (which also prints the target list).</li>
+      <li><strong>Ctrl+C</strong> cancels the run: targets not yet started are reported <code>CANCEL</code>, running ones receive the cancelled token. A second Ctrl+C ends the process at once.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Build.Run exit codes</caption>
+        <thead><tr><th scope="col">Exit code</th><th scope="col">When</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>every target <code>Succeeded</code>, or there were no arguments (target list)</td></tr>
+          <tr><td><code>1</code></td><td>any other outcome: failed, skipped, cancelled, crashed</td></tr>
+          <tr><td><code>2</code></td><td>options without a target, unknown target, duplicate name, or dependency cycle</td></tr>
+        </tbody>
+      </table>
+    </div>
+<pre data-label="Example"><code>var p = new Params(args);
+var config = p.Get("configuration", "Release");
+
+Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "-c", config, "--no-restore"], ct), restore);
+Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
+
+return await Build.Run(args, restore, compile, test);</code></pre>
+<pre data-label="Shell"><code>dotnet run build.cs                              <span class="c"># lists the targets</span>
+dotnet run build.cs -- test --configuration Debug</code></pre>
+
+    <nav class="next" aria-label="Next">
+      <a class="btn btn--primary" href="getting-started.html">Get started</a>
+      <a class="btn btn--ghost" href="concepts.html">Concepts</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <span>Isotope is MIT licensed. Built by Atypical Consulting.</span>
+  <a href="https://github.com/Atypical-Consulting/Isotope">github.com/Atypical-Consulting/Isotope</a>
+</footer>
+</body>
+</html>

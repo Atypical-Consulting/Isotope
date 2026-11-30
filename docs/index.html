@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isotope · Build automation in plain C#</title>
+<meta name="description" content="Isotope is build automation for .NET 11. One C# file, run with dotnet run. Targets are records, failures are values, independent targets run in parallel.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/world/p1.jpg" as="image">
+<link rel="stylesheet" href="assets/scrollcraft.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/landing.css">
+<noscript><link rel="stylesheet" href="assets/landing-nojs.css"></noscript>
+</head>
+<body class="landing">
+<a class="skip" href="getting-started.html">Skip to Get started</a>
+
+<header class="bar">
+  <a class="bar__mark" href="./" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg>Isotope</a>
+  <nav aria-label="Site">
+    <ul class="bar__links">
+      <li><a href="getting-started.html">Get started</a></li>
+      <li class="bar__opt"><a href="concepts.html">Concepts</a></li>
+      <li><a href="api.html">API</a></li>
+      <li><a class="bar__gh" href="https://github.com/Atypical-Consulting/Isotope">GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+
+<!-- The map. A world you cannot skip around in is a video. -->
+<nav class="route" aria-label="Page route">
+  <ol>
+    <li><a href="#install" data-at="0">Install</a></li>
+    <li><a href="#why" data-at="0.2">Why</a></li>
+    <li><a href="#answer" data-at="0.36">Answer</a></li>
+    <li><a href="#rules" data-at="0.785">Concepts</a></li>
+    <li><a href="#start" data-at="1">Start</a></li>
+  </ol>
+</nav>
+
+<main data-sc-mode="worldflight" data-sc-seam="0.16" data-sc-lerp="0.12">
+
+  <div data-sc-world aria-hidden="true">
+    <div data-sc-segment data-sc-w="3" data-sc-waypoint="Install">
+      <img class="sc-world__poster" src="assets/world/p1.jpg" alt="" decoding="async" width="1600" height="900">
+      <video data-sc-src="assets/world/leg1.mp4" data-sc-src-mobile="assets/world/leg1-m.mp4" muted playsinline preload="none" data-sc-lerp="0.12"></video>
+    </div>
+    <div data-sc-segment data-sc-w="4.2" data-sc-waypoint="Answer">
+      <img class="sc-world__poster" src="assets/world/p2.jpg" alt="" decoding="async" width="1600" height="900">
+    </div>
+    <div data-sc-segment data-sc-w="3" data-sc-waypoint="Start">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="assets/world/p3-end.jpg">
+        <img class="sc-world__poster" src="assets/world/p3.jpg" alt="" decoding="async" width="1600" height="900">
+      </picture>
+      <video data-sc-src="assets/world/leg3.mp4" data-sc-src-mobile="assets/world/leg3-m.mp4" muted playsinline preload="none" data-sc-lerp="0.12"></video>
+    </div>
+
+    <div class="dim" id="dim"></div>
+
+    <!-- The signature: a build's target graph, as real markup in CSS 3D. -->
+    <div class="schem" id="schem">
+      <div class="schem__plane" id="plane">
+        <svg class="schem__wires" id="wires" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="node" data-id="restore" data-level="0"><span class="node__base"></span><span class="node__top"><b>restore</b><i>queued</i></span></div>
+        <div class="node" data-id="lint" data-level="0"><span class="node__base"></span><span class="node__top"><b>lint</b><i>queued</i></span></div>
+        <div class="node" data-id="compile" data-level="1"><span class="node__base"></span><span class="node__top"><b>compile</b><i>queued</i></span></div>
+        <div class="node" data-id="test" data-level="2"><span class="node__base"></span><span class="node__top"><b>test</b><i>queued</i></span></div>
+        <div class="node" data-id="pack" data-level="2"><span class="node__base"></span><span class="node__top"><b>pack</b><i>queued</i></span></div>
+        <div class="node" data-id="publish" data-level="3"><span class="node__base"></span><span class="node__top"><b>publish</b><i>queued</i></span></div>
+      </div>
+      <div class="card" id="card">
+        <p class="card__kicker">test · TargetOutcome</p>
+        <p class="card__type">ToolFailed</p>
+<pre class="card__code"><code>{
+  Tool       = "dotnet",
+  ExitCode   = 1,
+  OutputTail = "Failed!  - Failed: 1"
+}</code></pre>
+        <p class="card__arm"><code>case ToolFailed f: return f.ExitCode;</code></p>
+      </div>
+      <div class="filetile" id="filetile">
+        <p class="filetile__name">build.cs</p>
+        <pre class="filetile__code"><code>Target test = new("test",
+    ct =&gt; Sh.Run("dotnet", ["test"], ct),
+    compile);</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div data-sc-world-copy>
+    <div class="sc-world__scrim scrim scrim--hero" data-scrim="0 0.2"></div>
+    <div class="sc-world__scrim scrim scrim--low" data-scrim="0.15 0.73"></div>
+    <div class="sc-world__scrim scrim scrim--right" data-scrim="0.72 0.88"></div>
+
+    <section class="sc-copy copy copy--hero" id="install" data-sc-copy data-sc-window="hero" aria-labelledby="h-install">
+      <h1 id="h-install" class="hero__title">Builds you can trust, in plain C#.</h1>
+      <p class="hero__lede">Isotope is build automation for .NET 11. One file, run with <code>dotnet run</code>. Failures come back as values.</p>
+      <p class="hero__install"><span>With the .NET 11 SDK installed:</span> <code>dotnet run build.cs</code></p>
+      <p><a class="btn btn--primary" href="getting-started.html">Get started</a></p>
+    </section>
+
+    <section class="sc-copy copy copy--why" id="why" data-sc-copy data-sc-window="0.15 0.29" aria-labelledby="h-why">
+      <h2 id="h-why" class="copy__title">NUKE proved builds belong in C#. Then it got heavy.</h2>
+      <ul class="labels">
+        <li><span class="labels__k">139k lines</span><span class="labels__v">99k of them generated wrappers for 62 tools</span></li>
+        <li><span class="labels__k">Reflection</span><span class="labels__v">static state, and exceptions as control flow</span></li>
+        <li><span class="labels__k">One maintainer</span><span class="labels__v">last release 10.1.0, on 2 December 2025</span></li>
+      </ul>
+    </section>
+
+    <section class="sc-copy copy copy--hush" data-sc-copy data-sc-window="0.288 0.375 0.2 0.2" aria-label="Interlude">
+      <p class="hush">So we started over. Small.</p>
+    </section>
+
+    <section class="sc-copy copy copy--beat" id="answer" data-sc-copy data-sc-window="0.335 0.445" aria-labelledby="h-answer">
+      <h2 id="h-answer" class="copy__title">Targets are plain records.</h2>
+      <p class="copy__body">A name, the work, and the targets it depends on. Nothing is discovered, nothing is injected.</p>
+      <pre class="copy__code"><code>Target compile = new("compile",
+    ct =&gt; Sh.Run("dotnet", ["build"], ct), restore);</code></pre>
+      <p class="sr-only">On screen, a build graph assembles in levels: restore and lint, then compile, then test and pack, then publish.</p>
+    </section>
+
+    <section class="sc-copy copy copy--beat" data-sc-copy data-sc-window="0.44 0.528" aria-label="Plan levels">
+      <p class="copy__title">One level, one moment.</p>
+      <p class="copy__body">The planner groups targets that do not depend on each other. restore and lint start together. So do test and pack.</p>
+    </section>
+
+    <section class="sc-copy copy copy--beat" data-sc-copy data-sc-window="0.525 0.6 0.2 0.2" aria-label="A step fails">
+      <p class="copy__title copy__title--big">test fails.<br>Nothing throws.</p>
+    </section>
+
+    <section class="sc-copy copy copy--beat" data-sc-copy data-sc-window="0.585 0.725" aria-labelledby="h-value">
+      <h3 id="h-value" class="copy__title">The failure is a value.</h3>
+      <p class="copy__body">A <code>ToolFailed</code> you can read, switch on and report. publish is skipped. pack and lint finish green. And the compiler made you handle the case.</p>
+      <p class="sr-only">On screen, the failed test node lifts out of the graph and turns into a ToolFailed record card; publish is marked skipped; pack and lint stay green.</p>
+    </section>
+
+    <section class="sc-copy copy copy--rules" id="rules" data-sc-copy data-sc-window="0.72 0.875" aria-labelledby="h-rules">
+      <h2 id="h-rules" class="copy__title">Four rules keep it small.</h2>
+      <ul class="rules">
+        <li><b>No reflection.</b> Native AOT ready; the tests also run as an AOT binary in CI.</li>
+        <li><b>No tool wrappers.</b> <code>Sh.Run(tool, args)</code> starts any CLI with an argument list.</li>
+        <li><b>Parallel by plan.</b> Independent targets share a level and run together.</li>
+        <li><b>One file.</b> No bootstrap scripts. <code>dotnet run build.cs</code>.</li>
+      </ul>
+      <p><a class="link" href="concepts.html">Read the concepts</a></p>
+    </section>
+
+    <section class="sc-copy copy copy--start" id="start" data-sc-copy data-sc-window="0.865 1 0.4 0" aria-labelledby="h-start">
+      <h2 id="h-start" class="copy__title">Start with one file.</h2>
+      <p class="copy__body">Install the .NET 11 SDK, write <code>build.cs</code> next to your solution, run it.</p>
+      <p class="start__actions">
+        <a class="btn btn--primary" href="getting-started.html">Get started</a>
+        <a class="btn btn--ghost" href="https://github.com/Atypical-Consulting/Isotope">GitHub</a>
+      </p>
+    </section>
+  </div>
+
+  <div data-sc-spacer aria-hidden="true"></div>
+</main>
+
+<script src="assets/scrollcraft.js"></script>
+<script src="assets/landing.js"></script>
+</body>
+</html>

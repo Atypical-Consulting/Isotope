@@ -1,0 +1,18 @@
+/* Without JavaScript the world cannot fly: show the copy as a plain page over
+   the first frame, and hide the scroll-driven parts. The engine adds no classes
+   here, so everything is selected by attribute. */
+[data-sc-world] { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--sc-canvas); }
+[data-sc-segment] { position: absolute; inset: 0; opacity: 0; }
+[data-sc-segment]:first-child { opacity: 1; }
+[data-sc-segment] img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+[data-sc-segment] video, .schem, .dim, .route, .scrim, [data-sc-spacer] { display: none; }
+[data-sc-world-copy] {
+  position: relative; z-index: 2;
+  padding: calc(var(--bar-h) + 3rem) var(--sc-gutter) 4rem;
+  background: linear-gradient(90deg, rgb(11 12 14 / 0.94), rgb(11 12 14 / 0.78));
+}
+[data-sc-world-copy] [data-sc-copy] {
+  position: static; opacity: 1; translate: none; transform: none;
+  max-width: 44rem; margin: 0 0 4rem; pointer-events: auto; text-align: left;
+}
+.copy--start { background: none; border: 0; box-shadow: none; padding: 0; }

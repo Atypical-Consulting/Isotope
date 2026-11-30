@@ -16,6 +16,8 @@ program, and keeps the core small enough to stay maintained:
 
 > Status: pre-release (v0.1 in progress). Requires the .NET 11 SDK.
 
+Documentation: [atypical-consulting.github.io/Isotope](https://atypical-consulting.github.io/Isotope/) (getting started, concepts, API reference).
+
 ## Example
 
 ```csharp
@@ -38,9 +40,12 @@ dotnet run build.cs -- test --configuration Debug
 
 Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
 one did not, and `2` for a usage error (no or unknown target name) or a broken graph. Reference:
-[`Params`](docs/reference/params.md), [`Build.Run`](docs/reference/build.md),
-[`Reporter`](docs/reference/reporter.md), [`Sh.Run`](docs/reference/sh.md),
-[`Executor`](docs/reference/executor.md).
+[`Params`](https://atypical-consulting.github.io/Isotope/api.html#params),
+[`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run),
+[`Reporter`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write),
+[`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run),
+[`Executor`](https://atypical-consulting.github.io/Isotope/api.html#executor-run)
+(source in [`docs/api.html`](docs/api.html)).
 
 ## Development
 
