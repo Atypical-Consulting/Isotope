@@ -406,10 +406,11 @@ SKIP   test: dependency 'compile' did not succeed</code></pre>
           <tr><td><code>--configuration Debug</code></td><td>option <code>configuration</code> = <code>Debug</code></td></tr>
           <tr><td><code>--configuration=Debug</code></td><td>the same</td></tr>
           <tr><td><code>--verbose</code></td><td>option <code>verbose</code> = <code>"true"</code> (a bare flag, or one followed by another <code>--</code> token)</td></tr>
+          <tr><td><code>--</code></td><td>ends options: every later token is a target name, even one that starts with <code>--</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p><code>--name</code> takes the next token as its value unless that token starts with <code>--</code>, so <code>--verbose test</code> reads <code>test</code> as the value of <code>verbose</code>: put target names first. Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them, and return a <a href="#missingparameter"><code>MissingParameter</code></a> step from a target whose required value is missing.</p>
+    <p><code>--name</code> takes the next token as its value unless that token starts with <code>--</code>, so <code>--verbose test</code> reads <code>test</code> as the value of <code>verbose</code>: put target names first. A bare <code>--</code> ends options, so <code>--configuration Debug -- test</code> runs <code>test</code> (this is the second <code>--</code> when you type it after <code>dotnet run build.cs --</code>, since <code>dotnet run</code> strips the first one). Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them, and return a <a href="#missingparameter"><code>MissingParameter</code></a> step from a target whose required value is missing.</p>
 <pre data-label="Example"><code>var p = new Params(["test", "pack", "--configuration", "Debug", "--verbose"],
                    environment: name =&gt; name == "ISOTOPE_NUGET_API_KEY" ? "secret" : null);
 
