@@ -45,4 +45,40 @@ public class PlannerTests
 
         await Assert.That(Shape(Planner.Plan([T("compile", restore), restore]))).IsEqualTo("restore / compile");
     }
+
+    [Test]
+    public async Task Plan_two_targets_with_same_name_gives_DuplicateTargetName()
+    {
+        var result = Planner.Plan([T("x"), T("x")]);
+
+        await Assert.That(result.Value).IsEqualTo(new DuplicateTargetName("x"));
+    }
+
+    [Test]
+    public async Task Plan_cycle_gives_DependencyCycle_with_its_path()
+    {
+        var bDependencies = new Target[1];
+        var b = T("b", bDependencies);
+        var a = T("a", b);
+        bDependencies[0] = a;  // records are immutable, but an array can still be mutated after construction
+
+        var result = Planner.Plan([a]);
+
+        await Assert.That(result.Value is DependencyCycle cycle ? string.Join(" > ", cycle.Path) : $"{result.Value}")
+            .IsEqualTo("a > b > a");
+    }
+
+    [Test]
+    public async Task Plan_self_dependency_gives_DependencyCycle()
+    {
+        var dependencies = new Target[1];
+        var a = T("a", dependencies);
+        dependencies[0] = a;
+
+        await Assert.That(Planner.Plan([a]).Value is DependencyCycle).IsTrue();
+    }
+
+    [Test]
+    public async Task Plan_no_targets_gives_empty_plan()
+        => await Assert.That(Shape(Planner.Plan([]))).IsEqualTo("");
 }
