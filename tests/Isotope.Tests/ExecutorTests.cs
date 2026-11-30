@@ -334,4 +334,80 @@ public class ExecutorTests
 
         await Assert.That(Shape(await run)).IsEqualTo("compile:Cancelled");
     }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_cancelled_while_action_blocks_on_the_token_gives_Cancelled(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var compile = new Target("compile", ct =>
+        {
+            started.SetResult();
+            Task.Delay(Timeout.Infinite, ct).Wait(CancellationToken.None);  // blocking: the cancellation surfaces as AggregateException
+            return Task.FromResult<Step>(new Ok());
+        });
+
+        var run = Executor.Run(PlanOf(compile), cts.Token);
+        await started.Task.WaitAsync(cancellationToken);
+        await cts.CancelAsync();
+
+        await Assert.That(Shape(await run)).IsEqualTo("compile:Cancelled");
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_mixed_AggregateException_after_run_cancelled_gives_Crashed_with_same_exception(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var error = new AggregateException(new OperationCanceledException(), new InvalidOperationException("boom"));
+        var compile = new Target("compile", _ =>
+        {
+            cts.Cancel();
+            throw error;
+        });
+
+        var reports = await Executor.Run(PlanOf(compile), cts.Token);
+
+        await Assert.That((OutcomeOf(reports, "compile").Value as Crashed)?.Error).IsSameReferenceAs(error);
+    }
+
+    [Test]
+    public async Task Run_cancellation_AggregateException_while_run_not_cancelled_gives_Crashed_with_same_exception()
+    {
+        var error = new AggregateException(new OperationCanceledException("own timeout"));
+
+        var reports = await RunReports(new Target("fetch", _ => throw error));
+
+        await Assert.That((OutcomeOf(reports, "fetch").Value as Crashed)?.Error).IsSameReferenceAs(error);
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_empty_AggregateException_after_run_cancelled_gives_Crashed(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var compile = new Target("compile", _ =>
+        {
+            cts.Cancel();
+            throw new AggregateException();
+        });
+
+        await Assert.That(Shape(await Executor.Run(PlanOf(compile), cts.Token))).IsEqualTo("compile:Crashed");
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_nested_AggregateException_of_cancellations_after_run_cancelled_gives_Cancelled(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var compile = new Target("compile", _ =>
+        {
+            cts.Cancel();
+            // What Task.Run(() => inner.Wait()).Wait() throws.
+            throw new AggregateException(new AggregateException(new OperationCanceledException()));
+        });
+
+        await Assert.That(Shape(await Executor.Run(PlanOf(compile), cts.Token))).IsEqualTo("compile:Cancelled");
+    }
 }

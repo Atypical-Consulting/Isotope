@@ -54,10 +54,21 @@ public static class Executor
             // The action honoured the run's token the usual .NET way: a cancellation, not a bug.
             return new TargetReport(target, new Cancelled());
         }
+        catch (AggregateException error) when (ct.IsCancellationRequested && OnlyCancellations(error))
+        {
+            // The same, through a blocking wait (.Wait(), .Result). A real failure alongside it stays Crashed.
+            return new TargetReport(target, new Cancelled());
+        }
         catch (Exception error)
         {
             return new TargetReport(target, new Crashed(error));
         }
 #pragma warning restore CA1031
+    }
+
+    static bool OnlyCancellations(AggregateException error)
+    {
+        var inner = error.Flatten().InnerExceptions;
+        return inner.Count > 0 && inner.All(exception => exception is OperationCanceledException);
     }
 }
