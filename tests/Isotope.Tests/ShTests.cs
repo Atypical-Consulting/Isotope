@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using TUnit.Core.Enums;
 
 namespace Isotope.Tests;
 
@@ -94,6 +95,27 @@ public class ShTests
         var step = await Sh.Run("isotope-no-such-tool", [], output: TextWriter.Null);
 
         await Assert.That(Describe(step)).IsEqualTo("not found isotope-no-such-tool");
+    }
+
+    [Test]
+    public async Task Run_tool_path_without_its_extension_returns_Ok()
+    {
+        // On Windows the file is Isotope.TestChild.exe: found through PATHEXT.
+        var tool = Path.Combine(AppContext.BaseDirectory, "testchild", "Isotope.TestChild");
+
+        var step = await Sh.Run(tool, ["exit", "0"], output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+    }
+
+    [Test]
+    [RunOn(OS.Windows)]
+    public async Task Run_bare_name_of_a_com_tool_on_the_path_returns_Ok()
+    {
+        // chcp.com in System32: CreateProcess alone only tries chcp.exe.
+        var step = await Sh.Run("chcp", [], output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
     }
 
     [Test]

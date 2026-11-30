@@ -28,8 +28,10 @@ public static class Sh
     /// </summary>
     /// <exception cref="DirectoryNotFoundException"><paramref name="workingDirectory"/> does not exist.</exception>
     /// <remarks>
-    /// ponytail: no Windows PATHEXT lookup, so <c>npm</c> must be called as <c>npm.cmd</c> there;
-    /// add it when a real build needs it.
+    /// On Windows, a <paramref name="tool"/> that is not a file and does not end with a <c>PATHEXT</c>
+    /// extension is tried with each <c>PATHEXT</c> extension in order: as a path when it has a folder
+    /// part, otherwise in each <c>PATH</c> folder. So <c>npm</c> finds <c>npm.cmd</c> and
+    /// <c>artifacts/bin/app</c> finds <c>app.exe</c>.
     /// </remarks>
     [SuppressMessage("Design", "CA1068:CancellationToken parameters must come last",
         Justification = "Targets call Sh.Run(tool, args, ct); the rarer options follow as named arguments.")]
@@ -62,7 +64,7 @@ public static class Sh
         }
 
         var writer = output ?? Console.Out;
-        var startInfo = new ProcessStartInfo(tool)
+        var startInfo = new ProcessStartInfo(OperatingSystem.IsWindows() ? ResolveOnWindows(tool) : tool)
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -172,5 +174,34 @@ public static class Sh
 
             return new ToolFailed(tool, process.ExitCode, string.Join('\n', tail));
         }
+    }
+
+    // CreateProcess appends .exe to a bare name only, never to a path, and never tries .cmd or .bat.
+    static string ResolveOnWindows(string tool)
+    {
+        var extensions = (Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (File.Exists(tool) || extensions.Any(e => tool.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
+        {
+            return tool;
+        }
+
+        string[] folders = tool.IndexOfAny(['/', '\\']) >= 0
+            ? [""]
+            : (Environment.GetEnvironmentVariable("PATH") ?? "")
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var folder in folders)
+        {
+            foreach (var extension in extensions)
+            {
+                var candidate = Path.Combine(folder.Trim('"'), tool + extension);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        return tool;
     }
 }
