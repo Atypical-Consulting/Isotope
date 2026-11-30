@@ -272,7 +272,7 @@ A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's f
 
 # API reference
 
-Every public type and member on `main`, all in the `Isotope` namespace. Each example is a complete file-based app, checked with `dotnet run`; add `#:project ../Isotope/src/Isotope/Isotope.csproj` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference).
+Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:project ../Isotope/src/Isotope/Isotope.csproj` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference).
 
 ## `Target`
 
@@ -732,3 +732,52 @@ return await Build.Run(args, restore, compile, test);
 dotnet run build.cs                              # lists the targets
 dotnet run build.cs -- test --configuration Debug
 ```
+
+## `IsotopeMcp.Run`
+
+```csharp
+public static Task<int> Run(string[] args, params Target[] targets);
+```
+
+Serves a build’s targets to an agent over the [Model Context Protocol](https://modelcontextprotocol.io/). Member of the static class `IsotopeMcp`, in the `Isotope.Mcp` namespace of the separate `Isotope.Mcp` package, so the core package stays dependency-free.
+
+- **Without the `--mcp` option** in `args`, it is [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run): same arguments, same output, same exit code. The option is read as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads options (any case, not after a bare `--`), without the environment fallback.
+- **With `--mcp`**, it serves MCP over standard input and output until standard input closes, then returns `0`. Two targets with the same name print one `error:` line to standard error and return `2` before serving.
+- **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
+- **Tools**: the two read-only tools below, both with an `outputSchema`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
+
+`Isotope.Mcp` is not on NuGet yet. Until it is, replace the `#:package` line with `#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj`.
+
+```csharp title="C#"
+#:package Isotope.Mcp@0.1.0
+using Isotope;
+using Isotope.Mcp;
+
+Target restore = new("restore", ct => Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct => Sh.Run("dotnet", ["build", "--no-restore"], ct), restore);
+
+return await IsotopeMcp.Run(args, restore, compile);
+```
+
+```bash title="Shell"
+dotnet run build.cs -- compile    # runs the build, as Build.Run does
+dotnet run build.cs -- --mcp      # serves the targets to an MCP client on stdio
+```
+
+### `isotope_targets`
+
+No input. Lists every target in plan order (dependencies first) with the targets it depends on and its level; targets of one level may run concurrently. Annotated `readOnlyHint: true`, `openWorldHint: false`.
+
+```text title="JSON"
+{"targets":[{"name":"restore","dependsOn":[],"level":0},{"name":"compile","dependsOn":["restore"],"level":1}]}
+```
+
+### `isotope_plan`
+
+Input `{"targets": ["name", ...]}`, required and non-empty. Returns what running those targets would run, without running anything: the targets and their dependencies, grouped into levels. Read-only, like `isotope_targets`.
+
+```text title="JSON"
+{"levels":[["restore"],["compile"]]}
+```
+
+An unknown name is a tool error (`isError: true`), not a protocol error, and its text lists the names that exist: `unknown target 'nope'; known targets: restore, compile`. An empty or missing `targets` is a tool error too.
