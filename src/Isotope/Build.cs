@@ -5,8 +5,8 @@ public static class Build
 {
     /// <summary>
     /// Runs the targets named in <paramref name="args"/> and their dependencies, prints one line per
-    /// target to the console and returns the process exit code. Ctrl+C cancels the run; a second
-    /// Ctrl+C ends the process.
+    /// target to standard output and returns the process exit code. Usage errors (the <c>error:</c>
+    /// lines) go to standard error. Ctrl+C cancels the run; a second Ctrl+C ends the process.
     /// </summary>
     /// <returns><c>0</c> when every target succeeded (or the arguments are empty, which lists the targets),
     /// <c>1</c> when one did not, <c>2</c> for options without a target, an unknown target name, a
@@ -30,7 +30,7 @@ public static class Build
         Console.CancelKeyPress += OnCancel;
         try
         {
-            return await Run(args, Console.Out, cts.Token, targets).ConfigureAwait(false);
+            return await Run(args, Console.Out, Console.Error, cts.Token, targets).ConfigureAwait(false);
         }
         finally
         {
@@ -38,9 +38,9 @@ public static class Build
         }
     }
 
-    internal static async Task<int> Run(string[] args, TextWriter output, CancellationToken ct, params Target[] targets)
+    internal static async Task<int> Run(string[] args, TextWriter output, TextWriter error, CancellationToken ct, params Target[] targets)
     {
-        if (Plan(targets, output) is not { } all)
+        if (Plan(targets, error) is not { } all)
             return 2;
 
         // Every target reachable from `targets` can be named, in plan order: dependencies first.
@@ -51,7 +51,7 @@ public static class Build
             // Options but no target: a flag placed before the target swallowed it as its value.
             // Fail rather than exit 0 having run nothing.
             if (args.Length > 0)
-                output.WriteLine("error: no target named (put target names before options)");
+                error.WriteLine("error: no target named (put target names before options)");
 
             output.WriteLine("Targets:");
             foreach (var target in known)
@@ -69,7 +69,7 @@ public static class Build
         {
             if (known.Find(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } target)
             {
-                output.WriteLine($"error: unknown target '{name}' (run with no arguments to list them)");
+                error.WriteLine($"error: unknown target '{name}' (run with no arguments to list them)");
                 return 2;
             }
 
@@ -77,24 +77,24 @@ public static class Build
         }
 
         // A subset of a graph that planned cleanly plans cleanly too.
-        if (Plan(requested, output) is not { } plan)
+        if (Plan(requested, error) is not { } plan)
             return 2;
 
         var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
         return Reporter.Write(reports, output);
     }
 
-    static ExecutionPlan? Plan(IReadOnlyList<Target> targets, TextWriter output)
+    static ExecutionPlan? Plan(IReadOnlyList<Target> targets, TextWriter error)
     {
         var result = Planner.Plan(targets);
-        var error = result switch
+        var message = result switch
         {
             ExecutionPlan => null,
             DependencyCycle cycle => $"dependency cycle: {string.Join(" -> ", cycle.Path)}",
             DuplicateTargetName duplicate => $"two targets are named '{duplicate.Name}'",
         };
-        if (error is not null)
-            output.WriteLine($"error: {error}");
+        if (message is not null)
+            error.WriteLine($"error: {message}");
         return result.Value as ExecutionPlan;
     }
 }

@@ -425,9 +425,10 @@ Console.WriteLine(p.Get("output", "artifacts"));   <span class="c">// artifacts<
 <pre class="sig">public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
     <p>The entry point of a build program: resolves the target names in <code>args</code>, plans them with their dependencies, runs them with <a href="#executor-run"><code>Executor.Run</code></a>, prints the summary with <a href="#reporter-write"><code>Reporter.Write</code></a> and returns the process exit code. Member of the static class <code>Build</code>.</p>
     <ul>
-      <li><strong>Target names</strong> come from <code>args</code> as <code>Params</code> reads them (names first, options after). They match, ignoring case, any target passed to <code>Run</code> or reachable through <code>DependsOn</code>.</li>
+      <li><strong>Target names</strong> come from <code>args</code> as <code>Params</code> reads them (names first, options after, and everything after a bare <code>--</code>). They match, ignoring case, any target passed to <code>Run</code> or reachable through <code>DependsOn</code>.</li>
       <li><strong>No arguments</strong> prints the targets, dependencies first, and returns <code>0</code>.</li>
-      <li><strong>Errors before running</strong> print one <code>error:</code> line and return <code>2</code>, running nothing: an unknown target name, two targets with the same name, a dependency cycle, or options with no target name (which also prints the target list).</li>
+      <li><strong>Output</strong>: the target list and the summary lines go to standard output, <code>error:</code> lines to standard error.</li>
+      <li><strong>Errors before running</strong> print one <code>error:</code> line to standard error and return <code>2</code>, running nothing: an unknown target name, two targets with the same name, a dependency cycle, or options with no target name (which also prints the target list, to standard output). With output redirected, as in <code>dotnet run build.cs -- deploy &gt; build.log</code>, the reason still reaches the terminal.</li>
       <li><strong>Ctrl+C</strong> cancels the run: targets not yet started are reported <code>CANCEL</code>, running ones receive the cancelled token. A second Ctrl+C ends the process at once.</li>
     </ul>
     <div class="table-wrap">
