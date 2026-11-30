@@ -1,6 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "local>Atypical-Consulting/.github:renovate-ci"
+  ],
+  "vulnerabilityAlerts": {
+    "commitMessagePrefix": "fix(deps):"
+  },
+  "packageRules": [
+    {
+      "description": "Every Renovate PR lands as a 'deps:' commit so release-please lists it under Dependencies and carries it into the next release (release-please-config.json). Security fixes use 'fix(deps):' so they read as fixes.",
+      "matchPackageNames": [
+        "*"
+      ],
+      "commitMessagePrefix": "deps:"
+    }
   ]
 }

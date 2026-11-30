@@ -20,6 +20,22 @@ static state, exceptions as control flow, and a single maintainer.
   `ProcessStartInfo.ArgumentList`, never a command string.
 - **Smallest scope that works.** Every new public member needs an issue that justifies it.
 
+## Documentation ships with the feature
+
+The documentation site lives in `docs/` and is published by GitHub Pages. A feature is not done
+until its documentation is.
+
+- **Same PR.** A change to public API or observable behaviour updates `docs/` in the same PR: the
+  reference entry for every public type or member it adds or changes, and the getting-started
+  example when a call shape changes. Keep the README example in sync too.
+- **Samples compile.** Every C# snippet in `docs/` and `README.md` matches the current API. Copy
+  it from a passing test or check it with `dotnet run` on a file-based app before committing.
+- **Plans include it.** Every implementation plan ends with a docs task (`docs:` scope or inside
+  the feature commit) naming the pages it touches.
+- **Say so when there is nothing to document.** A PR with no user-visible change states
+  `Docs: none (no public API or behaviour change)` in its description. Without that line or a
+  `docs/` diff, the PR is not ready for review.
+
 ## Workflow
 
 - TDD with TUnit: write the test, see it red for the right reason, then the minimal code.

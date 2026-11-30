@@ -114,6 +114,8 @@ settings:
   allow_squash_merge: true
   allow_merge_commit: false
   allow_rebase_merge: false
+  # The PR title is the squash commit release-please parses (checked by pr-title.yml).
+  squash_merge_commit_title: PR_TITLE
 
 # Two more surfaces the same manifest converges (#400), commented out so the shipped default
 # applies nothing a consumer did not choose. Topics are a list GitHub validates (lowercase
