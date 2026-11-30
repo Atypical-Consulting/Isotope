@@ -47,8 +47,11 @@ public class PlannerPropertyTests
 
             await Assert.That(string.Join(",", level.Keys.Order())).IsEqualTo(string.Join(",", reachable.Order())).Because(context);
             foreach (var target in targets.Where(t => reachable.Contains(t.Name)))
-                foreach (var dependency in target.DependsOn)
-                    await Assert.That(level[dependency.Name]).IsLessThan(level[target.Name]).Because(context);
+            {
+                // Exactly one level above the highest dependency: never later than it has to be.
+                var expected = target.DependsOn.Length == 0 ? 0 : target.DependsOn.Max(d => level[d.Name]) + 1;
+                await Assert.That(level[target.Name]).IsEqualTo(expected).Because(context);
+            }
         }
     }
 }

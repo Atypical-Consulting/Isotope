@@ -96,4 +96,8 @@ public class PlannerTests
         await Assert.That(result.Value is DependencyCycle cycle ? string.Join(" > ", cycle.Path) : $"{result.Value}")
             .IsEqualTo("a > b > a");
     }
+
+    [Test]
+    public async Task Plan_names_differing_only_in_case_give_DuplicateTargetName()
+        => await Assert.That(Planner.Plan([T("Build"), T("build")]).Value is DuplicateTargetName).IsTrue();
 }
