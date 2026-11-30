@@ -45,7 +45,7 @@ public class PlannerPropertyTests
             void Reach(Target t) { if (reachable.Add(t.Name)) foreach (var d in t.DependsOn) Reach(d); }
             foreach (var t in requested) Reach(t);
 
-            await Assert.That(level.Count).IsEqualTo(reachable.Count).Because(context);
+            await Assert.That(string.Join(",", level.Keys.Order())).IsEqualTo(string.Join(",", reachable.Order())).Because(context);
             foreach (var target in targets.Where(t => reachable.Contains(t.Name)))
                 foreach (var dependency in target.DependsOn)
                     await Assert.That(level[dependency.Name]).IsLessThan(level[target.Name]).Because(context);
