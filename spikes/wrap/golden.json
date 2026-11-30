@@ -1,0 +1,1134 @@
+{
+ "rules": {
+  "source": "Labels come from reading the help text as captured in help/ (the tool's own --help/-h, plus 'git help log' and 'kubectl options' where the short help points there), not from knowing the tool. When reality differs from the help (e.g. gh --label is a slice), the label follows the help and a note says so.",
+  "kind": "flag (no value) | value (requires a value) | optional (value may be omitted)",
+  "repeatable": "help shows the option may be given more than once: '...', 'list'/'[]' slice types, 'multiple times', or repetition in examples",
+  "negatable": "help shows a spelling that turns it off: --[no-]x, [=true|false], '=false' default, a listed --no-x / opposite option, or 'can be disabled with'",
+  "type": "null (string) | int | float | duration | enum; only when the help shows it (type token, default value, NUM/<n> placeholder, or listed allowed values). Date, bytes, path, ip, network etc. are string-formatted: null.",
+  "correct": "an option counts as correct only if kind, repeatable, negatable and type all match"
+ },
+ "options": [
+  {
+   "cli": "dotnet",
+   "command": "build",
+   "option": "configuration",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "build",
+   "option": "framework",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "build",
+   "option": "output",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "build",
+   "option": "runtime",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "build",
+   "option": "no-restore",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "build",
+   "option": "verbosity",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "help spells it '-v, -verbosity <LEVEL>' (single dash); enum from 'Allowed values are ...' prose"
+  },
+  {
+   "cli": "dotnet",
+   "command": "build",
+   "option": "no-incremental",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "build",
+   "option": "self-contained",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "negatable because a separate --no-self-contained is listed; help does not show that --self-contained also takes an optional bool"
+  },
+  {
+   "cli": "dotnet",
+   "command": "test",
+   "option": "filter",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "test",
+   "option": "logger",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "repeatable in reality, but the help does not say so: labelled not repeatable"
+  },
+  {
+   "cli": "dotnet",
+   "command": "test",
+   "option": "environment",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "'can be specified multiple times'"
+  },
+  {
+   "cli": "dotnet",
+   "command": "test",
+   "option": "collect",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "repeatable in reality, help does not say so"
+  },
+  {
+   "cli": "dotnet",
+   "command": "test",
+   "option": "no-build",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "pack",
+   "option": "include-symbols",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "pack",
+   "option": "version",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "title",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "body",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "base",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "head",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "draft",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "Cobra bool shown as [=true|false]: negatable via =false"
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "fill",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "reviewer",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "repeatable only from the EXAMPLES section (--reviewer a,b --reviewer c)"
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "body-file",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "assignee",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "a string slice in reality; help shows no repetition: not repeatable"
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "label",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "a string slice in reality; help shows no repetition: not repeatable"
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "milestone",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "web",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "dry-run",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "repo",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "INHERITED FLAGS section"
+  },
+  {
+   "cli": "gh",
+   "command": "pr create",
+   "option": "attach",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "repeatable from EXAMPLES and 'up to 50 files'"
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "message",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "all",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "amend",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "file",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "author",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "no-verify",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "separate '--verify  opposite of --no-verify' line"
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "signoff",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "gpg-sign",
+   "kind": "optional",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "-S, --[no-]gpg-sign[=<key-id>]: optional value"
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "trailer",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": true,
+   "type": null,
+   "note": "repeatable from usage line '[(--trailer <token>[(=|:)<value>])...]'"
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "quiet",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "commit",
+   "option": "dry-run",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "log",
+   "option": "oneline",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "NOT in 'git log -h'; only in 'git help log' (man page)"
+  },
+  {
+   "cli": "git",
+   "command": "log",
+   "option": "format",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "man: '--pretty[=<format>], --format=<format>'"
+  },
+  {
+   "cli": "git",
+   "command": "log",
+   "option": "max-count",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int",
+   "note": "man: '-<number>, -n <number>, --max-count=<number>'"
+  },
+  {
+   "cli": "git",
+   "command": "log",
+   "option": "author",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "man: 'With more than one --author=<pattern> ...'"
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "rm",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "detach",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "interactive",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "tty",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "name",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "env",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "type token 'list'"
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "publish",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "volume",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "workdir",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "network",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "type token 'network': string-formatted"
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "entrypoint",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "platform",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "cpus",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "float",
+   "note": "type token 'decimal'"
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "pull",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "enum only from prose (\"always\", \"missing\", \"never\")"
+  },
+  {
+   "cli": "docker",
+   "command": "run",
+   "option": "memory",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "type token 'bytes' (e.g. 512m): string-formatted"
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "all-namespaces",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "'=false:' default shows a negative spelling"
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "output",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "'One of: (json, yaml, ...)'"
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "selector",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "filename",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "'=[]' default = slice"
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "watch",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "chunk-size",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int",
+   "note": "type only from default '=500'"
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "field-selector",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "show-labels",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "sort-by",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "no-headers",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "kustomize",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "label-columns",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "ignore-not-found",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "recursive",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "get",
+   "option": "namespace",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "global option: only in 'kubectl options'"
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "release",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "package",
+   "kind": "optional",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "'[<SPEC>]' optional value; repeatable in reality, help does not say"
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "workspace",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "features",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "all-features",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "no-default-features",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "target",
+   "kind": "optional",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "target-dir",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "jobs",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int",
+   "note": "placeholder <N> read as int"
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "message-format",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "[possible values: ...]"
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "verbose",
+   "kind": "flag",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "'--verbose...'"
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "quiet",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "locked",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "all-targets",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "build",
+   "option": "profile",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "save",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "synopsis lists --no-save"
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "save-dev",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "only in the synopsis alternatives group"
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "save-exact",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "global",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "omit",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": "enum"
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "include",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": "enum"
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "install-strategy",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum"
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "ignore-scripts",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "package-lock",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "synopsis shows --no-package-lock, detail shows --package-lock"
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "dry-run",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "workspace",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "workspaces",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "audit",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "synopsis --no-audit, detail --audit"
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "fund",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "install",
+   "option": "before",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "<date>: string-formatted"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "regexp",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "ignore-case",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "glob",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "hidden",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "'can be disabled with --no-hidden'"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "type",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "after-context",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int",
+   "note": "placeholder NUM read as int"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "context",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "color",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "'The possible values for this flag are:' then an indented list"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "line-number",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "'disabled by -N/--no-line-number'"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "sort",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "max-count",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "files-with-matches",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "fixed-strings",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "json",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "no-ignore",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null,
+   "note": "'can be disabled with --ignore'"
+  }
+ ]
+}
