@@ -18,7 +18,7 @@ public class PlannerPropertyTests
                 .Where(_ => rng.NextDouble() < 0.2)
                 .Select(j => targets[j])
                 .ToArray();
-            targets[i] = T($"t{i}", arrays[i]);
+            targets[i] = T($"target{i}", arrays[i]);
         }
         return targets;
     }
@@ -29,8 +29,12 @@ public class PlannerPropertyTests
         DuplicateTargetName duplicate => $"duplicate {duplicate.Name}",
     };
 
+    // Never the same spelling: an exact-case duplicate is covered by PlannerTests.
     static string RandomCase(Random rng, string name)
-        => string.Concat(name.Select(c => rng.Next(2) == 0 ? char.ToUpperInvariant(c) : c));
+    {
+        var variant = string.Concat(name.Select(c => rng.Next(2) == 0 ? char.ToUpperInvariant(c) : c));
+        return variant == name ? name.ToUpperInvariant() : variant;
+    }
 
     [Test]
     [Arguments(42)]
@@ -50,7 +54,7 @@ public class PlannerPropertyTests
                     if (rng.NextDouble() < 0.5)
                     {
                         arrays[i][slot] = targets[rng.Next(i, targets.Length)];
-                        edges.Add($"t{i}->{arrays[i][slot].Name}");
+                        edges.Add($"{targets[i].Name}->{arrays[i][slot].Name}");
                     }
 
             await Assert.That(Shape(Planner.Plan(targets))).IsEqualTo(before)

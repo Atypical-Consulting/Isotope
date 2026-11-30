@@ -11,5 +11,9 @@ public sealed record Target(string Name, Func<CancellationToken, Task<Step>> Run
     /// (or set through <c>with</c>), so changing the collection passed in changes nothing. A target can
     /// therefore only depend on targets that already exist, and no dependency cycle can be built.
     /// </summary>
-    public IReadOnlyList<Target> DependsOn { get; init => field = [.. value]; } = [.. DependsOn];
+    public IReadOnlyList<Target> DependsOn
+    {
+        get;
+        init => field = [.. value ?? throw new ArgumentNullException(nameof(value))];
+    } = [.. DependsOn ?? throw new ArgumentNullException(nameof(DependsOn))];
 }

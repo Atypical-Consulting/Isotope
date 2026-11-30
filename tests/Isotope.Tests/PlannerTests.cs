@@ -75,6 +75,13 @@ public class PlannerTests
     }
 
     [Test]
+    public async Task Target_null_dependencies_throw_ArgumentNullException()
+    {
+        await Assert.That(() => T("a", null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => T("a") with { DependsOn = null! }).Throws<ArgumentNullException>();
+    }
+
+    [Test]
     public async Task Plan_no_targets_gives_empty_plan()
         => await Assert.That(Shape(Planner.Plan([]))).IsEqualTo("");
 

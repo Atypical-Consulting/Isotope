@@ -33,6 +33,8 @@ public static class Planner
             .ToList());
     }
 
+    // ponytail: no cycle check. Target copies its dependencies, so a loop needs reflection on the backing
+    // field, and would then overflow the stack; add an in-progress set if that ever becomes reachable.
     // ponytail: recursive DFS, one stack frame per dependency edge; a chain thousands of targets deep
     // would overflow the stack. Switch to an explicit stack if generated graphs ever get that deep.
     // Depth-first; a target's level is one above its highest dependency. `Order` is post-order,
