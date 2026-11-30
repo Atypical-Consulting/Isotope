@@ -82,7 +82,7 @@ Target pack    = new("pack",    ct =&gt; Sh.Run("dotnet", ["pack", "--no-build",
 Target publish = new("publish", ct =&gt; Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", config], ct), test, pack);
 
 return await Build.Run(args, restore, compile, test, pack, publish);</code></pre>
-    <p><code>Build.Run</code> reads the target names from <code>args</code>, plans them with their dependencies, runs them level by level (here <code>restore</code>, then <code>compile</code>, then <code>test</code> and <code>pack</code> together, then <code>publish</code>), prints one line per target and returns the exit code.</p>
+    <p><code>Build.Run</code> reads the target names from <code>args</code>, plans them with their dependencies, runs them level by level (here <code>restore</code>, then <code>compile</code>, then <code>test</code> and <code>pack</code> together, then <code>publish</code>), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.</p>
     <p>For a real one, read <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its <code>test-aot</code> target runs two tools in a row: the AOT publish, then the test binary it produced.</p>
 
     <h2 id="run">Run it</h2>
@@ -121,7 +121,7 @@ OK     publish (0.3 s)</code></pre>
     </div>
 
     <h2 id="fail">When a step fails</h2>
-    <p>Nothing throws. When a test fails, <code>dotnet test</code> exits with a non-zero code and <code>Sh.Run</code> returns a <code>ToolFailed</code> value. The executor skips <code>publish</code>, because it depends on <code>test</code>, and still finishes <code>pack</code>, which does not. The build exits with <code>1</code>:</p>
+    <p>Nothing throws. When a test fails, <code>dotnet test</code> exits with a non-zero code and <code>Sh.Run</code> returns a <code>ToolFailed</code> value. The executor skips <code>publish</code>, because it depends on <code>test</code>, and still finishes <code>pack</code>, which does not. The build exits with <code>1</code>. Under the <code>FAIL</code> line come the tool's last 20 output lines, indented, so the cause stays with <code>test</code> even when <code>pack</code> wrote its own lines in between:</p>
 <pre data-label="Output"><code>  Failed TestMethod1 [19 ms]
   Error Message:
    Assert.Fail failed. boom
@@ -129,6 +129,9 @@ OK     publish (0.3 s)</code></pre>
 OK     restore (0.3 s)
 OK     compile (0.4 s)
 FAIL   test: dotnet exited with code 1
+      Failed TestMethod1 [19 ms]
+    ...
+    Test run summary: Failed!
 OK     pack (0.4 s)
 SKIP   publish: dependency 'test' did not succeed</code></pre>
     <p>A tool that is not installed gives <code>ToolNotFound</code>, a timeout gives <code>ToolTimedOut</code>, Ctrl+C gives <code>Cancelled</code> for the targets that had not started and for running ones that stop on the cancelled token (by returning <code>Cancelled</code> or throwing <code>OperationCanceledException</code>), and any other exception thrown by a target's own code is caught and reported as <code>Crashed</code>. An unknown target name stops before anything runs, with the reason on standard error:</p>

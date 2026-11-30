@@ -349,7 +349,7 @@ if (Planner.Plan([flaky]).Value is ExecutionPlan plan)
     <!-- =================================================== Reporter.Write -->
     <h2 id="reporter-write"><code>Reporter.Write</code></h2>
 <pre class="sig">public static int Write(IReadOnlyList&lt;TargetReport&gt; reports, TextWriter output);</pre>
-    <p>Writes one line per <a href="#targetreport"><code>TargetReport</code></a> and returns the process exit code: <code>0</code> when every outcome is <code>Succeeded</code> (or there are no reports), otherwise <code>1</code>. <a href="#build-run"><code>Build.Run</code></a> calls it after a run; call it yourself when you drive <code>Planner</code> and <code>Executor</code> directly. Member of the static class <code>Reporter</code>.</p>
+    <p>Writes one line per <a href="#targetreport"><code>TargetReport</code></a>, plus the output tail under a <code>ToolFailed</code> line, and returns the process exit code: <code>0</code> when every outcome is <code>Succeeded</code> (or there are no reports), otherwise <code>1</code>. <a href="#build-run"><code>Build.Run</code></a> calls it after a run; call it yourself when you drive <code>Planner</code> and <code>Executor</code> directly. Member of the static class <code>Reporter</code>.</p>
     <p>Labels are ASCII, so no console encoding can garble them. One line shape per <code>TargetOutcome</code> case:</p>
     <div class="table-wrap">
       <table>
@@ -360,14 +360,14 @@ if (Planner.Plan([flaky]).Value is ExecutionPlan plan)
           <tr><td><code>Skipped</code></td><td><code>SKIP   test: dependency 'compile' did not succeed</code></td></tr>
           <tr><td><code>Cancelled</code></td><td><code>CANCEL test</code></td></tr>
           <tr><td><code>Crashed</code></td><td><code>CRASH  test: InvalidOperationException: boom</code></td></tr>
-          <tr><td><code>ToolFailed</code></td><td><code>FAIL   compile: dotnet exited with code 1</code></td></tr>
+          <tr><td><code>ToolFailed</code></td><td><code>FAIL   compile: dotnet exited with code 1</code>, then its <code>OutputTail</code> lines, indented</td></tr>
           <tr><td><code>ToolTimedOut</code></td><td><code>FAIL   test: dotnet timed out after 90 s</code></td></tr>
           <tr><td><code>ToolNotFound</code></td><td><code>FAIL   pack: nuget not found</code></td></tr>
           <tr><td><code>MissingParameter</code></td><td><code>FAIL   push: missing parameter 'api-key'</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p><code>ToolFailed</code> does not repeat the tool's output: <code>Sh.Run</code> has already streamed it. A multi-line exception message is joined onto one line.</p>
+    <p>Under a <code>ToolFailed</code> line come the lines of its <code>OutputTail</code> (<code>Sh.Run</code> keeps the tool's last 20 output lines; a tail you build yourself is printed whole), indented by four spaces and written as the tool printed them, so the cause stays next to its target even when targets running in parallel interleaved their streamed output. A blank tail adds nothing. A multi-line exception message is joined onto one line.</p>
 <pre data-label="Example"><code>Target compile = new("compile", ct =&gt; Task.FromResult&lt;Step&gt;(new ToolFailed("dotnet", 1, "error CS1002")));
 Target test    = new("test",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()), compile);
 Target lint    = new("lint",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
@@ -377,6 +377,7 @@ if (Planner.Plan([test, lint]).Value is not ExecutionPlan plan)
 
 return Reporter.Write(await Executor.Run(plan), Console.Out);</code></pre>
 <pre data-label="Output (exit code 1)"><code>FAIL   compile: dotnet exited with code 1
+    error CS1002
 OK     lint (0.0 s)
 SKIP   test: dependency 'compile' did not succeed</code></pre>
 
