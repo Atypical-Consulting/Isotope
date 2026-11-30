@@ -9,6 +9,11 @@ public static class Sh
 {
     const int TailLines = 20;
 
+    // How long Run keeps reading output once the tool has exited or been killed. A grandchild that
+    // inherited stdout/stderr can hold them open indefinitely; what it writes after this is dropped.
+    // ponytail: a constant; make it a parameter only when a real tool needs more time.
+    const int DrainGraceMs = 2000;
+
     // ENOENT on Unix and ERROR_FILE_NOT_FOUND on Windows are both 2; Windows says 3 when a folder
     // in the tool's path is missing.
     const int FileNotFound = 2;
@@ -69,30 +74,42 @@ public static class Sh
             startInfo.ArgumentList.Add(arg);
         }
 
-        using var process = new Process { StartInfo = startInfo };
+        using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
         var tail = new Queue<string>(TailLines);
-        void OnLine(object sender, DataReceivedEventArgs e)
+        var finished = false;
+        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stdoutClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stderrClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnLine(string? line, TaskCompletionSource closed)
         {
-            if (e.Data is null)
+            if (line is null)
             {
+                closed.TrySetResult();
                 return;
             }
 
             // One lock for both streams, and for every run sharing the writer: lines never interleave.
             lock (writer)
             {
-                writer.WriteLine(e.Data);
+                // A grandchild still holding the pipe after Run returned: its lines are dropped.
+                if (finished)
+                {
+                    return;
+                }
+
+                writer.WriteLine(line);
                 if (tail.Count == TailLines)
                 {
                     tail.Dequeue();
                 }
 
-                tail.Enqueue(e.Data);
+                tail.Enqueue(line);
             }
         }
 
-        process.OutputDataReceived += OnLine;
-        process.ErrorDataReceived += OnLine;
+        process.OutputDataReceived += (_, e) => OnLine(e.Data, stdoutClosed);
+        process.ErrorDataReceived += (_, e) => OnLine(e.Data, stderrClosed);
+        process.Exited += (_, _) => exited.TrySetResult();
         try
         {
             process.Start();
@@ -108,25 +125,51 @@ public static class Sh
 
         try
         {
-            // Also waits for both streams to reach EOF, so every line has been written by now.
-            await process.WaitForExitAsync(stop.Token).ConfigureAwait(false);
+            // The exit alone: a grandchild that inherited stdout/stderr can keep the streams open long after.
+            await exited.Task.WaitAsync(stop.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!process.HasExited)
         {
             // Decided before the kill: a cancel arriving while we wait for the tree to die is not the cause.
             var cancelled = ct.IsCancellationRequested;
-            process.Kill(entireProcessTree: true);
-            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (Exception e) when (e is AggregateException or Win32Exception or InvalidOperationException)
+            {
+                // A tree member that cannot be killed, or the tool exiting meanwhile: still a timeout or cancel.
+            }
+
+            // Bounded like the drain: a survivor of the kill can hold the streams open too.
+            await Task.WhenAll(exited.Task, stdoutClosed.Task, stderrClosed.Task)
+                .WaitAsync(TimeSpan.FromMilliseconds(DrainGraceMs))
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            lock (writer)
+            {
+                finished = true;
+            }
+
             return cancelled ? new Cancelled() : new ToolTimedOut(tool, timeout.GetValueOrDefault());
         }
-
-        if (process.ExitCode == 0)
+        catch (OperationCanceledException)
         {
-            return new Ok();
+            // The tool exited before the timeout or cancel fired: its exit code is the result.
         }
+
+        // Lines still in flight when the tool exited reach the writer, unless a grandchild keeps the pipe open.
+        await Task.WhenAll(stdoutClosed.Task, stderrClosed.Task)
+            .WaitAsync(TimeSpan.FromMilliseconds(DrainGraceMs))
+            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
         lock (writer)
         {
+            finished = true;
+            if (process.ExitCode == 0)
+            {
+                return new Ok();
+            }
+
             return new ToolFailed(tool, process.ExitCode, string.Join('\n', tail));
         }
     }
