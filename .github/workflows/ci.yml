@@ -24,9 +24,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      # TEMPORARY (#36): measure the cold start of build.cs (restore against compile).
-      - name: Measure the cold start of build.cs
-        run: dotnet build build.cs -v n -clp:PerformanceSummary
+      # The first `dotnet run build.cs` restores and compiles the file-based app without printing
+      # anything (#36): 19 s on ubuntu, 30 s on windows. Compiling it here shows that cost on its own
+      # line; the next step reuses the compiled app.
+      - name: Compile build.cs
+        run: dotnet build build.cs
       # Isotope builds itself (#27): restore, compile, then test, test-aot and pack in parallel.
       - name: Build, test (JIT and Native AOT) and pack with build.cs
         run: dotnet run build.cs -- test test-aot pack
