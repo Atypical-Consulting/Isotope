@@ -119,6 +119,28 @@ public class ShTests
     }
 
     [Test]
+    [RunOn(OS.Windows)]
+    public async Task Run_cmd_script_path_without_its_extension_passes_arguments_and_exit_code()
+    {
+        // A folder with a space: the .cmd runs through cmd.exe, which re-reads the quoted command line.
+        var folder = Directory.CreateTempSubdirectory("isotope sh ");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "script.cmd"), "@echo [%~1]\r\n@exit /b 3\r\n");
+            using var output = new StringWriter();
+
+            var step = await Sh.Run(Path.Combine(folder.FullName, "script"), ["a b"], output: output);
+
+            await Assert.That(Describe(step)).IsEqualTo("failed 3");
+            await Assert.That(output.ToString().Trim()).IsEqualTo("[a b]");
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Test]
     public async Task Run_closes_stdin_so_a_reading_tool_sees_eof()
     {
         using var output = new StringWriter();

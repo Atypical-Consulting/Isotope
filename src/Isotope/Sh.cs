@@ -28,9 +28,9 @@ public static class Sh
     /// </summary>
     /// <exception cref="DirectoryNotFoundException"><paramref name="workingDirectory"/> does not exist.</exception>
     /// <remarks>
-    /// On Windows, a <paramref name="tool"/> that is not a file and does not end with a <c>PATHEXT</c>
-    /// extension is tried with each <c>PATHEXT</c> extension in order: as a path when it has a folder
-    /// part, otherwise in each <c>PATH</c> folder. So <c>npm</c> finds <c>npm.cmd</c> and
+    /// On Windows, a <paramref name="tool"/> that is not found as given and does not end with a
+    /// <c>PATHEXT</c> extension is tried with each <c>PATHEXT</c> extension in order: as a path when it
+    /// has a folder part, otherwise in the current folder, then in each <c>PATH</c> folder. So <c>npm</c> finds <c>npm.cmd</c> and
     /// <c>artifacts/bin/app</c> finds <c>app.exe</c>.
     /// </remarks>
     [SuppressMessage("Design", "CA1068:CancellationToken parameters must come last",
@@ -64,7 +64,7 @@ public static class Sh
         }
 
         var writer = output ?? Console.Out;
-        var startInfo = new ProcessStartInfo(OperatingSystem.IsWindows() ? ResolveOnWindows(tool) : tool)
+        var startInfo = new ProcessStartInfo(tool)
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -112,11 +112,20 @@ public static class Sh
         process.OutputDataReceived += (_, e) => OnLine(e.Data, stdoutClosed);
         process.ErrorDataReceived += (_, e) => OnLine(e.Data, stderrClosed);
         process.Exited += (_, _) => exited.TrySetResult();
-        try
+        bool Started(string fileName)
         {
-            process.Start();
+            startInfo.FileName = fileName;
+            try
+            {
+                return process.Start();
+            }
+            catch (Win32Exception e) when (e.NativeErrorCode is FileNotFound or PathNotFound)
+            {
+                return false;
+            }
         }
-        catch (Win32Exception e) when (e.NativeErrorCode is FileNotFound or PathNotFound)
+
+        if (!Started(tool) && !(OperatingSystem.IsWindows() && FindWithPathExt(tool) is { } found && Started(found)))
         {
             return new ToolNotFound(tool);
         }
@@ -177,19 +186,22 @@ public static class Sh
     }
 
     // CreateProcess appends .exe to a bare name only, never to a path, and never tries .cmd or .bat.
-    static string ResolveOnWindows(string tool)
+    // Asked only once the tool is not found as given, so a tool that starts today keeps its search order.
+    static string? FindWithPathExt(string tool)
     {
         var extensions = (Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD")
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (File.Exists(tool) || extensions.Any(e => tool.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
+        if (extensions.Any(e => tool.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
         {
-            return tool;
+            return null;
         }
 
-        string[] folders = tool.IndexOfAny(['/', '\\']) >= 0
+        // A path is tried as given; a bare name in the current folder, then in each PATH folder.
+        IEnumerable<string> folders = tool.IndexOfAny(['/', '\\']) >= 0
             ? [""]
             : (Environment.GetEnvironmentVariable("PATH") ?? "")
-                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Prepend("");
         foreach (var folder in folders)
         {
             foreach (var extension in extensions)
@@ -202,6 +214,6 @@ public static class Sh
             }
         }
 
-        return tool;
+        return null;
     }
 }
