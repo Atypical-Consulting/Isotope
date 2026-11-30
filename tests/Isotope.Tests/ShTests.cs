@@ -40,4 +40,35 @@ public class ShTests
 
         await Assert.That(output.ToString().ReplaceLineEndings("\n")).IsEqualTo("[one]\n[two]\n");
     }
+
+    [Test]
+    public async Task Run_passes_spaces_quotes_backslashes_and_empty_arguments_verbatim()
+    {
+        using var output = new StringWriter();
+        string[] args = ["a b", "say \"hi\"", @"C:\dir\", "", @"\\server\share", @"ends\\", "\"", "tab\there"];
+
+        await Sh.Run(Child, ["echo-args", .. args], output: output);
+
+        var expected = string.Concat(args.Select(arg => $"[{arg}]\n"));
+        await Assert.That(output.ToString().ReplaceLineEndings("\n")).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Run_missing_executable_returns_ToolNotFound()
+    {
+        var step = await Sh.Run("isotope-no-such-tool", [], output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("not found isotope-no-such-tool");
+    }
+
+    [Test]
+    public async Task Run_closes_stdin_so_a_reading_tool_sees_eof()
+    {
+        using var output = new StringWriter();
+
+        var step = await Sh.Run(Child, ["read-stdin"], timeout: TimeSpan.FromSeconds(30), output: output);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+        await Assert.That(output.ToString().Trim()).IsEqualTo("eof");
+    }
 }

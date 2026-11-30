@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace Isotope;
@@ -7,10 +8,18 @@ public static class Sh
 {
     const int TailLines = 20;
 
+    // ENOENT on Unix and ERROR_FILE_NOT_FOUND on Windows are both 2.
+    const int FileNotFound = 2;
+
     /// <summary>
     /// Runs <paramref name="tool"/> with <paramref name="args"/> passed verbatim (no quoting) and
     /// streams every stdout and stderr line to <paramref name="output"/> (default <see cref="Console.Out"/>).
+    /// Stdin is closed, so a tool waiting for input sees EOF instead of hanging.
     /// </summary>
+    /// <remarks>
+    /// ponytail: no Windows PATHEXT lookup, so <c>npm</c> must be called as <c>npm.cmd</c> there;
+    /// add it when a real build needs it.
+    /// </remarks>
     public static async Task<Step> Run(
         string tool,
         IReadOnlyList<string> args,
@@ -25,6 +34,7 @@ public static class Sh
 
         var startInfo = new ProcessStartInfo(tool)
         {
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             WorkingDirectory = workingDirectory ?? "",
@@ -58,7 +68,16 @@ public static class Sh
 
         process.OutputDataReceived += OnLine;
         process.ErrorDataReceived += OnLine;
-        process.Start();
+        try
+        {
+            process.Start();
+        }
+        catch (Win32Exception e) when (e.NativeErrorCode == FileNotFound)
+        {
+            return new ToolNotFound(tool);
+        }
+
+        process.StandardInput.Close();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
