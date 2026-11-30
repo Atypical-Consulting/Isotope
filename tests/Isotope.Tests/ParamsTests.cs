@@ -84,4 +84,14 @@ public class ParamsTests
 
         await Assert.That(p.Get("CONFIGURATION")).IsEqualTo("Release");
     }
+
+    [Test]
+    public async Task Params_bare_double_dash_ends_options()
+    {
+        var p = Of(["--configuration", "Debug", "--", "test", "--odd"]);
+
+        await Assert.That(string.Join(",", p.Targets)).IsEqualTo("test,--odd");
+        await Assert.That(p.Get("configuration")).IsEqualTo("Debug");
+        await Assert.That(p.Get("odd")).IsNull();
+    }
 }

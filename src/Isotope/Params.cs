@@ -5,7 +5,8 @@ namespace Isotope;
 /// Grammar: target names first, then options. An option is <c>--name value</c>, <c>--name=value</c>,
 /// or a bare <c>--flag</c> (value <c>"true"</c>). <c>--name</c> takes the next token as its value
 /// unless that token starts with <c>--</c>, so a target placed after a flag is read as its value.
-/// Option names ignore case; when an option repeats, the last value wins.
+/// Option names ignore case; when an option repeats, the last value wins. A bare <c>--</c> ends
+/// options: every token after it is a target name, even one that starts with <c>--</c>.
 /// </remarks>
 public sealed class Params
 {
@@ -24,6 +25,12 @@ public sealed class Params
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
+            if (arg == "--")
+            {
+                targets.AddRange(args.Skip(i + 1));
+                break;
+            }
+
             if (!arg.StartsWith("--", StringComparison.Ordinal))
             {
                 targets.Add(arg);
