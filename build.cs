@@ -10,9 +10,7 @@ Target test = new("test", ct => Sh.Run("dotnet", ["test", "--no-build", "-c", co
 Target testAot = new("test-aot", async ct =>
 {
     var publish = await Sh.Run("dotnet", ["publish", "tests/Isotope.Tests", "-c", config, "-o", "artifacts/aot-tests"], ct);
-    // Sh.Run does not add .exe on Windows (#35).
-    var binary = OperatingSystem.IsWindows() ? "Isotope.Tests.exe" : "Isotope.Tests";
-    return publish is Ok ? await Sh.Run(Path.Combine("artifacts", "aot-tests", binary), [], ct) : publish;
+    return publish is Ok ? await Sh.Run(Path.Combine("artifacts", "aot-tests", "Isotope.Tests"), [], ct) : publish;
 }, compile);
 Target pack = new("pack", ct => Sh.Run("dotnet", ["pack", "src/Isotope", "--no-build", "-c", config, "-o", "artifacts/pkg"], ct), compile);
 
