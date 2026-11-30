@@ -10,25 +10,44 @@ public static class Executor
     {
         ArgumentNullException.ThrowIfNull(plan);
         var reports = new List<TargetReport>();
+        var outcomes = new Dictionary<string, TargetOutcome>(StringComparer.OrdinalIgnoreCase);
         // ponytail: level barrier, switch to per-target scheduling if uneven graphs measurably waste time
         foreach (var level in plan.Levels)
-            reports.AddRange(await Task.WhenAll(level.Select(target => RunOne(target, ct))).ConfigureAwait(false));
+        {
+            var finished = await Task.WhenAll(level.Select(target => RunOne(target, outcomes, ct))).ConfigureAwait(false);
+            foreach (var report in finished)
+                outcomes[report.Target.Name] = report.Outcome;
+            reports.AddRange(finished);
+        }
         return reports;
     }
 
-    static async Task<TargetReport> RunOne(Target target, CancellationToken ct)
+    // Reads only outcomes of earlier levels; Run writes them between levels, never while a level runs.
+    static async Task<TargetReport> RunOne(Target target, Dictionary<string, TargetOutcome> outcomes, CancellationToken ct)
     {
+        var blocker = target.DependsOn.FirstOrDefault(dep => !(outcomes.TryGetValue(dep.Name, out var outcome) && outcome.Value is Succeeded));
+        if (blocker is not null)
+            return new TargetReport(target, new Skipped($"dependency '{blocker.Name}' did not succeed"));
+
         var start = Stopwatch.GetTimestamp();
-        var step = await target.Run(ct).ConfigureAwait(false);
-        TargetOutcome outcome = step switch
+#pragma warning disable CA1031 // converting a user action's exception into Crashed is the specified behaviour
+        try
         {
-            Ok => new Succeeded(Stopwatch.GetElapsedTime(start)),
-            Cancelled cancelled => cancelled,
-            ToolFailed failed => failed,
-            ToolTimedOut timedOut => timedOut,
-            ToolNotFound notFound => notFound,
-            MissingParameter missing => missing,
-        };
-        return new TargetReport(target, outcome);
+            TargetOutcome outcome = await target.Run(ct).ConfigureAwait(false) switch
+            {
+                Ok => new Succeeded(Stopwatch.GetElapsedTime(start)),
+                Cancelled cancelled => cancelled,
+                ToolFailed failed => failed,
+                ToolTimedOut timedOut => timedOut,
+                ToolNotFound notFound => notFound,
+                MissingParameter missing => missing,
+            };
+            return new TargetReport(target, outcome);
+        }
+        catch (Exception error)
+        {
+            return new TargetReport(target, new Crashed(error));
+        }
+#pragma warning restore CA1031
     }
 }
