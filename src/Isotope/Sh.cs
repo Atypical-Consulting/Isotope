@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Isotope;
 
@@ -25,13 +26,15 @@ public static class Sh
     /// ponytail: no Windows PATHEXT lookup, so <c>npm</c> must be called as <c>npm.cmd</c> there;
     /// add it when a real build needs it.
     /// </remarks>
+    [SuppressMessage("Design", "CA1068:CancellationToken parameters must come last",
+        Justification = "Targets call Sh.Run(tool, args, ct); the rarer options follow as named arguments.")]
     public static async Task<Step> Run(
         string tool,
         IReadOnlyList<string> args,
+        CancellationToken ct = default,
         TimeSpan? timeout = null,
         string? workingDirectory = null,
-        TextWriter? output = null,
-        CancellationToken ct = default)
+        TextWriter? output = null)
     {
         ArgumentNullException.ThrowIfNull(tool);
         ArgumentNullException.ThrowIfNull(args);
