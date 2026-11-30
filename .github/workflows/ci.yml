@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly drift watch: catches SDK/runner changes before users do.
+    - cron: "0 5 * * 1"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - name: Test (JIT)
+        run: dotnet test --no-build -c Release
+      - name: Test (Native AOT)
+        shell: bash
+        run: |
+          dotnet publish tests/Isotope.Tests -c Release -o artifacts/aot-tests
+          ./artifacts/aot-tests/Isotope.Tests
+      - name: Pack
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet pack src/Isotope --no-build -c Release -o artifacts/pkg
+      - uses: actions/upload-artifact@v5
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: package
+          path: artifacts/pkg/*.nupkg
