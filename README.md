@@ -49,17 +49,18 @@ options: every argument after it is a target name. Reference:
 [`Executor`](https://atypical-consulting.github.io/Isotope/api.html#executor-run)
 (source in [`docs/api.html`](docs/api.html)).
 
+Isotope builds itself this way: [`build.cs`](build.cs) at the root of this repository is the build
+that CI and the release run.
+
 ## Development
 
 ```sh
-dotnet build -c Release
-dotnet test -c Release
-# The test suite also runs as a Native AOT binary in CI:
-dotnet publish tests/Isotope.Tests -c Release -o artifacts/aot-tests && ./artifacts/aot-tests/Isotope.Tests
+dotnet run build.cs -- test test-aot    # restore, compile, then the tests in JIT and Native AOT
+dotnet run build.cs -- pack             # the NuGet package, in artifacts/pkg
 ```
 
-Every change follows TDD with [TUnit](https://tunit.dev). CI runs on Linux, macOS and Windows, in JIT
-and Native AOT. See [CLAUDE.md](CLAUDE.md) for the design rules.
+Every change follows TDD with [TUnit](https://tunit.dev). CI runs `dotnet run build.cs -- test test-aot pack`
+on Linux, macOS and Windows. See [CLAUDE.md](CLAUDE.md) for the design rules.
 
 ## License
 
