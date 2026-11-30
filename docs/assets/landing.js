@@ -29,6 +29,7 @@
   var card = document.getElementById('card');
   var tile = document.getElementById('filetile');
   var dim = document.getElementById('dim');
+  var lead = document.getElementById('lead');
   var nodes = {};
   [].forEach.call(plane.querySelectorAll('.node'), function (n) {
     nodes[n.getAttribute('data-id')] = { el: n, label: n.querySelector('i'), level: +n.getAttribute('data-level'), state: '' };
@@ -39,9 +40,9 @@
   // bottom on a phone. Coordinates are in plane pixels.
   var LAYOUTS = {
     wide: {
-      w: 1060, h: 520, nw: 170, rx: 54, rz: -16,
-      bands: [[20, 230], [280, 230], [540, 230], [800, 230]], vertical: false,
-      at: { restore: [50, 150], lint: [50, 360], compile: [310, 150], test: [570, 70], pack: [570, 250], publish: [830, 150] }
+      w: 900, h: 480, nw: 150, rx: 50, rz: -10,
+      bands: [[20, 200], [240, 200], [460, 200], [680, 200]], vertical: false,
+      at: { restore: [45, 130], lint: [45, 320], compile: [265, 130], test: [485, 50], pack: [485, 220], publish: [705, 130] }
     },
     tall: {
       w: 420, h: 760, nw: 150, rx: 42, rz: 0,
@@ -70,6 +71,8 @@
     while (wires.firstChild) wires.removeChild(wires.firstChild);
     wireEls = []; pulseEls = []; bandEls = [];
     wires.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    // An opaque machined plate: nothing of the world reads through the graph.
+    el('rect', { class: 'slab', x: -14, y: -14, width: L.w + 28, height: L.h + 28, rx: 22 }, wires);
     L.bands.forEach(function (b, i) {
       var g = el('g', {}, wires);
       if (L.vertical) {
@@ -103,6 +106,50 @@
     }
   }
 
+  // ---- art direction: the graph never sits under the copy -----------------
+  // Regions are measured from the real copy blocks, then the plane is fitted
+  // into each region by measuring its projected box (perspective included).
+  var G = null;
+  function box(sel, pick) {
+    return [].reduce.call(document.querySelectorAll(sel), function (acc, e) {
+      var r = e.getBoundingClientRect();
+      return acc === null ? r[pick] : (pick === 'right' ? Math.max(acc, r[pick]) : Math.min(acc, r[pick]));
+    }, null);
+  }
+  function fit(region, rx, rz) {
+    var cx = (region.x0 + region.x1) / 2, cy = (region.y0 + region.y1) / 2, s = 1;
+    for (var i = 0; i < 2; i++) {
+      plane.style.transform = 'translate3d(' + (cx - L.w / 2) + 'px,' + (cy - L.h / 2) + 'px,0) scale(' + s + ') rotateX(' + rx + 'deg) rotateZ(' + rz + 'deg)';
+      var r = plane.getBoundingClientRect();
+      s *= Math.min((region.x1 - region.x0) / r.width, (region.y1 - region.y0) / r.height);
+      // re-centre on the projected box, which perspective pushes off the element centre
+      plane.style.transform = 'translate3d(' + (cx - L.w / 2) + 'px,' + (cy - L.h / 2) + 'px,0) scale(' + s + ') rotateX(' + rx + 'deg) rotateZ(' + rz + 'deg)';
+      r = plane.getBoundingClientRect();
+      cx += (region.x0 + region.x1) / 2 - (r.left + r.width / 2);
+      cy += (region.y0 + region.y1) / 2 - (r.top + r.height / 2);
+    }
+    return { s: s * 0.97, x: cx, y: cy };
+  }
+  function measure() {
+    var vw = innerWidth, vh = innerHeight, tall = L.vertical;
+    var top = document.querySelector('.bar').getBoundingClientRect().bottom;
+    var R, Rcard, Rflat;
+    if (tall) {
+      top = Math.max(top, document.querySelector('.route').getBoundingClientRect().bottom);
+      var copyTop = box('.copy--beat', 'top');
+      R = { x0: 16, x1: vw - 16, y0: top + 14, y1: copyTop - 18 };
+      Rcard = { x0: R.x0, x1: R.x1, y0: R.y0, y1: R.y0 + (R.y1 - R.y0) * 0.34 };
+      Rflat = { x0: 16, x1: vw - 16, y0: top + 14, y1: box('.copy--rules', 'top') - 18 };
+    } else {
+      var copyRight = box('.copy--beat', 'right');
+      R = { x0: copyRight + 56, x1: vw - 48, y0: top + 40, y1: vh - 48 };
+      Rcard = { x0: R.x0, x1: R.x1, y0: R.y0, y1: R.y0 + (R.y1 - R.y0) * 0.5 };
+      var railRight = document.querySelector('.route').getBoundingClientRect().right;
+      Rflat = { x0: railRight + 32, x1: box('.copy--rules', 'left') - 56, y0: top + 60, y1: vh - 90 };
+    }
+    G = { R: R, peak: fit(R, L.rx, L.rz), card: fit(Rcard, L.rx, L.rz), flat: fit(Rflat, 0, 0) };
+  }
+
   // Track position, in the same terms as the engine: 0..1 over the flight.
   function progress() {
     var top = root.getBoundingClientRect().top + scrollY;
@@ -129,33 +176,28 @@
     var pr = progress();
     var vw = innerWidth, vh = innerHeight, tall = L.vertical;
     var q = c01((pr - P0) / (P1 - P0));            // local peak progress
-    var post = c01((pr - P1) / (0.86 - P1));        // concepts: flatten
-    var fin = span(pr, 0.85, 0.95);                 // arrival: fold into one file
+    var post = c01((pr - P1) / (0.755 - P1));       // concepts: flatten, settled before the rules arrive
+    var fin = span(pr, 0.83, 0.848);                 // the blueprint folds away, quickly, before the finale
 
-    // Hero foreshadow: the graph as a faint engraving, gone before Why lands.
-    var ghost = RM ? 0 : (1 - span(pr, 0.04, 0.14)) * 0.22;
-    var appear = span(q, 0, 0.12);
-    var planeOp = Math.max(ghost, appear) * (1 - fin);
+    // Hidden until the answer act: no foreshadow over the hero.
+    var appear = pr < P0 ? 0 : span(q, 0, 0.12);
+    var planeOp = appear * (1 - fin);
     if (RM && pr > 0.73) planeOp = 0; // no flatten without motion: the blueprint step is skipped
 
-    // Scale the plane to fit its region of the screen.
-    var region = tall ? { cx: 0.5, cy: 0.37, w: 0.94, h: 0.5 } : { cx: 0.6, cy: 0.44, w: 0.72, h: 0.7 };
-    var s = Math.min(vw * region.w / L.w, vh * region.h / (L.h * Math.cos(L.rx * Math.PI / 180) + 80));
-    var cx = vw * region.cx, cy = vh * region.cy;
-
-    // The card opens: the graph steps aside on a wide screen, dims on a phone.
+    // The card opens: the graph moves up and makes room for it below.
     var open = RM ? (q > 0.66 ? 1 : 0) : span(q, 0.64, 0.8);
-    var close = RM ? (pr > 0.73 ? 1 : 0) : span(pr, 0.715, 0.76);
+    var close = RM ? (pr > 0.715 ? 1 : 0) : span(pr, 0.695, 0.725);
     var cardT = open * (1 - close);
-    if (!tall) cx -= vw * 0.15 * cardT;
+    var kc = RM ? (cardT > 0 ? 1 : 0) : ease(cardT);
 
-    // Concepts: the graph lays down flat as a blueprint, on the lit side.
+    // Concepts: the graph lays down flat as a blueprint, beside the rules.
     var flat = RM ? 0 : ease(post);
     var rx = RM ? L.rx : mix(L.rx + 14 * (1 - appear), L.rx, appear);
     rx = mix(rx, 0, flat);
     var rz = mix(L.rz, 0, flat);
-    if (!tall) { cx = mix(cx, vw * 0.32, flat); s *= mix(1, 0.62, flat); }
-    else { cy = mix(cy, vh * 0.26, flat); s *= mix(1, 0.72, flat); }
+    var cx = mix(mix(G.peak.x, G.card.x, kc), G.flat.x, flat);
+    var cy = mix(mix(G.peak.y, G.card.y, kc), G.flat.y, flat);
+    var s = mix(mix(G.peak.s, G.card.s, kc), G.flat.s, flat);
     s *= mix(1, 0.3, fin);
     var drift = RM ? 0 : (1 - appear) * 40;
     var px = fine.matches && !RM ? ptr.x * 10 : 0, py = fine.matches && !RM ? ptr.y * 6 : 0;
@@ -182,8 +224,6 @@
       else if (id === 'test') setState(n, 'failed', 'ToolFailed');
       else setState(n, 'ok', 'succeeded');
     }
-    // The failed node gives its body to the card while the card is out.
-    nodes.test.el.querySelector('.node__top').style.opacity = (1 - cardT * 0.85).toFixed(3);
 
     wireEls.forEach(function (w) {
       var lvTo = nodes[w.to].level;
@@ -207,19 +247,26 @@
     var cw = card.offsetWidth, ch = card.offsetHeight;
     var nr = nodes.test.el.querySelector('.node__base').getBoundingClientRect();
     var fromX = nr.left + nr.width / 2, fromY = nr.top + nr.height / 2;
-    var toX = tall ? vw / 2 : vw * 0.76, toY = tall ? vh * 0.36 : vh * 0.52;
+    // The card sits under the graph, inside the same region, never over the copy.
+    var toX = (G.R.x0 + G.R.x1) / 2;
+    var toY = Math.min(G.R.y1 - ch / 2, (tall ? G.R.y0 + (G.R.y1 - G.R.y0) * 0.36 : G.R.y0 + (G.R.y1 - G.R.y0) * 0.5) + ch / 2 + 12);
     var k = RM ? 1 : ease(cardT);
     var x = mix(fromX, toX, k) - cw / 2, y = mix(fromY, toY, k) - ch / 2 - Math.sin(k * Math.PI) * 60;
     var sc = mix(Math.max(nr.width / cw, 0.2), 1, k);
     card.style.opacity = (RM ? cardT : c01(cardT * 3)).toFixed(3);
     card.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) ' +
       'rotateX(' + (L.rx * (1 - k)).toFixed(2) + 'deg) rotateZ(' + (L.rz * (1 - k)).toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ')';
-    if (tall) plane.style.opacity = (planeOp * (1 - 0.7 * cardT)).toFixed(3);
+    // A lead from the failed node to its value, so the card is never orphaned.
+    var cardTop = y + (1 - sc) * ch / 2;
+    lead.setAttribute('d', 'M' + fromX.toFixed(1) + ' ' + fromY.toFixed(1) + ' C' + fromX.toFixed(1) + ' ' + ((fromY + cardTop) / 2).toFixed(1) + ' ' +
+      (x + cw / 2).toFixed(1) + ' ' + ((fromY + cardTop) / 2).toFixed(1) + ' ' + (x + cw / 2).toFixed(1) + ' ' + cardTop.toFixed(1));
+    lead.style.opacity = (RM ? cardT : (k > 0.6 ? span(k, 0.6, 1) : 0)).toFixed(3);
 
     // Arrival: one object, build.cs, resting on the lit plate.
     var tw = tile.offsetWidth, th = tile.offsetHeight;
     var tx = tall ? vw / 2 : vw * 0.7, ty = tall ? vh * 0.3 : vh * 0.42;
-    var tk = RM ? (fin > 0.5 ? 1 : 0) : fin;
+    var tin = span(pr, 0.875, 0.91);               // the file tile arrives once the rules have left
+    var tk = RM ? (tin > 0.5 ? 1 : 0) : tin;
     tile.style.opacity = tk.toFixed(3);
     tile.style.transform = 'translate3d(' + (tx - tw / 2).toFixed(1) + 'px,' + (ty - th / 2 + (RM ? 0 : (1 - tk) * 30)).toFixed(1) + 'px,0) ' +
       'rotateX(' + (RM ? 0 : (1 - tk) * 28).toFixed(2) + 'deg) scale(' + (RM ? 1 : mix(0.9, 1, tk)).toFixed(4) + ')';
@@ -279,7 +326,7 @@
   var ticking = false;
   function request() { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; frame(); }); } }
   addEventListener('scroll', request, { passive: true });
-  addEventListener('resize', function () { build(); request(); });
+  addEventListener('resize', function () { build(); measure(); request(); });
   if (!RM) {
     addEventListener('pointermove', function (e) {
       if (!fine.matches) return;
@@ -289,6 +336,7 @@
   }
 
   build();
+  measure();
   window.__sc = ScrollCraft.mount(document);
 
   // The engine sizes its spacer once at mount; re-measure after load and fonts.
