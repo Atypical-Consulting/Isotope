@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ModelContextProtocol;
@@ -54,20 +56,23 @@ public static class IsotopeMcp
 
         // Every target reachable from `targets`, in plan order: dependencies first.
         var known = all.Levels.SelectMany(level => level).ToList();
+        using var oneRun = new SemaphoreSlim(1, 1);
         var options = new McpServerOptions
         {
             ServerInfo = new Implementation { Name = "isotope", Version = PackageVersion.Value },
             Handlers = new McpServerHandlers
             {
                 ListToolsHandler = (_, _) => ValueTask.FromResult(new ListToolsResult { Tools = Tools() }),
-                CallToolHandler = (request, _) => ValueTask.FromResult(request.Params?.Name switch
+                // The token is the request's: the client cancelling it (notifications/cancelled) cancels a run.
+                CallToolHandler = async (request, requestCt) => request.Params?.Name switch
                 {
                     "isotope_targets" => Targets(all),
                     "isotope_plan" => Plan(known, request.Params.Arguments),
+                    "isotope_run" => await RunTargets(known, request.Params.Arguments, oneRun, requestCt).ConfigureAwait(false),
                     // An unknown tool is a protocol error (JSON-RPC -32602) in MCP, not a tool result,
                     // and this exception is how the SDK's handler contract produces one.
                     var name => throw new McpProtocolException($"unknown tool '{name}'", McpErrorCode.InvalidParams),
-                }),
+                },
             },
         };
 
@@ -95,14 +100,28 @@ public static class IsotopeMcp
         {
             Name = "isotope_plan",
             Description = "Shows what running the given targets would run, without running anything: the targets and their dependencies grouped into levels, in order; targets of one level may run concurrently. Names are case-insensitive.",
-            InputSchema = JsonElement.Parse("""
-                {"type":"object","properties":{"targets":{"type":"array","items":{"type":"string"},"minItems":1,
-                "description":"Target names, as listed by isotope_targets."}},"required":["targets"]}
-                """),
+            InputSchema = TargetsInput,
             OutputSchema = JsonElement.Parse("""
                 {"type":"object","properties":{"levels":{"type":"array","items":{"type":"array","items":{"type":"string"}}}},"required":["levels"]}
                 """),
             Annotations = new() { ReadOnlyHint = true, OpenWorldHint = false },
+        },
+        new()
+        {
+            Name = "isotope_run",
+            Description = "Runs the given targets and their dependencies, as the build's command line does, and returns how each one ended, in plan order. Each entry's outcome is succeeded, skipped, cancelled, crashed, toolFailed, toolTimedOut, toolNotFound or missingParameter, with that case's fields. The result is an error unless every target succeeded. Names are case-insensitive.",
+            InputSchema = TargetsInput,
+            OutputSchema = JsonElement.Parse("""
+                {"type":"object","properties":{"succeeded":{"type":"boolean"},"targets":{"type":"array","items":{"type":"object","properties":{
+                "name":{"type":"string"},
+                "outcome":{"enum":["succeeded","skipped","cancelled","crashed","toolFailed","toolTimedOut","toolNotFound","missingParameter"]},
+                "durationMs":{"type":"integer"},"reason":{"type":"string"},
+                "exception":{"type":"object","properties":{"type":{"type":"string"},"message":{"type":"string"}},"required":["type","message"]},
+                "tool":{"type":"string"},"exitCode":{"type":"integer"},"outputTail":{"type":"array","items":{"type":"string"}},
+                "afterMs":{"type":"integer"},"parameter":{"type":"string"}},
+                "required":["name","outcome"]}}},"required":["succeeded","targets"]}
+                """),
+            Annotations = new() { ReadOnlyHint = false, DestructiveHint = false, IdempotentHint = false, OpenWorldHint = true },
         },
     ];
 
@@ -115,11 +134,65 @@ public static class IsotopeMcp
                 targets.Add((JsonNode)new JsonObject { ["name"] = target.Name, ["dependsOn"] = Names(target.DependsOn), ["level"] = level });
         }
 
-        return Success(new JsonObject { ["targets"] = targets });
+        return Structured(new JsonObject { ["targets"] = targets });
     }
 
-    static CallToolResult Plan(List<Target> known, IDictionary<string, JsonElement>? arguments)
+    static CallToolResult Plan(List<Target> known, IDictionary<string, JsonElement>? arguments) =>
+        Resolve(known, arguments, out var plan)
+        ?? Structured(new JsonObject { ["levels"] = new JsonArray([.. plan.Levels.Select(level => (JsonNode)Names(level))]) });
+
+    static JsonArray Names(IEnumerable<Target> targets) => new([.. targets.Select(target => (JsonNode)target.Name)]);
+
+    // structuredContent plus the same JSON as a text block, for clients that only read text, after an optional block for humans.
+    static CallToolResult Structured(JsonObject result, bool isError = false, string? summary = null)
     {
+        // Relaxed escaping: a skip reason reads 'restore', not \u0027restore\u0027. Never embedded in HTML.
+        var json = result.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        var jsonBlock = new TextContentBlock { Text = json };
+        return new CallToolResult
+        {
+            IsError = isError,
+            StructuredContent = JsonElement.Parse(json),
+            // The JSON keeps a block of its own, so a client that parses the text still can.
+            Content = summary is null ? [jsonBlock] : [new TextContentBlock { Text = summary }, jsonBlock],
+        };
+    }
+
+    static CallToolResult Failure(string message) =>
+        new() { IsError = true, Content = [new TextContentBlock { Text = message }] };
+
+    // One entry per TargetOutcome case: the switch has no default arm, so a new case fails to compile
+    // here (CS8509) instead of vanishing from the result. `name` is the target's, so the missing
+    // parameter's name goes under `parameter`.
+    internal static JsonObject Entry(TargetReport report)
+    {
+        var name = report.Target.Name;
+        return report.Outcome switch
+        {
+            Succeeded s => new JsonObject { ["name"] = name, ["outcome"] = "succeeded", ["durationMs"] = (long)s.Duration.TotalMilliseconds },
+            Skipped s => new JsonObject { ["name"] = name, ["outcome"] = "skipped", ["reason"] = s.Reason },
+            Cancelled => new JsonObject { ["name"] = name, ["outcome"] = "cancelled" },
+            Crashed c => new JsonObject { ["name"] = name, ["outcome"] = "crashed", ["exception"] = Exception(c.Error.GetType().Name, c.Error.Message) },
+            ToolFailed f => new JsonObject { ["name"] = name, ["outcome"] = "toolFailed", ["tool"] = f.Tool, ["exitCode"] = f.ExitCode, ["outputTail"] = Lines(f.OutputTail) },
+            ToolTimedOut t => new JsonObject { ["name"] = name, ["outcome"] = "toolTimedOut", ["tool"] = t.Tool, ["afterMs"] = (long)t.After.TotalMilliseconds },
+            ToolNotFound n => new JsonObject { ["name"] = name, ["outcome"] = "toolNotFound", ["tool"] = n.Tool },
+            MissingParameter m => new JsonObject { ["name"] = name, ["outcome"] = "missingParameter", ["parameter"] = m.Name },
+            // default(TargetOutcome): a caller bug, never a pass (as Reporter reads it).
+            null => new JsonObject { ["name"] = name, ["outcome"] = "crashed", ["exception"] = Exception("", "no outcome") },
+        };
+
+        static JsonObject Exception(string type, string message) => new() { ["type"] = type, ["message"] = message };
+
+        // The lines of a tail, split and trimmed as Reporter prints them; a blank tail has none.
+        static JsonArray Lines(string tail) => string.IsNullOrWhiteSpace(tail)
+            ? []
+            : new([.. tail.ReplaceLineEndings("\n").Split('\n').Select(line => (JsonNode)line.TrimEnd())]);
+    }
+
+    static CallToolResult? Resolve(List<Target> known, IDictionary<string, JsonElement>? arguments, out ExecutionPlan plan)
+    {
+        // The plan of the named targets, or the tool error that says why there is none.
+        plan = null!;
         if (arguments is null || !arguments.TryGetValue("targets", out var names) || names.ValueKind != JsonValueKind.Array
             || names.GetArrayLength() == 0 || names.EnumerateArray().Any(name => name.ValueKind != JsonValueKind.String))
             return Failure("'targets' must be a non-empty array of target names");
@@ -133,19 +206,35 @@ public static class IsotopeMcp
         }
 
         // A subset of a graph that planned cleanly plans cleanly too: anything else is a bug.
-        var plan = (ExecutionPlan)Planner.Plan(requested).Value!;
-        return Success(new JsonObject { ["levels"] = new JsonArray([.. plan.Levels.Select(level => (JsonNode)Names(level))]) });
+        plan = (ExecutionPlan)Planner.Plan(requested).Value!;
+        return null;
     }
 
-    static JsonArray Names(IEnumerable<Target> targets) => new([.. targets.Select(target => (JsonNode)target.Name)]);
-
-    // structuredContent plus the same JSON as text, for clients that only read text.
-    static CallToolResult Success(JsonObject result)
+    internal static async Task<CallToolResult> RunTargets(List<Target> known, IDictionary<string, JsonElement>? arguments, SemaphoreSlim oneRun, CancellationToken ct)
     {
-        var json = result.ToJsonString();
-        return new CallToolResult { StructuredContent = JsonElement.Parse(json), Content = [new TextContentBlock { Text = json }] };
+        // Runs as Build.Run does; the reporter's lines come first, in a text block of their own, for humans.
+        if (Resolve(known, arguments, out var plan) is { } error)
+            return error;
+
+        // One run at a time: two would race on the same outputs (obj/, bin/).
+        if (!oneRun.Wait(0, CancellationToken.None))
+            return Failure("a run is already in progress; wait for its result before starting another");
+        try
+        {
+            var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
+            using var summary = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
+            var succeeded = Reporter.Write(reports, summary) == 0;
+            var result = new JsonObject { ["succeeded"] = succeeded, ["targets"] = new JsonArray([.. reports.Select(report => (JsonNode)Entry(report))]) };
+            return Structured(result, isError: !succeeded, summary: summary.ToString().TrimEnd('\n'));
+        }
+        finally
+        {
+            oneRun.Release();
+        }
     }
 
-    static CallToolResult Failure(string message) =>
-        new() { IsError = true, Content = [new TextContentBlock { Text = message }] };
+    static JsonElement TargetsInput => JsonElement.Parse("""
+        {"type":"object","properties":{"targets":{"type":"array","items":{"type":"string"},"minItems":1,
+        "description":"Target names, as listed by isotope_targets."}},"required":["targets"]}
+        """);
 }

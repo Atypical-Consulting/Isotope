@@ -744,7 +744,7 @@ Serves a build’s targets to an agent over the [Model Context Protocol](https:/
 - **Without the `--mcp` option** in `args`, it is [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run): same arguments, same output, same exit code. The option is read as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads options (any case, not after a bare `--`), without the environment fallback.
 - **With `--mcp`**, it serves MCP over standard input and output until standard input closes, then returns `0`. Two targets with the same name print one `error:` line to standard error and return `2` before serving.
 - **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
-- **Tools**: the two read-only tools below, both with an `outputSchema`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
+- **Tools**: the three tools below, each with an `outputSchema`: two read-only ones and `isotope_run`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
 
 `Isotope.Mcp` is not on NuGet yet. Until it is, replace the `#:package` line with `#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj`.
 
@@ -781,3 +781,33 @@ Input `{"targets": ["name", ...]}`, required and non-empty. Returns what running
 ```
 
 An unknown name is a tool error (`isError: true`), not a protocol error, and its text lists the names that exist: `unknown target 'nope'; known targets: restore, compile`. An empty or missing `targets` is a tool error too.
+
+### `isotope_run`
+
+Input `{"targets": ["name", ...]}`, as for `isotope_plan`. Runs those targets and their dependencies with [`Executor.Run`](https://atypical-consulting.github.io/Isotope/api.html#executor-run), as [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run) does, and returns one entry per planned target, in plan order. Annotated `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: false`, `openWorldHint: true`.
+
+```text title="JSON"
+{"succeeded":false,"targets":[
+  {"name":"restore","outcome":"toolFailed","tool":"dotnet","exitCode":1,"outputTail":["error NU1101","Restore failed."]},
+  {"name":"compile","outcome":"skipped","reason":"dependency 'restore' did not succeed"}]}
+```
+
+Each entry has the target’s `name`, an `outcome` naming the [`TargetOutcome`](https://atypical-consulting.github.io/Isotope/api.html#targetoutcome) case, and that case’s fields:
+
+| `outcome` | Fields |
+| --- | --- |
+| `succeeded` | `durationMs` |
+| `skipped` | `reason` |
+| `cancelled` | none |
+| `crashed` | `exception`: `{"type", "message"}`, no stack trace |
+| `toolFailed` | `tool`, `exitCode`, `outputTail`: the tail’s lines as an array, trailing spaces trimmed as `Reporter.Write` prints them (at most 20, empty when the tail is blank) |
+| `toolTimedOut` | `tool`, `afterMs` |
+| `toolNotFound` | `tool` |
+| `missingParameter` | `parameter`: the missing parameter’s name (`name` is the target’s) |
+
+- **`isError` is `true`** unless every target succeeded (`succeeded: false`), so the agent sees a failed build as a tool error it can act on.
+- **Two text blocks**: the [`Reporter.Write`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write) lines, for humans, then the JSON alone.
+- **One run at a time.** A call while a run is in progress is a tool error (`a run is already in progress; wait for its result before starting another`) and runs nothing: two runs would race on the same outputs.
+- **Unknown or missing names** give the same tool error as `isotope_plan`, and nothing runs.
+- **Cancelling the request** (the client’s `notifications/cancelled`) cancels the run’s token: running targets end `Cancelled` and the rest do not start. As MCP asks of a cancelled request, no result is sent.
+- **Tool output** streams to standard error, never to the protocol stream.

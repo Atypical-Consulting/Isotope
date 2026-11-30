@@ -128,6 +128,7 @@
         <ul>
           <li><a href="#isotope-targets">isotope_targets</a></li>
           <li><a href="#isotope-plan">isotope_plan</a></li>
+          <li><a href="#isotope-run">isotope_run</a></li>
         </ul>
       </li>
     </ol>
@@ -521,7 +522,7 @@ dotnet run build.cs -- test --configuration Debug</code></pre>
       <li><strong>Without the <code>--mcp</code> option</strong> in <code>args</code>, it is <a href="#build-run"><code>Build.Run</code></a>: same arguments, same output, same exit code. The option is read as <a href="#params"><code>Params</code></a> reads options (any case, not after a bare <code>--</code>), without the environment fallback.</li>
       <li><strong>With <code>--mcp</code></strong>, it serves MCP over standard input and output until standard input closes, then returns <code>0</code>. Two targets with the same name print one <code>error:</code> line to standard error and return <code>2</code> before serving.</li>
       <li><strong>Standard output</strong> carries the protocol in <code>--mcp</code> mode, so <code>Console.Out</code> is redirected to standard error until <code>Run</code> returns: a target or <code>Sh.Run</code> printing through it cannot corrupt the stream. Print nothing to standard output before calling <code>Run</code>: that output would still reach the client.</li>
-      <li><strong>Tools</strong>: the two read-only tools below, both with an <code>outputSchema</code>. A result carries <code>structuredContent</code> and the same JSON as a text block. Target names match ignoring case, as on the command line.</li>
+      <li><strong>Tools</strong>: the three tools below, each with an <code>outputSchema</code>: two read-only ones and <code>isotope_run</code>. A result carries <code>structuredContent</code> and the same JSON as a text block. Target names match ignoring case, as on the command line.</li>
     </ul>
     <p><code>Isotope.Mcp</code> is not on NuGet yet. Until it is, replace the <code>#:package</code> line with <code>#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj</code>.</p>
 <pre data-label="C#"><code>#:package Isotope.Mcp@0.1.0
@@ -543,6 +544,37 @@ dotnet run build.cs -- --mcp      <span class="c"># serves the targets to an MCP
     <p>Input <code>{"targets": ["name", ...]}</code>, required and non-empty. Returns what running those targets would run, without running anything: the targets and their dependencies, grouped into levels. Read-only, like <code>isotope_targets</code>.</p>
 <pre data-label="JSON"><code>{"levels":[["restore"],["compile"]]}</code></pre>
     <p>An unknown name is a tool error (<code>isError: true</code>), not a protocol error, and its text lists the names that exist: <code>unknown target 'nope'; known targets: restore, compile</code>. An empty or missing <code>targets</code> is a tool error too.</p>
+
+    <h3 id="isotope-run"><code>isotope_run</code></h3>
+    <p>Input <code>{"targets": ["name", ...]}</code>, as for <code>isotope_plan</code>. Runs those targets and their dependencies with <a href="#executor-run"><code>Executor.Run</code></a>, as <a href="#build-run"><code>Build.Run</code></a> does, and returns one entry per planned target, in plan order. Annotated <code>readOnlyHint: false</code>, <code>destructiveHint: false</code>, <code>idempotentHint: false</code>, <code>openWorldHint: true</code>.</p>
+<pre data-label="JSON"><code>{"succeeded":false,"targets":[
+  {"name":"restore","outcome":"toolFailed","tool":"dotnet","exitCode":1,"outputTail":["error NU1101","Restore failed."]},
+  {"name":"compile","outcome":"skipped","reason":"dependency 'restore' did not succeed"}]}</code></pre>
+    <p>Each entry has the target&rsquo;s <code>name</code>, an <code>outcome</code> naming the <a href="#targetoutcome"><code>TargetOutcome</code></a> case, and that case&rsquo;s fields:</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">isotope_run entry fields per outcome</caption>
+        <thead><tr><th scope="col"><code>outcome</code></th><th scope="col">Fields</th></tr></thead>
+        <tbody>
+          <tr><td><code>succeeded</code></td><td><code>durationMs</code></td></tr>
+          <tr><td><code>skipped</code></td><td><code>reason</code></td></tr>
+          <tr><td><code>cancelled</code></td><td>none</td></tr>
+          <tr><td><code>crashed</code></td><td><code>exception</code>: <code>{"type", "message"}</code>, no stack trace</td></tr>
+          <tr><td><code>toolFailed</code></td><td><code>tool</code>, <code>exitCode</code>, <code>outputTail</code>: the tail&rsquo;s lines as an array, trailing spaces trimmed as <code>Reporter.Write</code> prints them (at most 20, empty when the tail is blank)</td></tr>
+          <tr><td><code>toolTimedOut</code></td><td><code>tool</code>, <code>afterMs</code></td></tr>
+          <tr><td><code>toolNotFound</code></td><td><code>tool</code></td></tr>
+          <tr><td><code>missingParameter</code></td><td><code>parameter</code>: the missing parameter&rsquo;s name (<code>name</code> is the target&rsquo;s)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li><strong><code>isError</code> is <code>true</code></strong> unless every target succeeded (<code>succeeded: false</code>), so the agent sees a failed build as a tool error it can act on.</li>
+      <li><strong>Two text blocks</strong>: the <a href="#reporter-write"><code>Reporter.Write</code></a> lines, for humans, then the JSON alone.</li>
+      <li><strong>One run at a time.</strong> A call while a run is in progress is a tool error (<code>a run is already in progress; wait for its result before starting another</code>) and runs nothing: two runs would race on the same outputs.</li>
+      <li><strong>Unknown or missing names</strong> give the same tool error as <code>isotope_plan</code>, and nothing runs.</li>
+      <li><strong>Cancelling the request</strong> (the client&rsquo;s <code>notifications/cancelled</code>) cancels the run&rsquo;s token: running targets end <code>Cancelled</code> and the rest do not start. As MCP asks of a cancelled request, no result is sent.</li>
+      <li><strong>Tool output</strong> streams to standard error, never to the protocol stream.</li>
+    </ul>
 
     <nav class="next" aria-label="Next">
       <a class="btn btn--primary" href="getting-started.html">Get started</a>

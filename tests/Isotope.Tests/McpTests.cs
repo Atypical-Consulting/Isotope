@@ -1,5 +1,6 @@
 using System.IO.Pipelines;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Isotope.Mcp;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
@@ -70,12 +71,13 @@ public class McpTests
     }
 
     [Test]
-    public async Task ListTools_lists_the_two_read_only_tools_with_output_schemas()
+    public async Task ListTools_lists_the_three_tools_with_output_schemas_and_only_run_writing()
     {
         var tools = await WithClient(async client => (await client.ListToolsAsync(new ListToolsRequestParams())).Tools, RepoBuild());
 
-        await Assert.That(string.Join(", ", tools.Select(tool => tool.Name))).IsEqualTo("isotope_targets, isotope_plan");
-        await Assert.That(tools.All(tool => tool.Annotations is { ReadOnlyHint: true, OpenWorldHint: false })).IsTrue();
+        await Assert.That(string.Join(", ", tools.Select(tool => tool.Name))).IsEqualTo("isotope_targets, isotope_plan, isotope_run");
+        await Assert.That(tools.Take(2).All(tool => tool.Annotations is { ReadOnlyHint: true, OpenWorldHint: false })).IsTrue();
+        await Assert.That(tools[2].Annotations is { ReadOnlyHint: false, DestructiveHint: false, IdempotentHint: false, OpenWorldHint: true }).IsTrue();
 
         // The keys agents send and read: the schemas' `required` lists.
         static string Required(JsonElement? schema, string? arrayProperty = null)
@@ -88,11 +90,18 @@ public class McpTests
 
         var targets = tools[0];
         var plan = tools[1];
+        var run = tools[2];
         await Assert.That(targets.InputSchema.GetProperty("properties").GetRawText()).IsEqualTo("{}");
         await Assert.That(Required(plan.InputSchema)).IsEqualTo("""["targets"]""");
+        await Assert.That(Required(run.InputSchema)).IsEqualTo("""["targets"]""");
         await Assert.That(Required(targets.OutputSchema)).IsEqualTo("""["targets"]""");
         await Assert.That(Required(targets.OutputSchema, "targets")).IsEqualTo("""["name","dependsOn","level"]""");
         await Assert.That(Required(plan.OutputSchema)).IsEqualTo("""["levels"]""");
+        await Assert.That(Required(run.OutputSchema)).IsEqualTo("""["succeeded","targets"]""");
+        await Assert.That(Required(run.OutputSchema, "targets")).IsEqualTo("""["name","outcome"]""");
+        // Every outcome Entry writes (McpOutcomeTests), so a client validating against the schema accepts it.
+        await Assert.That(run.OutputSchema!.Value.GetProperty("properties").GetProperty("targets").GetProperty("items").GetProperty("properties").GetProperty("outcome").GetProperty("enum").GetRawText())
+            .IsEqualTo("""["succeeded","skipped","cancelled","crashed","toolFailed","toolTimedOut","toolNotFound","missingParameter"]""");
     }
 
     [Test]
@@ -180,7 +189,7 @@ public class McpTests
             answers.Add($"{tools.Tools.Count} {Structured(plan)}");
         }
 
-        await Assert.That(answers.Distinct().Single()).IsEqualTo("""2 {"levels":[["a"],["b"]]}""");
+        await Assert.That(answers.Distinct().Single()).IsEqualTo("""3 {"levels":[["a"],["b"]]}""");
     }
 
     [Test]
@@ -200,5 +209,151 @@ public class McpTests
         }, RepoBuild());
 
         await Assert.That(message).IsEqualTo("InvalidParams: Request failed (remote): unknown tool 'nope'");
+    }
+
+    [Test]
+    public async Task Run_target_returning_Ok_gives_a_succeeded_entry_with_its_duration()
+    {
+        var result = await WithClient(client => Call(client, "isotope_run", """["ok"]"""), T("ok", new Ok()));
+
+        var structured = result.StructuredContent!.Value;
+        var entry = structured.GetProperty("targets").EnumerateArray().Single();
+        await Assert.That(result.IsError ?? false).IsFalse();
+        await Assert.That($"{structured.GetProperty("succeeded")} {entry.GetProperty("name")} {entry.GetProperty("outcome")} {entry.GetProperty("durationMs").ValueKind}")
+            .IsEqualTo("True ok succeeded Number");
+        await Assert.That(Text(result)).StartsWith("OK     ok (");
+        await Assert.That(Text(result)).EndsWith("s)\n" + Structured(result));
+    }
+
+    [Test]
+    public async Task Run_failing_dependency_is_an_error_with_its_output_tail_and_skips_its_dependent()
+    {
+        var restore = T("restore", new ToolFailed("dotnet", 1, "error NU1101\nRestore failed."));
+        var result = await WithClient(client => Call(client, "isotope_run", """["compile"]"""), restore, T("compile", new Ok(), restore));
+
+        const string json = """{"succeeded":false,"targets":[{"name":"restore","outcome":"toolFailed","tool":"dotnet","exitCode":1,"outputTail":["error NU1101","Restore failed."]},{"name":"compile","outcome":"skipped","reason":"dependency 'restore' did not succeed"}]}""";
+        await Assert.That(result.IsError ?? false).IsTrue();
+        // The SDK re-escapes structuredContent on the wire (' as \u0027): the same JSON value.
+        await Assert.That(JsonElement.DeepEquals(result.StructuredContent!.Value, JsonElement.Parse(json))).IsTrue();
+        // Two text blocks: the reporter's lines, then the JSON alone, for a client that parses the text.
+        await Assert.That(result.Content.OfType<TextContentBlock>().Last().Text).IsEqualTo(json);
+        await Assert.That(Text(result)).IsEqualTo(
+            "FAIL   restore: dotnet exited with code 1\n    error NU1101\n    Restore failed.\nSKIP   compile: dependency 'restore' did not succeed\n" + json);
+    }
+
+    [Test]
+    public async Task Run_unknown_target_runs_nothing_and_lists_the_known_targets()
+    {
+        var ran = 0;
+        var counted = new Target("counted", _ =>
+        {
+            Interlocked.Increment(ref ran);
+            return Task.FromResult<Step>(new Ok());
+        });
+        var result = await WithClient(client => Call(client, "isotope_run", """["counted", "nope"]"""), counted);
+
+        await Assert.That(result.IsError ?? false).IsTrue();
+        await Assert.That(Text(result)).IsEqualTo("unknown target 'nope'; known targets: counted");
+        await Assert.That(ran).IsEqualTo(0);
+    }
+
+    // The client cancelling its call sends notifications/cancelled: the server cancels the run's token
+    // and, as MCP asks of a cancelled request, sends no answer; it keeps serving the next one.
+    [Test]
+    public async Task Run_request_cancelled_by_the_client_cancels_the_waiting_target(CancellationToken cancellationToken)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var waiting = new Target("waiting", async ct =>
+        {
+            started.SetResult();
+            try
+            {
+                // Never completes: only the run's token ends it.
+                await new TaskCompletionSource().Task.WaitAsync(ct);
+                return new Ok();
+            }
+            finally
+            {
+                stopped.SetResult();
+            }
+        });
+
+        var answers = await WithClient(async client =>
+        {
+            using var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var call = Call(client, "isotope_run", """["waiting"]""", cancel.Token);
+            await started.Task.WaitAsync(cancellationToken);
+            await cancel.CancelAsync();
+
+            string outcome;
+            try
+            {
+                outcome = $"answered: {Structured(await call)}";
+            }
+            catch (OperationCanceledException)
+            {
+                outcome = "call cancelled";
+            }
+
+            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            var plan = await Call(client, "isotope_plan", """["waiting"]""", cancellationToken);
+            return $"{outcome}, target stopped, then {Structured(plan)}";
+        }, waiting);
+
+        await Assert.That(answers).IsEqualTo("""call cancelled, target stopped, then {"levels":[["waiting"]]}""");
+    }
+
+    [Test]
+    public async Task RunTargets_cancelled_while_a_target_waits_on_its_token_gives_a_cancelled_entry(CancellationToken cancellationToken)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var waiting = new Target("waiting", async ct =>
+        {
+            started.SetResult();
+            await new TaskCompletionSource().Task.WaitAsync(ct);
+            return new Ok();
+        });
+
+        // The handler's own token, which the request's cancellation cancels (the test above).
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var oneRun = new SemaphoreSlim(1, 1);
+        var running = IsotopeMcp.RunTargets([waiting], new Dictionary<string, JsonElement> { ["targets"] = JsonElement.Parse("""["waiting"]""") }, oneRun, cancel.Token);
+        await started.Task.WaitAsync(cancellationToken);
+        await cancel.CancelAsync();
+        var result = await running;
+
+        const string json = """{"succeeded":false,"targets":[{"name":"waiting","outcome":"cancelled"}]}""";
+        await Assert.That(result.IsError ?? false).IsTrue();
+        await Assert.That(Structured(result)).IsEqualTo(json);
+        await Assert.That(Text(result)).IsEqualTo("CANCEL waiting\n" + json);
+    }
+
+    [Test]
+    public async Task Run_while_another_run_is_in_progress_is_a_tool_error_and_runs_nothing(CancellationToken cancellationToken)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var runs = 0;
+        var gated = new Target("gated", async ct =>
+        {
+            Interlocked.Increment(ref runs);
+            started.TrySetResult();
+            await release.Task.WaitAsync(ct);
+            return new Ok();
+        });
+
+        var answers = await WithClient(async client =>
+        {
+            var first = Call(client, "isotope_run", """["gated"]""", cancellationToken);
+            await started.Task.WaitAsync(cancellationToken);
+            var second = await Call(client, "isotope_run", """["gated"]""", cancellationToken);
+            release.SetResult();
+            var done = await first;
+            return $"{second.IsError}: {Text(second)} | {done.IsError}";
+        }, gated);
+
+        await Assert.That(answers).IsEqualTo("True: a run is already in progress; wait for its result before starting another | False");
+        await Assert.That(runs).IsEqualTo(1);
     }
 }
