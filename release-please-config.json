@@ -1,0 +1,74 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "packages": {
+    ".": {
+      "$comment": "The NuGet version lives in src/Isotope/Isotope.csproj <Version>; release-please rewrites it through the xml extra-file below, so the tag, the manifest and the package always agree. include-component-in-tag stays false so tags read vX.Y.Z. Pre-1.0: a breaking change bumps the minor. Renovate PRs land as 'deps:' commits (renovate.json) and appear under Dependencies; any non-hidden section makes a commit releasable, so dependency updates are carried into the next release instead of being dropped. chore/style/test stay hidden. initial-version pins the first release to 0.1.0; without it release-please starts at 1.0.0.",
+      "release-type": "simple",
+      "package-name": "isotope",
+      "include-component-in-tag": false,
+      "bump-minor-pre-major": true,
+      "initial-version": "0.1.0",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "src/Isotope/Isotope.csproj",
+          "xpath": "//Project/PropertyGroup/Version"
+        }
+      ],
+      "changelog-sections": [
+        {
+          "type": "feat",
+          "section": "Added"
+        },
+        {
+          "type": "fix",
+          "section": "Fixed"
+        },
+        {
+          "type": "perf",
+          "section": "Performance"
+        },
+        {
+          "type": "refactor",
+          "section": "Changed"
+        },
+        {
+          "type": "revert",
+          "section": "Reverted"
+        },
+        {
+          "type": "docs",
+          "section": "Documentation"
+        },
+        {
+          "type": "deps",
+          "section": "Dependencies"
+        },
+        {
+          "type": "build",
+          "section": "Changed"
+        },
+        {
+          "type": "ci",
+          "section": "Changed"
+        },
+        {
+          "type": "chore",
+          "section": "Miscellaneous",
+          "hidden": true
+        },
+        {
+          "type": "style",
+          "section": "Miscellaneous",
+          "hidden": true
+        },
+        {
+          "type": "test",
+          "section": "Miscellaneous",
+          "hidden": true
+        }
+      ]
+    }
+  }
+}

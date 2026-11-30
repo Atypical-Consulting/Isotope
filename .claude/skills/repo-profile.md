@@ -33,9 +33,14 @@
 
 ## Integration style
 - **Merge mode:** squash — enforced (merge commits and rebase disabled via `.github/repo-setup.yml`)
-- **PR title convention:** Conventional Commits `<type>(scope): subject` by convention (not CI-enforced);
-  derive the type from the issue label (`bug`→`fix`, `enhancement`→`feat`); title ends in `(#issue)`;
-  squash appends `(#PR)`
+- **PR title convention:** Conventional Commits `<type>(scope): subject`, **enforced by CI** (`.github/workflows/pr-title.yml`);
+  types `feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|deps` (`deps` is Renovate's). The title is the squash commit
+  (`squash_merge_commit_title: PR_TITLE`) that release-please parses: `feat` → Added (minor bump pre-1.0), `fix` → Fixed,
+  `deps` → Dependencies; `chore`/`style`/`test` are hidden and cut no release. Derive the type from the issue label
+  (`bug`→`fix`, `enhancement`→`feat`); title ends in `(#issue)`; squash appends `(#PR)`
+- **Releases:** release-please (`.github/workflows/release-please.yml`) keeps a release PR open on `main`; merging it tags
+  `vX.Y.Z`, writes `CHANGELOG.md` and `<Version>` in `src/Isotope/Isotope.csproj`, and attaches the `.nupkg` to the Release.
+  Never edit `<Version>` or `CHANGELOG.md` by hand.
 - **Branch naming:** `feat/<issue>-<slug>` · `fix/<issue>-<slug>`
 
 ## Labels (apply verbatim; read live before use, this is a snapshot)
@@ -69,7 +74,7 @@
 ## Conflict hot-spots (merge-with-main resolutions)
 | File | Why it collides | Resolution |
 |------|-----------------|------------|
-| `src/Isotope/Isotope.csproj` (`<Version>`) | releases bump it | take the **higher** |
+| `src/Isotope/Isotope.csproj` (`<Version>`), `CHANGELOG.md`, `.release-please-manifest.json` | release-please owns them | take **main**'s; never hand-edit |
 | `README.md` | parallel features document themselves | **union** |
 | `Isotope.slnx`, `.csproj` item groups | both add projects/items | **union** |
 | Test files | both append tests | **union** |
