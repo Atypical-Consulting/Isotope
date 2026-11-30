@@ -488,3 +488,7 @@ $RECYCLE.BIN/
 
 # Archify explainer pages (local design notes)
 .archify/
+
+# Lifecycle-kit worktrees
+.claude/worktrees/
+.worktrees/
