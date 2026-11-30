@@ -170,6 +170,29 @@ public class ExecutorTests
         await Assert.That(context.Posts).IsEqualTo(0);
     }
 
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_action_that_installs_a_synchronization_context_is_never_posted_back_to(CancellationToken cancellationToken)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource<Step>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var context = new CountingContext();
+        var running = Executor.Run(PlanOf(new Target("build", _ =>
+        {
+            // Leaked by the action onto the thread the executor awaits it from.
+            SynchronizationContext.SetSynchronizationContext(context);
+            started.SetResult();
+            return gate.Task;
+        })), cancellationToken);
+
+        await started.Task.WaitAsync(cancellationToken);
+        gate.SetResult(new Ok());
+        var reports = await running;
+
+        await Assert.That(CaseName(reports[0].Outcome)).IsEqualTo("Succeeded");
+        await Assert.That(context.Posts).IsEqualTo(0);
+    }
+
     // No reflection: the test suite also runs as a Native AOT binary.
     internal static string CaseName(TargetOutcome outcome) => outcome switch
     {
