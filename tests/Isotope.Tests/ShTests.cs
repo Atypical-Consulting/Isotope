@@ -120,19 +120,18 @@ public class ShTests
 
     [Test]
     [RunOn(OS.Windows)]
-    public async Task Run_cmd_script_path_without_its_extension_passes_arguments_and_exit_code()
+    public async Task Run_cmd_script_path_without_its_extension_returns_ToolNotFound()
     {
-        // A folder with a space: the .cmd runs through cmd.exe, which re-reads the quoted command line.
-        var folder = Directory.CreateTempSubdirectory("isotope sh ");
+        // cmd.exe re-reads a script's arguments, so a .cmd is only started when named in full.
+        var folder = Directory.CreateTempSubdirectory("isotope-sh-");
         try
         {
-            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "script.cmd"), "@echo [%~1]\r\n@exit /b 3\r\n");
-            using var output = new StringWriter();
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "script.cmd"), "@exit /b 0\r\n");
+            var tool = Path.Combine(folder.FullName, "script");
 
-            var step = await Sh.Run(Path.Combine(folder.FullName, "script"), ["a b"], output: output);
+            var step = await Sh.Run(tool, [], output: TextWriter.Null);
 
-            await Assert.That(Describe(step)).IsEqualTo("failed 3");
-            await Assert.That(output.ToString().Trim()).IsEqualTo("[a b]");
+            await Assert.That(Describe(step)).IsEqualTo($"not found {tool}");
         }
         finally
         {

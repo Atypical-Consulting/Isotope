@@ -29,9 +29,10 @@ public static class Sh
     /// <exception cref="DirectoryNotFoundException"><paramref name="workingDirectory"/> does not exist.</exception>
     /// <remarks>
     /// On Windows, a <paramref name="tool"/> that is not found as given and does not end with a
-    /// <c>PATHEXT</c> extension is tried with each <c>PATHEXT</c> extension in order: as a path when it
-    /// has a folder part, otherwise in the current folder, then in each <c>PATH</c> folder. So <c>npm</c> finds <c>npm.cmd</c> and
-    /// <c>artifacts/bin/app</c> finds <c>app.exe</c>.
+    /// <c>PATHEXT</c> extension is tried with <c>.com</c> and <c>.exe</c>, in <c>PATHEXT</c> order: as a
+    /// path when it has a folder part, otherwise in the current folder, then in each <c>PATH</c> folder.
+    /// So <c>artifacts/bin/app</c> finds <c>app.exe</c>. A <c>.cmd</c> or <c>.bat</c> is never picked:
+    /// it runs through <c>cmd.exe</c>, which re-reads its arguments, so it must be named in full.
     /// </remarks>
     [SuppressMessage("Design", "CA1068:CancellationToken parameters must come last",
         Justification = "Targets call Sh.Run(tool, args, ct); the rarer options follow as named arguments.")]
@@ -185,16 +186,22 @@ public static class Sh
         }
     }
 
-    // CreateProcess appends .exe to a bare name only, never to a path, and never tries .cmd or .bat.
+    // CreateProcess appends .exe only to a bare name with no dot (Isotope.Tests has one) and never tries .com.
     // Asked only once the tool is not found as given, so a tool that starts today keeps its search order.
+    // .bat and .cmd are left out on purpose: they run through cmd.exe, which re-reads the arguments, so
+    // ArgumentList would no longer protect them. Naming npm.cmd in full is the caller's explicit choice.
     static string? FindWithPathExt(string tool)
     {
-        var extensions = (Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD")
+        var pathExt = (Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD")
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (extensions.Any(e => tool.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
+        if (pathExt.Any(e => tool.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
         {
             return null;
         }
+
+        var extensions = pathExt
+            .Where(e => e.Equals(".COM", StringComparison.OrdinalIgnoreCase) || e.Equals(".EXE", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
 
         // A path is tried as given; a bare name in the current folder, then in each PATH folder.
         IEnumerable<string> folders = tool.IndexOfAny(['/', '\\']) >= 0
@@ -209,7 +216,8 @@ public static class Sh
                 var candidate = Path.Combine(folder.Trim('"'), tool + extension);
                 if (File.Exists(candidate))
                 {
-                    return candidate;
+                    // Full, so CreateProcess starts this file rather than searching for its name again.
+                    return Path.GetFullPath(candidate);
                 }
             }
         }
