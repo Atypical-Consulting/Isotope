@@ -1,4 +1,4 @@
-# Executor
+# `Executor.Run`
 
 `Executor.Run` runs an `ExecutionPlan` from `Planner.Plan` and returns one `TargetReport` per
 target. It never throws for an expected failure: every way a target can end is a case of the
