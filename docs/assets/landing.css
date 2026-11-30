@@ -1,0 +1,228 @@
+/* Landing: one continuous world. Tokens come from site.css (loaded after
+   scrollcraft.css, so its :root wins). Nothing here restyles the engine's
+   devices; it styles this page's own markup. */
+
+:root {
+  --sc-font-display: "Geist", system-ui, sans-serif;
+  --plane-ink: color-mix(in oklab, var(--sc-ink) 70%, transparent);
+  --wire: color-mix(in oklab, var(--sc-ink) 48%, transparent);
+}
+
+.landing .bar { background: color-mix(in oklab, var(--sc-canvas) 55%, transparent); border-bottom-color: transparent; }
+
+/* Picture-wrapped poster (reduced motion swaps in the leg's last frame). */
+.sc-world__seg > picture { position: absolute; inset: 0; z-index: 0; }
+.sc-world__seg > picture > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* ------------------------------------------------------------- route ---- */
+.route {
+  position: fixed; z-index: 55;
+  left: clamp(0.75rem, 2vw, 1.75rem); top: 50%; translate: 0 -50%;
+}
+.route ol { list-style: none; margin: 0; padding: 0 0 0 0; position: relative; }
+.route ol::before {
+  content: ""; position: absolute; left: 4px; top: 0.9rem; bottom: 0.9rem; width: 1px;
+  background: var(--sc-hairline-strong);
+}
+.route a {
+  position: relative; display: flex; align-items: center; gap: 0.7rem;
+  min-height: 2.25rem; padding-right: 0.5rem;
+  font-family: var(--sc-font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--sc-ink-soft); text-decoration: none;
+  text-shadow: 0 1px 8px rgb(5 6 8 / 0.9);
+  transition: color 160ms var(--sc-ease-out);
+}
+.route a::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%; flex: none;
+  background: var(--sc-canvas); border: 1px solid color-mix(in oklab, var(--sc-ink) 50%, transparent);
+  transition: background-color 160ms var(--sc-ease-out), border-color 160ms var(--sc-ease-out), transform 160ms var(--sc-ease-out);
+}
+.route a:hover { color: var(--sc-ink); }
+.route a[aria-current="step"] { color: var(--sc-ink); }
+.route a[aria-current="step"]::before { background: var(--sc-accent); border-color: var(--sc-accent); transform: scale(1.15); }
+.route a.is-past::before { background: color-mix(in oklab, var(--sc-ink) 60%, transparent); border-color: transparent; }
+
+/* --------------------------------------------------------------- copy --- */
+.copy { --x: calc(var(--sc-gutter) + 6.5rem); }
+.copy code { font-family: var(--sc-font-mono); font-size: 0.9em; }
+.copy--hero { left: var(--x); top: auto; bottom: clamp(3rem, 14vh, 9rem); max-width: min(40rem, 70vw); }
+.hero__title {
+  margin: 0; font-size: clamp(2.6rem, 1.6rem + 3.6vw, 5.2rem); font-weight: 600;
+  line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; max-width: 12ch;
+}
+.hero__lede { margin: 1.25rem 0 0; font-size: clamp(1.1rem, 1rem + 0.45vw, 1.35rem); line-height: 1.45; max-width: 34ch; color: var(--sc-ink); text-wrap: pretty; }
+.hero__install { margin: 1.25rem 0 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.9rem; color: var(--sc-ink-soft); }
+.hero__install code {
+  color: var(--sc-ink); padding: 0.35rem 0.7rem; border-radius: 8px;
+  background: color-mix(in oklab, var(--sc-canvas) 70%, transparent);
+  border: 1px solid var(--sc-hairline-strong);
+}
+
+.copy__title {
+  margin: 0; font-size: clamp(1.9rem, 1.4rem + 1.9vw, 3.2rem); font-weight: 600;
+  line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance;
+}
+.copy__title--big { font-size: clamp(2.6rem, 1.6rem + 3.6vw, 5rem); line-height: 1; }
+.copy__body { margin: 1rem 0 0; color: color-mix(in oklab, var(--sc-ink) 88%, var(--sc-ink-soft)); max-width: 40ch; text-wrap: pretty; }
+.copy__code {
+  margin: 1.25rem 0 0; padding: 0.9rem 1.1rem; max-width: 100%; overflow-x: auto;
+  font-family: var(--sc-font-mono); font-size: 0.82rem; line-height: 1.6;
+  background: color-mix(in oklab, var(--sc-surface) 86%, transparent);
+  border: 1px solid var(--sc-hairline); border-radius: var(--sc-r-md);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sc-ink) 7%, transparent);
+}
+
+.copy--why { left: var(--x); top: auto; bottom: clamp(3rem, 12vh, 8rem); max-width: min(46rem, 72vw); }
+.labels { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; gap: 0.1rem; }
+.labels li {
+  display: grid; grid-template-columns: 10.5rem 1fr; gap: 1rem; align-items: baseline;
+  padding: 0.7rem 0; border-top: 1px solid var(--sc-hairline-strong);
+}
+.labels__k { font-family: var(--sc-font-mono); font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--sc-ink); }
+.labels__v { color: color-mix(in oklab, var(--sc-ink) 86%, var(--sc-ink-soft)); }
+
+.copy--hush { left: var(--x); top: 26%; bottom: auto; max-width: 90vw; }
+.dim { position: absolute; inset: 0; z-index: 130; background: #060708; opacity: 0; pointer-events: none; }
+.hush { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2.2rem); letter-spacing: -0.02em; color: var(--sc-ink); }
+
+.copy--beat { left: var(--x); top: auto; bottom: clamp(2.5rem, 10vh, 6.5rem); max-width: min(30rem, 36vw); }
+
+.copy--rules { inset-inline: auto; right: var(--sc-gutter); top: 50%; translate: 0 -50%; bottom: auto; max-width: min(30rem, 40vw); }
+.rules { list-style: none; margin: 1.5rem 0 1.25rem; padding: 0; }
+.rules li { padding: 0.75rem 0; border-top: 1px solid var(--sc-hairline-strong); color: color-mix(in oklab, var(--sc-ink) 86%, var(--sc-ink-soft)); }
+.rules b { color: var(--sc-ink); font-weight: 600; }
+.link { color: var(--sc-ink); text-decoration-color: var(--sc-accent); font-weight: 500; }
+
+.copy--start {
+  left: var(--x); top: auto; bottom: clamp(2.5rem, 10vh, 6rem); max-width: min(34rem, 44vw);
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  background: color-mix(in oklab, var(--sc-canvas) 92%, transparent);
+  border: 1px solid var(--sc-hairline);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sc-ink) 9%, transparent),
+              0 4px 8px rgb(4 5 7 / 0.3), 0 30px 60px -12px rgb(4 5 7 / 0.55);
+}
+.start__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 0 0; }
+
+/* -------------------------------------------------------------- scrims --- */
+.scrim { opacity: 0; }
+.scrim--hero { background: linear-gradient(to top right, rgb(11 12 14 / 0.96) 0%, rgb(11 12 14 / 0.88) 34%, rgb(11 12 14 / 0.5) 56%, transparent 76%); }
+.scrim--low { background: radial-gradient(62vw 58vh at 0% 100%, rgb(11 12 14 / 0.95) 0%, rgb(11 12 14 / 0.85) 45%, rgb(11 12 14 / 0.4) 72%, transparent 100%); }
+.scrim--right { background: linear-gradient(to left, rgb(11 12 14 / 0.95) 0%, rgb(11 12 14 / 0.85) 34%, transparent 62%); }
+
+/* ------------------------------------------------------- the schematic --- */
+.schem {
+  position: absolute; inset: 0; z-index: 140;
+  perspective: 1600px; perspective-origin: 50% 40%;
+  pointer-events: none;
+}
+.schem__plane {
+  position: absolute; left: 0; top: 0;
+  width: var(--pw, 1000px); height: var(--ph, 560px);
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+.schem__wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.schem__wires .band { fill: color-mix(in oklab, var(--sc-ink) 6%, transparent); stroke: var(--sc-hairline); stroke-width: 1; }
+.schem__wires .band-label { fill: color-mix(in oklab, var(--sc-ink) 55%, transparent); font-family: var(--sc-font-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.schem__wires .wire { fill: none; stroke: var(--wire); stroke-width: 1.5; }
+.schem__wires .pulse { fill: none; stroke: var(--ok); stroke-width: 2.5; stroke-linecap: round; }
+.schem__wires .wire.is-cut { stroke-dasharray: 4 6; stroke: color-mix(in oklab, var(--sc-ink) 18%, transparent); }
+
+.node {
+  position: absolute; width: var(--nw, 170px); height: 64px;
+  transform-style: preserve-3d;
+  opacity: 0;
+}
+.node__base, .node__top { position: absolute; inset: 0; border-radius: 10px; }
+.node__base {
+  background: rgb(5 6 8 / 0.75);
+  box-shadow: 0 0 0 1px rgb(5 6 8 / 0.4), 0 18px 28px -8px rgb(0 0 0 / 0.7);
+}
+.node__top {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 0 14px 0 30px;
+  transform: translateZ(var(--lift, 0px));
+  background: linear-gradient(180deg, #363b43 0%, #23262c 100%);
+  border: 1px solid color-mix(in oklab, var(--sc-ink) 22%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sc-ink) 16%, transparent);
+}
+.node__top::before {
+  content: ""; position: absolute; left: 13px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+  background: color-mix(in oklab, var(--sc-ink) 30%, transparent);
+}
+.node b { font-family: var(--sc-font-mono); font-weight: 500; font-size: 17px; color: var(--sc-ink); letter-spacing: 0; }
+.node i { font-style: normal; font-family: var(--sc-font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-ink-soft); }
+.node.is-running .node__top { border-color: color-mix(in oklab, var(--sc-ink) 50%, transparent); }
+.node.is-running .node__top::before { background: var(--sc-ink); box-shadow: 0 0 0 4px color-mix(in oklab, var(--sc-ink) 14%, transparent); }
+.node.is-ok .node__top { border-color: color-mix(in oklab, var(--ok) 60%, transparent); }
+.node.is-ok .node__top::before { background: var(--ok); }
+.node.is-ok i { color: var(--ok); }
+.node.is-failed .node__top { border-color: var(--sc-accent); background: linear-gradient(180deg, #34291a 0%, #221b12 100%); }
+.node.is-failed .node__top::before { background: var(--sc-accent); }
+.node.is-failed i { color: var(--sc-accent); }
+.node.is-skipped .node__top { background: transparent; border-style: dashed; border-color: color-mix(in oklab, var(--sc-ink) 30%, transparent); box-shadow: none; }
+.node.is-skipped b { color: var(--sc-ink-soft); }
+
+/* The value card. Real markup, positioned in screen space and turned in 3D. */
+.card {
+  position: absolute; left: 0; top: 0;
+  width: min(23rem, 86vw);
+  padding: 1.1rem 1.25rem 1.2rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #24201a 0%, #17140f 100%);
+  border: 1px solid color-mix(in oklab, var(--sc-accent) 70%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 220 170 / 0.16), 0 6px 12px rgb(0 0 0 / 0.35), 0 40px 80px -20px rgb(0 0 0 / 0.75);
+  transform-origin: 50% 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.card__kicker { margin: 0; font-family: var(--sc-font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in oklab, var(--sc-accent) 80%, var(--sc-ink)); }
+.card__type { margin: 0.3rem 0 0.6rem; font-family: var(--sc-font-mono); font-size: 1.6rem; font-weight: 500; letter-spacing: -0.02em; color: var(--sc-accent); }
+.card__code { margin: 0; font-family: var(--sc-font-mono); font-size: 0.8rem; line-height: 1.6; color: var(--sc-ink); white-space: pre; overflow: hidden; }
+.card__arm { margin: 0.8rem 0 0; padding-top: 0.7rem; border-top: 1px solid rgb(255 181 71 / 0.25); font-size: 0.78rem; color: var(--sc-ink-soft); }
+.card__arm code { font-family: var(--sc-font-mono); color: var(--sc-ink); }
+
+/* The arrival object: everything folds into one file. */
+.filetile {
+  position: absolute; left: 0; top: 0; width: 22rem;
+  padding: 1rem 1.2rem 1.1rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #2b2f36 0%, #1a1c21 100%);
+  border: 1px solid color-mix(in oklab, var(--sc-ink) 26%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 12px rgb(0 0 0 / 0.3), 0 36px 70px -16px rgb(0 0 0 / 0.7);
+  opacity: 0; will-change: transform, opacity;
+}
+.filetile__name { margin: 0 0 0.6rem; font-family: var(--sc-font-mono); font-size: 0.8rem; letter-spacing: 0.06em; color: var(--sc-ink-soft); }
+.filetile__code { margin: 0; font-family: var(--sc-font-mono); font-size: 0.82rem; line-height: 1.6; color: var(--sc-ink); white-space: pre; }
+
+/* ------------------------------------------------------------- mobile --- */
+@media (max-width: 860px) {
+  .route { left: 0; right: 0; top: var(--bar-h); translate: none; padding: 0 var(--sc-gutter); background: color-mix(in oklab, var(--sc-canvas) 55%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .route ol { display: flex; justify-content: space-between; }
+  .route ol::before { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 1px; }
+  .route a { gap: 0.35rem; min-height: 2.6rem; padding: 0; font-size: 0.66rem; letter-spacing: 0.04em; }
+  .route a::before { width: 7px; height: 7px; }
+  .copy, .copy--hero, .copy--why, .copy--beat, .copy--start { --x: var(--sc-gutter); left: var(--sc-gutter); right: var(--sc-gutter); max-width: none; bottom: clamp(1.5rem, 5vh, 3rem); }
+  .copy--rules { left: var(--sc-gutter); right: var(--sc-gutter); top: auto; bottom: clamp(1.5rem, 5vh, 3rem); translate: none; max-width: none; }
+  .copy--hush { top: 24%; bottom: auto; }
+  .hero__title { font-size: clamp(2.3rem, 9.5vw, 3.2rem); }
+  .copy__title { font-size: clamp(1.6rem, 7vw, 2.2rem); }
+  .copy__title--big { font-size: clamp(2.2rem, 10vw, 3rem); }
+  .labels li { grid-template-columns: 1fr; gap: 0.1rem; padding: 0.55rem 0; }
+  .rules { margin: 1rem 0 0.75rem; font-size: 0.95rem; }
+  .copy__code { font-size: 0.7rem; }
+  .rules li { padding: 0.5rem 0; }
+  .scrim--right { background: linear-gradient(to top, rgb(11 12 14 / 0.94) 0%, rgb(11 12 14 / 0.75) 40%, transparent 70%); }
+  .scrim--hero { background: linear-gradient(to top, rgb(11 12 14 / 0.94) 0%, rgb(11 12 14 / 0.75) 45%, transparent 75%); }
+  .card { width: min(21rem, 88vw); }
+  .filetile { width: min(20rem, 86vw); }
+  .filetile__code { font-size: 0.7rem; }
+}
+
+/* -------------------------------------------------- reduced motion ------ */
+@media (prefers-reduced-motion: reduce) {
+  .schem__plane, .card, .filetile { transition: none; }
+}

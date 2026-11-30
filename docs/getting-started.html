@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get started · Isotope</title>
+<meta name="description" content="Install the .NET 11 SDK, write build.cs, run it with dotnet run. Your first Isotope build in four steps.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="bar__mark" href="./"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg>Isotope</a>
+  <nav aria-label="Site">
+    <ul class="bar__links">
+      <li><a href="getting-started.html" aria-current="page">Get started</a></li>
+      <li class="bar__opt"><a href="concepts.html">Concepts</a></li>
+      <li><a href="api.html">API</a></li>
+      <li><a class="bar__gh" href="https://github.com/Atypical-Consulting/Isotope">GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="doc">
+  <aside class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#sdk">Install the .NET 11 SDK</a></li>
+      <li><a href="#reference">Reference Isotope</a></li>
+      <li><a href="#write">Write build.cs</a></li>
+      <li><a href="#run">Run it</a></li>
+      <li><a href="#fail">When a step fails</a></li>
+      <li><a href="#next">Coming in v0.1</a></li>
+    </ol>
+    <ul class="toc__pages" aria-label="Documentation">
+      <li><a href="getting-started.html" aria-current="page">Get started</a></li>
+      <li><a href="concepts.html">Concepts</a></li>
+      <li><a href="api.html">API reference</a></li>
+    </ul>
+  </aside>
+
+  <main id="main" class="prose">
+    <h1>Get started</h1>
+    <p class="lede">An Isotope build is one C# file at the root of your repository. You run it with <code>dotnet run build.cs</code>. There is no bootstrap script and no build project to maintain.</p>
+
+    <div class="note note--soon">
+      <p><strong>Isotope is pre-release.</strong> v0.1 is in progress and not on NuGet yet, so this guide references the library from a clone of the repository. Everything on this page runs against the code on <code>main</code> today.</p>
+    </div>
+
+    <h2 id="sdk">Install the .NET 11 SDK</h2>
+    <p>Isotope targets .NET 11 and uses C# 15 <code>union</code> types. Install the .NET 11 SDK from <a href="https://dotnet.microsoft.com/download/dotnet/11.0">dotnet.microsoft.com</a>, then check the version:</p>
+<pre data-label="Shell"><code>dotnet --version
+<span class="c"># 11.0.100 or later</span></code></pre>
+    <p>File-based apps (<code>dotnet run file.cs</code> and the <code>#:</code> directives) ship with the SDK. Nothing else to install.</p>
+
+    <h2 id="reference">Reference Isotope</h2>
+    <p>Clone Isotope next to your repository:</p>
+<pre data-label="Shell"><code>git clone https://github.com/Atypical-Consulting/Isotope.git</code></pre>
+    <p>Your build file will point at the library project with a <code>#:project</code> directive. Once v0.1 is published, that one line becomes <code>#:package Isotope@0.1.0</code> and the clone is no longer needed.</p>
+
+    <h2 id="write">Write build.cs</h2>
+    <p>Create <code>build.cs</code> at the root of your repository, next to the solution file. Keep it out of any folder that holds a <code>.csproj</code>: the SDK would compile it into that project and refuse the <code>#:</code> directives.</p>
+<pre data-label="Layout"><code>my-app/
+  build.cs
+  Hello.slnx
+  src/Hello/Hello.csproj
+  tests/Hello.Tests/Hello.Tests.csproj</code></pre>
+    <p>Each target is a <code>Target</code> record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one.</p>
+<pre data-label="build.cs"><code>#:project ../Isotope/src/Isotope/Isotope.csproj
+using Isotope;
+
+Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore", "-c", "Release"], ct), restore);
+Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build", "-c", "Release"], ct), compile);
+Target pack    = new("pack",    ct =&gt; Sh.Run("dotnet", ["pack", "--no-build", "-c", "Release", "-o", "artifacts"], ct), compile);
+Target publish = new("publish", ct =&gt; Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", "Release"], ct), test, pack);
+
+if (Planner.Plan([publish]).Value is not ExecutionPlan plan)
+    return 2; <span class="c">// a DependencyCycle or a DuplicateTargetName</span>
+
+var exitCode = 0;
+foreach (var report in await Executor.Run(plan))
+{
+    <span class="c">// A failure is a value. Leave a case out and the compiler warns (CS8509).</span>
+    var line = report.Outcome switch
+    {
+        Succeeded s =&gt; $"ok in {s.Duration.TotalSeconds:F1} s",
+        Skipped s =&gt; $"skipped, {s.Reason}",
+        Cancelled =&gt; "cancelled",
+        Crashed c =&gt; $"crashed: {c.Error.Message}",
+        ToolFailed f =&gt; $"{f.Tool} exited with {f.ExitCode}\n{f.OutputTail}",
+        ToolTimedOut t =&gt; $"{t.Tool} ran longer than {t.After}",
+        ToolNotFound n =&gt; $"{n.Tool} is not installed",
+        MissingParameter m =&gt; $"--{m.Name} is required",
+    };
+    Console.WriteLine($"{report.Target.Name}: {line}");
+    if (report.Outcome.Value is not Succeeded)
+        exitCode = 1;
+}
+return exitCode;</code></pre>
+    <p><code>Planner.Plan</code> turns the graph into four levels: <code>restore</code>, then <code>compile</code>, then <code>test</code> and <code>pack</code> together (neither depends on the other), then <code>publish</code>. <code>Executor.Run</code> runs the plan level by level and returns one <code>TargetReport</code> per target, in plan order.</p>
+
+    <h2 id="run">Run it</h2>
+<pre data-label="Shell"><code>dotnet run build.cs</code></pre>
+    <p>Each tool streams its own output as it runs, then the script prints one line per target and exits with <code>0</code>:</p>
+<pre data-label="Output"><code>restore: ok in 0.5 s
+compile: ok in 0.4 s
+test: ok in 1.9 s
+pack: ok in 0.4 s
+publish: ok in 0.4 s</code></pre>
+    <p>The first run compiles <code>build.cs</code>; later runs reuse the cached build until the file changes.</p>
+
+    <h2 id="fail">When a step fails</h2>
+    <p>Nothing throws. When a test fails, <code>dotnet test</code> exits with a non-zero code and <code>Sh.Run</code> returns a <code>ToolFailed</code> value carrying the tool, the exit code and the last 20 lines of output. The executor reports it, skips <code>publish</code> because it depends on <code>test</code>, and still finishes <code>pack</code>, which does not:</p>
+<pre data-label="Output"><code>restore: ok in 0.4 s
+compile: ok in 0.5 s
+test: dotnet exited with 1
+  ...
+  Failed TestMethod1 [11 ms]
+  Error Message:
+   Assert.Fail failed. boom
+  ...
+pack: ok in 0.4 s
+publish: skipped, dependency 'test' did not succeed</code></pre>
+    <p>The script exits with <code>1</code>. A tool that is not installed gives <code>ToolNotFound</code>, a timeout gives <code>ToolTimedOut</code>, a cancelled token gives <code>Cancelled</code>, and an exception thrown by a target's own code is caught and reported as <code>Crashed</code>. Because <code>TargetOutcome</code> is a union, the <code>switch</code> has to name every case. Read <a href="concepts.html#failures">Failures are values</a> for why.</p>
+
+    <h2 id="next">Coming in v0.1</h2>
+    <p>The last piece of v0.1 is the entry point. It does not exist on <code>main</code> yet, so the code below does not compile today. It is the call shape the README promises, and it replaces the plan-and-report code above with one line:</p>
+<pre data-label="build.cs, v0.1 (not available yet)"><code>#:package Isotope@0.1.0
+using Isotope;
+
+var p = new Params(args);
+var config = p.Get("configuration", "Release");
+
+Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "-c", config, "--no-restore"], ct), restore);
+Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
+
+return await Build.Run(args, restore, compile, test);</code></pre>
+    <ul>
+      <li><strong>Params</strong> <span class="tag tag--soon">coming in v0.1</span> reads target names and <code>--name value</code> options from the command line, with an environment-variable fallback.</li>
+      <li><strong>Reporter</strong> and <strong>Build.Run</strong> <span class="tag tag--soon">coming in v0.1</span> plan, execute with Ctrl+C cancellation, print the summary and return the exit code.</li>
+    </ul>
+
+    <nav class="next" aria-label="Next">
+      <a class="btn btn--primary" href="concepts.html">Read the concepts</a>
+      <a class="btn btn--ghost" href="api.html">API reference</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <span>Isotope is MIT licensed. Built by Atypical Consulting.</span>
+  <a href="https://github.com/Atypical-Consulting/Isotope">github.com/Atypical-Consulting/Isotope</a>
+</footer>
+</body>
+</html>

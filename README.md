@@ -16,6 +16,8 @@ program, and keeps the core small enough to stay maintained:
 
 > Status: pre-release (v0.1 in progress). Requires the .NET 11 SDK.
 
+Documentation: [atypical-consulting.github.io/Isotope](https://atypical-consulting.github.io/Isotope/) (getting started, concepts, API reference).
+
 ## Example (target API for v0.1)
 
 ```csharp
