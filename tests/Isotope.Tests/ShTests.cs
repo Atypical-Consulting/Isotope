@@ -45,6 +45,37 @@ public class ShTests
     }
 
     [Test]
+    public async Task Run_stderr_lines_reach_the_writer_and_the_tail()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+        // An unknown mode makes the child write "unknown mode bogus" to stderr and exit 64.
+        var step = await Sh.Run(Child, ["bogus"], output: output);
+
+        await Assert.That(Describe(step)).IsEqualTo("failed 64");
+        await Assert.That(output.ToString().Trim()).IsEqualTo("unknown mode bogus");
+        await Assert.That(step.Value is ToolFailed f ? f.OutputTail : "").IsEqualTo("unknown mode bogus");
+    }
+
+    [Test]
+    public async Task Run_starts_the_tool_in_the_working_directory()
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"cwd-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+            await Sh.Run(Child, ["cwd"], workingDirectory: directory, output: output);
+
+            await Assert.That(output.ToString().Trim()).IsEqualTo(directory);
+        }
+        finally
+        {
+            Directory.Delete(directory);
+        }
+    }
+
+    [Test]
     public async Task Run_passes_spaces_quotes_backslashes_and_empty_arguments_verbatim()
     {
         using var output = new StringWriter();
