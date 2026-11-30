@@ -49,6 +49,11 @@ public static class Executor
             };
             return new TargetReport(target, outcome);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The action honoured the run's token the usual .NET way: a cancellation, not a bug.
+            return new TargetReport(target, new Cancelled());
+        }
         catch (Exception error)
         {
             return new TargetReport(target, new Crashed(error));
