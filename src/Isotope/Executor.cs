@@ -25,6 +25,9 @@ public static class Executor
     // Reads only outcomes of earlier levels; Run writes them between levels, never while a level runs.
     static async Task<TargetReport> RunOne(Target target, Dictionary<string, TargetOutcome> outcomes, CancellationToken ct)
     {
+        if (ct.IsCancellationRequested)
+            return new TargetReport(target, new Cancelled());
+
         var blocker = target.DependsOn.FirstOrDefault(dep => !(outcomes.TryGetValue(dep.Name, out var outcome) && outcome.Value is Succeeded));
         if (blocker is not null)
             return new TargetReport(target, new Skipped($"dependency '{blocker.Name}' did not succeed"));
