@@ -80,7 +80,7 @@
       <dt>string Name</dt>
       <dd>What you call the target. Names must be unique within a plan, ignoring case (see <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>).</dd>
       <dt>Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run</dt>
-      <dd>The work. It receives the run's cancellation token and returns a <a href="#step"><code>Step</code></a>. Return a value for every expected failure; an exception is treated as a bug and reported as <a href="#crashed"><code>Crashed</code></a> by the executor.</dd>
+      <dd>The work. It receives the run's cancellation token and returns a <a href="#step"><code>Step</code></a>. Return a value for every expected failure; an exception is treated as a bug and reported as <a href="#crashed"><code>Crashed</code></a> by the executor. Honouring the token by throwing <code>OperationCanceledException</code> (for example through <code>Task.Delay(delay, ct)</code>) is fine: once the run is cancelled, that is reported as <a href="#cancelled"><code>Cancelled</code></a>.</dd>
       <dt>Target[] DependsOn</dt>
       <dd>The targets that must succeed before this one runs. They are references, not names, so a typo does not compile.</dd>
     </dl>
@@ -281,8 +281,8 @@ static Task&lt;Step&gt; Done(CancellationToken ct) =&gt; Task.FromResult&lt;Step
       <li><strong>Level by level.</strong> Every target of a level starts at once, each on the thread pool; the next level starts when the whole level has finished.</li>
       <li><strong>Dependencies must succeed.</strong> A target runs only if every dependency ended <code>Succeeded</code>. Otherwise it is <code>Skipped("dependency '&lt;name&gt;' did not succeed")</code>, naming its first such dependency. Independent targets keep running after a failure elsewhere.</li>
       <li><strong>Step results pass through.</strong> <code>Ok</code> becomes <code>Succeeded</code> with the action's duration; <code>Cancelled</code>, <code>ToolFailed</code>, <code>ToolTimedOut</code>, <code>ToolNotFound</code> and <code>MissingParameter</code> are reported as they are.</li>
-      <li><strong>Exceptions become <code>Crashed</code>.</strong> An exception thrown by a target's work, synchronously or from its task, is reported as <code>Crashed</code> holding that exception. It never escapes <code>Executor.Run</code>. So does a <code>default(Step)</code>.</li>
-      <li><strong>Cancellation.</strong> Once <code>ct</code> is cancelled, targets not yet started are reported <code>Cancelled</code>. Running targets receive <code>ct</code> and decide for themselves.</li>
+      <li><strong>Exceptions become <code>Crashed</code>.</strong> An exception thrown by a target's work, synchronously or from its task, is reported as <code>Crashed</code> holding that exception. It never escapes <code>Executor.Run</code>. So does a <code>default(Step)</code>. The one exception is a cancellation, below.</li>
+      <li><strong>Cancellation.</strong> Once <code>ct</code> is cancelled, targets not yet started are reported <code>Cancelled</code>. Running targets receive <code>ct</code> and decide for themselves: one that returns <code>Cancelled</code>, or throws <code>OperationCanceledException</code> (or a subclass such as <code>TaskCanceledException</code>) while <code>ct</code> is cancelled, is reported <code>Cancelled</code>. An <code>OperationCanceledException</code> thrown while <code>ct</code> is not cancelled, such as the action's own timeout, is still <code>Crashed</code>.</li>
       <li><strong>Plan order.</strong> Reports come back in plan order, level by level.</li>
     </ul>
 <pre data-label="Example"><code>Target restore = new("restore", ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
@@ -335,7 +335,7 @@ test: skipped: dependency 'compile' did not succeed</code></pre>
 
     <h3 id="crashed"><code>Crashed</code></h3>
 <pre class="sig">public sealed record Crashed(Exception Error);</pre>
-    <p>The target's work threw an exception, or returned <code>default(Step)</code>. <code>Error</code> is the exception.</p>
+    <p>The target's work threw an exception, or returned <code>default(Step)</code>. <code>Error</code> is the exception. An <code>OperationCanceledException</code> thrown after the run's token was cancelled is reported <code>Cancelled</code> instead.</p>
 <pre data-label="Example"><code>Target flaky = new("flaky", ct =&gt; throw new InvalidOperationException("bug in build.cs"));
 
 if (Planner.Plan([flaky]).Value is ExecutionPlan plan)

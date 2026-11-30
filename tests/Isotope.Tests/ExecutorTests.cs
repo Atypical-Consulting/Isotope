@@ -231,4 +231,59 @@ public class ExecutorTests
         await Assert.That(inside).IsGreaterThan(TimeSpan.Zero);
         await Assert.That(duration >= inside).IsTrue();
     }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_cancelled_while_action_awaits_the_token_gives_Cancelled_and_dependents_never_start(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var compile = new Target("compile", async ct =>
+        {
+            started.SetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+            return new Ok();
+        });
+        var testStarted = false;
+        var test = new Target("test", _ =>
+        {
+            testStarted = true;
+            return Task.FromResult<Step>(new Ok());
+        }, compile);
+
+        var run = Executor.Run(PlanOf(test), cts.Token);
+        await started.Task.WaitAsync(cancellationToken);
+        await cts.CancelAsync();
+        var reports = await run;
+
+        await Assert.That(Shape(reports)).IsEqualTo("compile:Cancelled, test:Cancelled");
+        await Assert.That(testStarted).IsFalse();
+    }
+
+    [Test]
+    public async Task Run_action_throws_OperationCanceledException_while_run_not_cancelled_gives_Crashed_with_same_exception()
+    {
+        var error = new OperationCanceledException("own timeout");
+
+        var reports = await RunReports(new Target("fetch", _ => throw error));
+
+        await Assert.That((OutcomeOf(reports, "fetch").Value as Crashed)?.Error).IsSameReferenceAs(error);
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_action_throws_base_OperationCanceledException_after_run_cancelled_gives_Cancelled(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var compile = new Target("compile", ct =>
+        {
+            cts.Cancel();
+            ct.ThrowIfCancellationRequested();
+            return Task.FromResult<Step>(new Ok());
+        });
+
+        var reports = await Executor.Run(PlanOf(compile), cts.Token);
+
+        await Assert.That(Shape(reports)).IsEqualTo("compile:Cancelled");
+    }
 }
