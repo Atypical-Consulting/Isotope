@@ -51,4 +51,7 @@ until its documentation is.
   `build.cs` names that issue in a comment.
 - Single test class while iterating: `dotnet test -c Release --treenode-filter "/*/*/<TestClass>/*"`.
 - Planner and Executor changes: add property-style tests (seeded random graphs) and check with
-  Stryker.NET (MTP runner, preview) that no mutant survives unexplained.
+  Stryker.NET (MTP runner, preview) that no mutant survives unexplained: `dotnet tool restore`, then
+  `dotnet stryker --config-file ../../stryker-config.json` from `tests/Isotope.Tests`.
+  `.github/workflows/mutation.yml` runs the same every Monday and on demand
+  (`gh workflow run mutation.yml`), fails under the `break` threshold and uploads the HTML report.
