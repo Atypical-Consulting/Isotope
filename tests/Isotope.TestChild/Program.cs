@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using Isotope;
+using Isotope.Mcp;
 
 // Modes used by ShTests:
 //   exit <n>            exit with code n
@@ -10,6 +12,7 @@ using System.Globalization;
 //   spawn-and-exit      start a grandchild (sleep 60000) that inherits stdout/stderr, print its PID, exit 0
 //   read-stdin          read stdin to EOF, print "eof"
 //   cwd                 print the current directory
+//   mcp                 serve targets a <- b over MCP stdio (IsotopeMcp.Run) while spamming Console.Out (McpTests)
 static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
 switch (args[0])
@@ -52,7 +55,27 @@ switch (args[0])
     case "cwd":
         Console.WriteLine(Environment.CurrentDirectory);
         return 0;
+    case "mcp":
+        return Mcp().GetAwaiter().GetResult();
     default:
         Console.Error.WriteLine($"unknown mode {args[0]}");
         return 64;
+}
+
+// Its own method, so the other modes stay synchronous and never load the MCP assemblies.
+static async Task<int> Mcp()
+{
+    // Starts after Run has begun serving (Run redirects Console.Out before its first await). No
+    // newline: on stdout it would prefix the next JSON-RPC message and break it.
+    _ = Task.Run(async () =>
+    {
+        await Task.Delay(100);
+        while (true)
+        {
+            Console.Write("noise");
+            await Task.Delay(1);
+        }
+    });
+    var a = new Target("a", _ => Task.FromResult<Step>(new Ok()));
+    return await IsotopeMcp.Run(["--mcp"], a, new Target("b", _ => Task.FromResult<Step>(new Ok()), a));
 }

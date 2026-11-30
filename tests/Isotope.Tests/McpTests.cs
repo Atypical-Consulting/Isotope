@@ -1,10 +1,57 @@
+using System.IO.Pipelines;
+using System.Text.Json;
 using Isotope.Mcp;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 namespace Isotope.Tests;
 
 public class McpTests
 {
+    static readonly string Child = Path.Combine(
+        AppContext.BaseDirectory, "testchild", OperatingSystem.IsWindows() ? "Isotope.TestChild.exe" : "Isotope.TestChild");
+
     static Target T(string name, Step result, params Target[] dependsOn) => new(name, _ => Task.FromResult(result), dependsOn);
+
+    // The shape of the repository's own build.cs.
+    static Target[] RepoBuild()
+    {
+        var restore = T("restore", new Ok());
+        var compile = T("compile", new Ok(), restore);
+        return [restore, compile, T("test", new Ok(), compile), T("test-aot", new Ok(), compile), T("pack", new Ok(), compile)];
+    }
+
+    // Serves `targets` over an in-memory stream pair, drives it with the SDK client, and checks the
+    // server stops with 0 once its input closes.
+    static async Task<T> WithClient<T>(Func<McpClient, Task<T>> use, params Target[] targets)
+    {
+        var toServer = new Pipe();
+        var toClient = new Pipe();
+        using var error = new StringWriter();
+        var server = IsotopeMcp.Serve(toServer.Reader.AsStream(), toClient.Writer.AsStream(), error, CancellationToken.None, targets);
+
+        T result;
+        await using (var client = await McpClient.CreateAsync(new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream())))
+            result = await use(client);
+
+        // The client leaves the streams it was given open: close "stdin" the way a host does.
+        await toServer.Writer.CompleteAsync();
+
+        await Assert.That(await server.WaitAsync(TimeSpan.FromSeconds(10))).IsEqualTo(0);
+        await Assert.That(error.ToString()).IsEqualTo("");
+        return result;
+    }
+
+    static async Task<CallToolResult> Call(McpClient client, string tool, string? arguments = null, CancellationToken ct = default) =>
+        await client.CallToolAsync(new CallToolRequestParams
+        {
+            Name = tool,
+            Arguments = arguments is null ? null : new Dictionary<string, JsonElement> { ["targets"] = JsonElement.Parse(arguments) },
+        }, ct);
+
+    static string Text(CallToolResult result) => string.Join("\n", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+
+    static string Structured(CallToolResult result) => result.StructuredContent?.GetRawText() ?? "<none>";
 
     [Test]
     public async Task Run_without_mcp_returns_what_Build_Run_returns()
@@ -18,5 +65,87 @@ public class McpTests
             codes.Add($"{await IsotopeMcp.Run(args, ok, failing)}={await Build.Run(args, ok, failing)}");
 
         await Assert.That(string.Join(" ", codes)).IsEqualTo("0=0 1=1 2=2 2=2");
+    }
+
+    [Test]
+    public async Task ListTools_lists_the_two_read_only_tools_with_output_schemas()
+    {
+        var tools = await WithClient(async client => (await client.ListToolsAsync(new ListToolsRequestParams())).Tools, RepoBuild());
+
+        await Assert.That(string.Join(", ", tools.Select(tool => tool.Name))).IsEqualTo("isotope_targets, isotope_plan");
+        await Assert.That(tools.All(tool => tool.OutputSchema is { ValueKind: JsonValueKind.Object })).IsTrue();
+        await Assert.That(tools.All(tool => tool.Annotations is { ReadOnlyHint: true, OpenWorldHint: false })).IsTrue();
+    }
+
+    [Test]
+    public async Task Targets_on_the_repo_build_lists_targets_in_plan_order_with_dependencies_and_levels()
+    {
+        var result = await WithClient(client => Call(client, "isotope_targets"), RepoBuild());
+
+        const string expected = """{"targets":[{"name":"restore","dependsOn":[],"level":0},{"name":"compile","dependsOn":["restore"],"level":1},{"name":"test","dependsOn":["compile"],"level":2},{"name":"test-aot","dependsOn":["compile"],"level":2},{"name":"pack","dependsOn":["compile"],"level":2}]}""";
+        await Assert.That(result.IsError ?? false).IsFalse();
+        await Assert.That(Structured(result)).IsEqualTo(expected);
+        await Assert.That(Text(result)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Plan_matches_names_case_insensitively_and_returns_dependencies_by_level()
+    {
+        var result = await WithClient(client => Call(client, "isotope_plan", """["TEST"]"""), RepoBuild());
+
+        await Assert.That(result.IsError ?? false).IsFalse();
+        await Assert.That(Structured(result)).IsEqualTo("""{"levels":[["restore"],["compile"],["test"]]}""");
+        await Assert.That(Text(result)).IsEqualTo("""{"levels":[["restore"],["compile"],["test"]]}""");
+    }
+
+    [Test]
+    public async Task Plan_unknown_target_is_a_tool_error_listing_the_known_targets()
+    {
+        var result = await WithClient(client => Call(client, "isotope_plan", """["nope"]"""), RepoBuild());
+
+        await Assert.That(result.IsError ?? false).IsTrue();
+        await Assert.That(Text(result)).IsEqualTo("unknown target 'nope'; known targets: restore, compile, test, test-aot, pack");
+    }
+
+    [Test]
+    public async Task Plan_without_target_names_is_a_tool_error()
+    {
+        var result = await WithClient(client => Call(client, "isotope_plan", "[]"), RepoBuild());
+
+        await Assert.That(result.IsError ?? false).IsTrue();
+        await Assert.That(Text(result)).IsEqualTo("'targets' must be a non-empty array of target names");
+    }
+
+    [Test]
+    public async Task Serve_duplicate_target_name_returns_2_before_serving()
+    {
+        using var error = new StringWriter { NewLine = "\n" };
+        var code = await IsotopeMcp.Serve(Stream.Null, Stream.Null, error, CancellationToken.None, T("a", new Ok()), T("A", new Ok()));
+
+        await Assert.That(code).IsEqualTo(2);
+        await Assert.That(error.ToString()).IsEqualTo("error: two targets are named 'A'\n");
+    }
+
+    // The child serves through the public entry point over real stdio while a background loop keeps
+    // writing to Console.Out: every response must still parse (a corrupted one never arrives).
+    [Test]
+    public async Task Run_with_mcp_keeps_Console_Out_off_the_protocol_stream()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = await McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
+        {
+            Command = Child,
+            Arguments = ["mcp"],
+        }), cancellationToken: timeout.Token);
+
+        var answers = new List<string>();
+        for (var i = 0; i < 20; i++)
+        {
+            var tools = await client.ListToolsAsync(new ListToolsRequestParams(), timeout.Token);
+            var plan = await Call(client, "isotope_plan", """["b"]""", timeout.Token);
+            answers.Add($"{tools.Tools.Count} {Structured(plan)}");
+        }
+
+        await Assert.That(answers.Distinct().Single()).IsEqualTo("""2 {"levels":[["a"],["b"]]}""");
     }
 }

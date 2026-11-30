@@ -121,6 +121,12 @@
       <li><a href="#reporter-write">Reporter.Write</a></li>
       <li><a href="#params">Params</a></li>
       <li><a href="#build-run">Build.Run</a></li>
+      <li><a href="#isotopemcp-run">IsotopeMcp.Run</a>
+        <ul>
+          <li><a href="#isotope-targets">isotope_targets</a></li>
+          <li><a href="#isotope-plan">isotope_plan</a></li>
+        </ul>
+      </li>
     </ol>
     <ul class="toc__pages" aria-label="Documentation">
       <li><a href="getting-started.html">Get started</a></li>
@@ -131,7 +137,7 @@
 
   <main id="main" class="prose">
     <h1>API reference</h1>
-    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:project ../Isotope/src/Isotope/Isotope.csproj</code> above it as in <a href="getting-started.html#reference">Get started</a>.</p>
+    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>, which ships in its own package. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:project ../Isotope/src/Isotope/Isotope.csproj</code> above it as in <a href="getting-started.html#reference">Get started</a>.</p>
 
     <!-- ============================================================ Target -->
     <h2 id="target"><code>Target</code></h2>
@@ -503,6 +509,36 @@ Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build",
 return await Build.Run(args, restore, compile, test);</code></pre>
 <pre data-label="Shell"><code>dotnet run build.cs                              <span class="c"># lists the targets</span>
 dotnet run build.cs -- test --configuration Debug</code></pre>
+
+    <!-- =================================================== IsotopeMcp.Run -->
+    <h2 id="isotopemcp-run"><code>IsotopeMcp.Run</code></h2>
+<pre class="sig">public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
+    <p>Serves a build&rsquo;s targets to an agent over the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>. Member of the static class <code>IsotopeMcp</code>, in the <code>Isotope.Mcp</code> namespace of the separate <code>Isotope.Mcp</code> package, so the core package stays dependency-free.</p>
+    <ul>
+      <li><strong>Without <code>--mcp</code></strong> in <code>args</code>, it is <a href="#build-run"><code>Build.Run</code></a>: same arguments, same output, same exit code.</li>
+      <li><strong>With <code>--mcp</code></strong>, it serves MCP over standard input and output until standard input closes, then returns <code>0</code>. Two targets with the same name print one <code>error:</code> line to standard error and return <code>2</code> before serving.</li>
+      <li><strong>Standard output</strong> carries the protocol in <code>--mcp</code> mode, so <code>Console.Out</code> is redirected to standard error for the rest of the process: a target or <code>Sh.Run</code> printing through it cannot corrupt the stream.</li>
+      <li><strong>Tools</strong>: the two read-only tools below, both with an <code>outputSchema</code>. A result carries <code>structuredContent</code> and the same JSON as a text block. Target names match ignoring case, as on the command line.</li>
+    </ul>
+<pre data-label="C#"><code>#:package Isotope.Mcp@0.1.0
+using Isotope;
+using Isotope.Mcp;
+
+Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
+Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore"], ct), restore);
+
+return await IsotopeMcp.Run(args, restore, compile);</code></pre>
+<pre data-label="Shell"><code>dotnet run build.cs -- compile    <span class="c"># runs the build, as Build.Run does</span>
+dotnet run build.cs -- --mcp      <span class="c"># serves the targets to an MCP client on stdio</span></code></pre>
+
+    <h3 id="isotope-targets"><code>isotope_targets</code></h3>
+    <p>No input. Lists every target in plan order (dependencies first) with the targets it depends on and its level; targets of one level may run concurrently. Annotated <code>readOnlyHint: true</code>, <code>openWorldHint: false</code>.</p>
+<pre data-label="JSON"><code>{"targets":[{"name":"restore","dependsOn":[],"level":0},{"name":"compile","dependsOn":["restore"],"level":1}]}</code></pre>
+
+    <h3 id="isotope-plan"><code>isotope_plan</code></h3>
+    <p>Input <code>{"targets": ["name", ...]}</code>, required and non-empty. Returns what running those targets would run, without running anything: the targets and their dependencies, grouped into levels. Read-only, like <code>isotope_targets</code>.</p>
+<pre data-label="JSON"><code>{"levels":[["restore"],["compile"]]}</code></pre>
+    <p>An unknown name is a tool error (<code>isError: true</code>), not a protocol error, and its text lists the names that exist: <code>unknown target 'nope'; known targets: restore, compile</code>. An empty or missing <code>targets</code> is a tool error too.</p>
 
     <nav class="next" aria-label="Next">
       <a class="btn btn--primary" href="getting-started.html">Get started</a>

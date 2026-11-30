@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Child process driven by the Sh.Run tests. Framework-dependent, never AOT, never packed. -->
+  <!-- Child process driven by the Sh.Run and MCP tests. Framework-dependent, never AOT, never packed. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The mcp mode serves through IsotopeMcp.Run over real stdio (McpTests). -->
+    <ProjectReference Include="../../src/Isotope.Mcp/Isotope.Mcp.csproj" />
+  </ItemGroup>
 </Project>
