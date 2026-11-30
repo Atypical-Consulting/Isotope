@@ -1,0 +1,240 @@
+using System.Diagnostics;
+using System.Globalization;
+
+namespace Isotope.Tests;
+
+public class ShTests
+{
+    static readonly string Child = Path.Combine(
+        AppContext.BaseDirectory, "testchild", OperatingSystem.IsWindows() ? "Isotope.TestChild.exe" : "Isotope.TestChild");
+
+    static string Describe(Step step) => step.Value switch
+    {
+        Ok => "ok",
+        ToolFailed failed => $"failed {failed.ExitCode}",
+        ToolTimedOut timedOut => $"timed out after {timedOut.After.TotalMilliseconds} ms",
+        ToolNotFound notFound => $"not found {notFound.Tool}",
+        Cancelled => "cancelled",
+        var other => $"unexpected {other}",
+    };
+
+    [Test]
+    public async Task Run_exit_zero_returns_Ok()
+    {
+        var step = await Sh.Run(Child, ["exit", "0"], output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+    }
+
+    [Test]
+    public async Task Run_non_zero_exit_returns_ToolFailed_with_the_code()
+    {
+        var step = await Sh.Run(Child, ["exit", "3"], output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("failed 3");
+    }
+
+    [Test]
+    public async Task Run_writes_each_output_line_to_the_writer()
+    {
+        using var output = new StringWriter();
+
+        await Sh.Run(Child, ["echo-args", "one", "two"], output: output);
+
+        await Assert.That(output.ToString().ReplaceLineEndings("\n")).IsEqualTo("[one]\n[two]\n");
+    }
+
+    [Test]
+    public async Task Run_stderr_lines_reach_the_writer_and_the_tail()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+        // An unknown mode makes the child write "unknown mode bogus" to stderr and exit 64.
+        var step = await Sh.Run(Child, ["bogus"], output: output);
+
+        await Assert.That(Describe(step)).IsEqualTo("failed 64");
+        await Assert.That(output.ToString().Trim()).IsEqualTo("unknown mode bogus");
+        await Assert.That(step.Value is ToolFailed f ? f.OutputTail : "").IsEqualTo("unknown mode bogus");
+    }
+
+    [Test]
+    public async Task Run_starts_the_tool_in_the_working_directory()
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"cwd-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+            await Sh.Run(Child, ["cwd"], workingDirectory: directory, output: output);
+
+            await Assert.That(output.ToString().Trim()).IsEqualTo(directory);
+        }
+        finally
+        {
+            Directory.Delete(directory);
+        }
+    }
+
+    [Test]
+    public async Task Run_passes_spaces_quotes_backslashes_and_empty_arguments_verbatim()
+    {
+        using var output = new StringWriter();
+        string[] args = ["a b", "say \"hi\"", @"C:\dir\", "", @"\\server\share", @"ends\\", "\"", "tab\there"];
+
+        await Sh.Run(Child, ["echo-args", .. args], output: output);
+
+        var expected = string.Concat(args.Select(arg => $"[{arg}]\n"));
+        await Assert.That(output.ToString().ReplaceLineEndings("\n")).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Run_missing_executable_returns_ToolNotFound()
+    {
+        var step = await Sh.Run("isotope-no-such-tool", [], output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("not found isotope-no-such-tool");
+    }
+
+    [Test]
+    public async Task Run_closes_stdin_so_a_reading_tool_sees_eof()
+    {
+        using var output = new StringWriter();
+
+        var step = await Sh.Run(Child, ["read-stdin"], timeout: TimeSpan.FromSeconds(30), output: output);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+        await Assert.That(output.ToString().Trim()).IsEqualTo("eof");
+    }
+
+    [Test]
+    public async Task Run_timeout_elapsed_returns_ToolTimedOut()
+    {
+        var step = await Sh.Run(Child, ["sleep", "10000"], timeout: TimeSpan.FromMilliseconds(100), output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("timed out after 100 ms");
+    }
+
+    [Test]
+    public async Task Run_timeout_kills_the_whole_process_tree()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+        // Long enough for the child to start its grandchild and print the PID, even on a cold CI runner.
+        var step = await Sh.Run(Child, ["spawn-and-sleep"], timeout: TimeSpan.FromSeconds(3), output: output);
+
+        await Assert.That(Describe(step)).IsEqualTo("timed out after 3000 ms");
+        await Assert.That(output.ToString()).Contains("grandchild ");
+        await Assert.That(await IsAliveAfterGrace(GrandchildPid(output.ToString()))).IsFalse();
+    }
+
+    [Test]
+    public async Task Run_cancelled_token_returns_Cancelled_and_kills_the_whole_process_tree()
+    {
+        using var cts = new CancellationTokenSource();
+        using var output = new WatchingWriter(line =>
+        {
+            if (line.StartsWith("grandchild ", StringComparison.Ordinal))
+            {
+                // Off the reader thread: Sh.Run holds the writer lock while calling us.
+                _ = cts.CancelAsync();
+            }
+        });
+
+        var step = await Sh.Run(Child, ["spawn-and-sleep"], timeout: TimeSpan.FromSeconds(30), output: output, ct: cts.Token);
+
+        await Assert.That(Describe(step)).IsEqualTo("cancelled");
+        await Assert.That(await IsAliveAfterGrace(GrandchildPid(output.ToString()))).IsFalse();
+    }
+
+    [Test]
+    public async Task Run_large_output_on_both_streams_completes_without_deadlock()
+    {
+        var step = await Sh.Run(Child, ["spam", "10000000"], timeout: TimeSpan.FromSeconds(30), output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+    }
+
+    [Test]
+    public async Task Run_failed_output_tail_holds_only_the_last_20_lines()
+    {
+        // 50 lines, then exit 3.
+        var step = await Sh.Run(Child, ["spam", "5000", "3"], timeout: TimeSpan.FromSeconds(30), output: TextWriter.Null);
+
+        var tailLines = step.Value is ToolFailed failed ? failed.OutputTail.Split('\n').Length : -1;
+        await Assert.That(tailLines).IsEqualTo(20);
+        // Each stream keeps its order and line 0 has 24 stdout lines after it, so it can never be in the tail.
+        await Assert.That(step.Value is ToolFailed f && !f.OutputTail.Contains("00000000 ", StringComparison.Ordinal)).IsTrue();
+    }
+
+    [Test]
+    public async Task Run_tool_in_a_missing_folder_returns_ToolNotFound()
+    {
+        var tool = Path.Combine(AppContext.BaseDirectory, "no-such-folder", "tool");
+
+        var step = await Sh.Run(tool, [], output: TextWriter.Null);
+
+        await Assert.That(Describe(step)).IsEqualTo($"not found {tool}");
+    }
+
+    [Test]
+    public async Task Run_missing_working_directory_throws_before_starting()
+    {
+        var missing = Path.Combine(AppContext.BaseDirectory, "no-such-folder");
+
+        await Assert.That(() => Sh.Run(Child, ["exit", "0"], workingDirectory: missing, output: TextWriter.Null))
+            .Throws<DirectoryNotFoundException>();
+    }
+
+    [Test]
+    public async Task Run_already_cancelled_token_returns_Cancelled_without_starting()
+    {
+        // A missing tool would say ToolNotFound if Run tried to start it.
+        var step = await Sh.Run("isotope-no-such-tool", [], output: TextWriter.Null, ct: new CancellationToken(canceled: true));
+
+        await Assert.That(Describe(step)).IsEqualTo("cancelled");
+    }
+
+    [Test]
+    public async Task Run_invalid_timeout_throws_before_starting()
+    {
+        // A missing tool would say ToolNotFound if Run tried to start it before arming the timeout.
+        await Assert.That(() => Sh.Run("isotope-no-such-tool", [], timeout: TimeSpan.FromSeconds(-5), output: TextWriter.Null))
+            .Throws<ArgumentOutOfRangeException>();
+    }
+
+    static int GrandchildPid(string output) =>
+        int.Parse(output.ReplaceLineEndings("\n").Split('\n').First(l => l.StartsWith("grandchild ", StringComparison.Ordinal))[11..], CultureInfo.InvariantCulture);
+
+    // A killed process can linger briefly until it is reaped; give it a few seconds.
+    static async Task<bool> IsAliveAfterGrace(int pid)
+    {
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                if (process.HasExited)
+                {
+                    return false;
+                }
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+
+            await Task.Delay(100);
+        }
+
+        return true;
+    }
+
+    sealed class WatchingWriter(Action<string> onLine) : StringWriter(CultureInfo.InvariantCulture)
+    {
+        public override void WriteLine(string? value)
+        {
+            base.WriteLine(value);
+            onLine(value ?? "");
+        }
+    }
+}
