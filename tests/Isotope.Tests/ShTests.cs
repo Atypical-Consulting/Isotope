@@ -147,6 +147,24 @@ public class ShTests
     }
 
     [Test]
+    public async Task Run_tool_exits_while_a_grandchild_holds_the_output_returns_Ok_with_its_lines()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        try
+        {
+            // The safety timeout only bounds a regression: the fix returns about 2 s after the tool exits.
+            var step = await Sh.Run(Child, ["spawn-and-exit"], timeout: TimeSpan.FromSeconds(30), output: output);
+
+            await Assert.That(Describe(step)).IsEqualTo("ok");
+            await Assert.That(output.ToString()).Contains("grandchild ");
+        }
+        finally
+        {
+            KillIfRunning(output.ToString());
+        }
+    }
+
+    [Test]
     public async Task Run_large_output_on_both_streams_completes_without_deadlock()
     {
         var step = await Sh.Run(Child, ["spam", "10000000"], timeout: TimeSpan.FromSeconds(30), output: TextWriter.Null);
@@ -204,6 +222,28 @@ public class ShTests
 
     static int GrandchildPid(string output) =>
         int.Parse(output.ReplaceLineEndings("\n").Split('\n').First(l => l.StartsWith("grandchild ", StringComparison.Ordinal))[11..], CultureInfo.InvariantCulture);
+
+    static void KillIfRunning(string output)
+    {
+        if (!output.Contains("grandchild ", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        try
+        {
+            using var grandchild = Process.GetProcessById(GrandchildPid(output));
+            grandchild.Kill();
+        }
+        catch (ArgumentException)
+        {
+            // Already gone.
+        }
+        catch (InvalidOperationException)
+        {
+            // Exited between the lookup and the kill.
+        }
+    }
 
     // A killed process can linger briefly until it is reaped; give it a few seconds.
     static async Task<bool> IsAliveAfterGrace(int pid)

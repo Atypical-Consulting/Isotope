@@ -7,6 +7,7 @@ using System.Globalization;
 //   sleep <ms>          sleep, then exit 0
 //   spam <bytes> [n]    write ~bytes of numbered lines, alternating stdout/stderr, then exit n
 //   spawn-and-sleep     start a grandchild (sleep 60000), print its PID, sleep 60000
+//   spawn-and-exit      start a grandchild (sleep 60000) that inherits stdout/stderr, print its PID, exit 0
 //   read-stdin          read stdin to EOF, print "eof"
 //   cwd                 print the current directory
 static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
@@ -37,6 +38,12 @@ switch (args[0])
             Console.WriteLine($"grandchild {grandchild.Id}");
         }
         Thread.Sleep(60000);
+        return 0;
+    case "spawn-and-exit":
+        using (var grandchild = Process.Start(Environment.ProcessPath!, ["sleep", "60000"]))
+        {
+            Console.WriteLine($"grandchild {grandchild.Id}");
+        }
         return 0;
     case "read-stdin":
         Console.In.ReadToEnd();
