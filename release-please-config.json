@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "packages": {
     ".": {
-      "$comment": "The NuGet version lives in src/Isotope/Isotope.csproj <Version>; release-please rewrites it through the xml extra-file below, so the tag, the manifest and the package always agree. include-component-in-tag stays false so tags read vX.Y.Z. Pre-1.0: a breaking change bumps the minor. Renovate PRs land as 'deps:' commits (renovate.json) and appear under Dependencies; any non-hidden section makes a commit releasable, so dependency updates are carried into the next release instead of being dropped. chore/style/test stay hidden. initial-version pins the first release to 0.1.0; without it release-please starts at 1.0.0.",
+      "$comment": "The NuGet version lives in the <Version> of src/Isotope/Isotope.csproj and src/Isotope.Mcp/Isotope.Mcp.csproj; release-please rewrites both through the xml extra-files below, so the tag, the manifest and the two packages always agree. include-component-in-tag stays false so tags read vX.Y.Z. Pre-1.0: a breaking change bumps the minor. Renovate PRs land as 'deps:' commits (renovate.json) and appear under Dependencies; any non-hidden section makes a commit releasable, so dependency updates are carried into the next release instead of being dropped. chore/style/test stay hidden. initial-version pins the first release to 0.1.0; without it release-please starts at 1.0.0.",
       "release-type": "simple",
       "package-name": "isotope",
       "include-component-in-tag": false,
@@ -13,6 +13,11 @@
         {
           "type": "xml",
           "path": "src/Isotope/Isotope.csproj",
+          "xpath": "//Project/PropertyGroup/Version"
+        },
+        {
+          "type": "xml",
+          "path": "src/Isotope.Mcp/Isotope.Mcp.csproj",
           "xpath": "//Project/PropertyGroup/Version"
         }
       ],

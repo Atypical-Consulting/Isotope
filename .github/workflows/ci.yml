@@ -42,6 +42,29 @@ jobs:
           test "$code" -eq 2
           test ! -s "$RUNNER_TEMP/out.log"
           grep -q "^error: unknown target 'no-such-target'" "$RUNNER_TEMP/err.log"
+      # Isotope and Isotope.Mcp ship together at one version (#59): pack wrote both, and the
+      # Isotope.Mcp <Version> that release-please bumps through its second extra-file matches the core's.
+      - name: Both packages, one version
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Isotope/Isotope.csproj)
+          test -f "artifacts/pkg/Isotope.$version.nupkg"
+          test -f "artifacts/pkg/Isotope.Mcp.$version.nupkg"
+      # .mcp.json serves this repo's build to agents (#59): `--mcp` answers initialize and lists the
+      # three tools. stdin stays open a while because the server stops reading at end of input.
+      - name: build.cs serves MCP
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          { printf '%s\n' \
+              '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+              '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+              '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+            sleep 15; } | timeout 120 dotnet run build.cs -- --mcp > "$RUNNER_TEMP/mcp.log"
+          tools=$(jq -c 'select(.id == 2) | [.result.tools[].name]' "$RUNNER_TEMP/mcp.log")
+          echo "$tools"
+          test "$tools" = '["isotope_targets","isotope_plan","isotope_run"]'
       # Every complete C# sample in README.md and docs/ builds against the current API (#24).
       # Platform-neutral, so one leg. The fixtures prove the checker still catches a broken sample.
       - name: Doc snippets
@@ -51,12 +74,13 @@ jobs:
           scripts/check-doc-snippets.sh
           fixtures=scripts/fixtures/doc-snippets
           scripts/check-doc-snippets.sh "$fixtures/good.md" "$fixtures/good.html" | tee "$RUNNER_TEMP/good.log"
-          grep -qx 'doc snippets: 4 built, 0 failed, 3 fragments skipped' "$RUNNER_TEMP/good.log"
+          grep -qx 'doc snippets: 7 built, 0 failed, 3 fragments skipped' "$RUNNER_TEMP/good.log"
           if scripts/check-doc-snippets.sh "$fixtures/bad.md" "$fixtures/bad.html" > "$RUNNER_TEMP/bad.log"; then
             echo "::error::check-doc-snippets.sh passed a snippet that does not compile"
             exit 1
           fi
           grep -qx "FAIL   $fixtures/bad.md:3" "$RUNNER_TEMP/bad.log"
+          grep -qx "FAIL   $fixtures/bad.md:13" "$RUNNER_TEMP/bad.log"
           grep -qx "FAIL   $fixtures/bad.html:2" "$RUNNER_TEMP/bad.log"
       # docs/llms.txt, llms-full.txt and the <page>.html.md companions are generated from the pages
       # (#56): regenerating must change nothing, so a page edited without running the script fails.

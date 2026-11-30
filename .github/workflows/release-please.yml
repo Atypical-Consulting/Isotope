@@ -1,7 +1,7 @@
 name: release-please
 
 # On every push to main, release-please keeps one release PR up to date (CHANGELOG.md,
-# .release-please-manifest.json and <Version> in src/Isotope/Isotope.csproj). Merging that PR tags
+# .release-please-manifest.json and <Version> in src/Isotope and src/Isotope.Mcp). Merging that PR tags
 # vX.Y.Z and creates the GitHub Release; `release_created` then gates the publish job in this same
 # run. It must be the same run: a tag created with GITHUB_TOKEN never triggers `on: push: tags`.
 on:
@@ -39,7 +39,8 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # Packs the released commit, publishes it to nuget.org and attaches it to the GitHub Release.
+  # Packs the released commit (Isotope and Isotope.Mcp), publishes both to nuget.org and attaches them to the
+  # GitHub Release.
   publish:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
@@ -63,8 +64,10 @@ jobs:
       # Isotope builds itself (#27): restore, compile, test and pack into artifacts/pkg.
       - name: Build, test and pack with build.cs
         run: dotnet run build.cs -- test pack
-      - name: Check the package version matches the release
-        run: test -f "artifacts/pkg/Isotope.${{ needs.release-please.outputs.version }}.nupkg"
+      - name: Check the package versions match the release
+        run: |
+          test -f "artifacts/pkg/Isotope.${{ needs.release-please.outputs.version }}.nupkg"
+          test -f "artifacts/pkg/Isotope.Mcp.${{ needs.release-please.outputs.version }}.nupkg"
       # Trusted Publishing: exchanges the OIDC token for a NuGet API key valid about one hour, so no
       # long-lived key is stored. Needs a policy on nuget.org naming Atypical-Consulting/Isotope and
       # this workflow file (release-please.yml), plus the NUGET_USER secret (nuget.org profile name).
