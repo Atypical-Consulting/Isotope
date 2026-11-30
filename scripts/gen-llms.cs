@@ -3,7 +3,9 @@
 //   docs/llms.txt        a fixed header, then one link per page (title and description from its head)
 //   docs/llms-full.txt   every companion, concatenated
 // Run it after editing a page: `dotnet run scripts/gen-llms.cs`. CI runs it and fails on any diff.
-// A new page is one more entry in `pages`. index.html (the landing page) and 404.html are not converted.
+// A new page is one more entry in `pages`, and its head carries the `alternate` and `describedby` links:
+// the script fails, writing nothing for that page, when a page in `pages` lacks them or a page outside it
+// links a companion. index.html (the landing page) and 404.html are not converted.
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -18,8 +20,8 @@ var index = new StringBuilder("""
     > Isotope is a build automation library for .NET 11 and C# 15. A build is one `build.cs` file run with `dotnet run build.cs`: targets are plain C# records, expected failures are C# 15 `union` values the compiler makes you handle, and the library uses no reflection, so it runs under Native AOT. It ships no tool wrappers: `Sh.Run(tool, args)` starts any tool with an argument list.
 
     - Pre-release: v0.1 is not on NuGet yet. Reference the library from a clone with `#:project <clone>/src/Isotope/Isotope.csproj`; once published, `#:package Isotope@0.1.0`.
-    - Everything is in the `Isotope` namespace: `Target`, `Step`, `Sh.Run`, `Planner.Plan`, `Executor.Run`, `Params`, `Build.Run`.
-    - `Build.Run` exits with 0 when every target succeeded, 1 when one failed, was skipped, cancelled or crashed, and 2 on a usage error.
+    - Everything is in the `Isotope` namespace: `Target`, `Step`, `Sh.Run`, `Planner.Plan`, `Executor.Run`, `Reporter.Write`, `Params`, `Build.Run` and their result types.
+    - `Build.Run` exits with 0 when every target succeeded or no target was named (it then lists the targets), 1 when one failed, was skipped, cancelled or crashed, and 2 on a usage error.
     - Isotope builds itself with the `build.cs` at the root of its repository.
 
     ## Docs
@@ -27,19 +29,41 @@ var index = new StringBuilder("""
 
     """);
 var full = new StringBuilder();
+var errors = new List<string>();
+const string Describedby = "<link rel=\"describedby\" type=\"text/plain\" href=\"llms.txt\">";
+
+// A page that advertises a companion must be in `pages`, so its companion exists.
+foreach (var path in Directory.GetFiles(docs, "*.html").Order(StringComparer.Ordinal))
+{
+    var name = Path.GetFileName(path);
+    if (!pages.Contains(name) && File.ReadAllText(path).Contains("type=\"text/markdown\"", StringComparison.Ordinal))
+        errors.Add($"docs/{name} links a Markdown companion but is not in the `pages` list of scripts/gen-llms.cs");
+}
 
 foreach (var page in pages)
 {
     var html = File.ReadAllText(Path.Combine(docs, page)).Replace("\r\n", "\n", StringComparison.Ordinal);
-    var main = Regex.Match(html, @"<main[^>]*>(.*)</main>", RegexOptions.Singleline).Groups[1].Value;
+    var main = Regex.Match(html, @"<main[^>]*>(.*)</main>", RegexOptions.Singleline);
+    var title = Regex.Match(html, "<title>(.*?) · Isotope</title>");
+    var description = Regex.Match(html, "<meta name=\"description\" content=\"([^\"]*)\">");
+    foreach (var (found, what) in new[] { (main.Success, "a <main> element"), (title.Success, "a '<title>… · Isotope</title>'"), (description.Success, "a '<meta name=\"description\" content=\"…\">'") })
+        if (!found) errors.Add($"docs/{page} has no {what}");
+    foreach (var link in new[] { $"<link rel=\"alternate\" type=\"text/markdown\" href=\"{page}.md\">", Describedby })
+        if (!html.Contains(link, StringComparison.Ordinal)) errors.Add($"docs/{page} is missing {link} in its head");
+    if (errors.Count > 0) continue;
+
     var markdown = $"<!-- Generated from {page} by scripts/gen-llms.cs. Do not edit: edit the page, then run the script. -->\n\n"
-        + HtmlToMarkdown.Convert(main, Site + page);
+        + HtmlToMarkdown.Convert(main.Groups[1].Value, Site + page);
     File.WriteAllText(Path.Combine(docs, page + ".md"), markdown);
     full.Append(full.Length == 0 ? "" : "\n").Append(markdown);
+    index.Append("- [").Append(WebUtility.HtmlDecode(title.Groups[1].Value)).Append("](").Append(Site).Append(page)
+        .Append(".md): ").Append(WebUtility.HtmlDecode(description.Groups[1].Value)).Append('\n');
+}
 
-    var title = WebUtility.HtmlDecode(Regex.Match(html, "<title>(.*?) · Isotope</title>").Groups[1].Value);
-    var description = WebUtility.HtmlDecode(Regex.Match(html, "<meta name=\"description\" content=\"([^\"]*)\">").Groups[1].Value);
-    index.Append("- [").Append(title).Append("](").Append(Site).Append(page).Append(".md): ").Append(description).Append('\n');
+if (errors.Count > 0)
+{
+    foreach (var error in errors) Console.Error.WriteLine($"error: {error}");
+    return 1;
 }
 
 index.Append($"""
@@ -131,7 +155,8 @@ static class HtmlToMarkdown
             if (preLabel is not null && tag != "pre") return;
             switch (tag)
             {
-                case "h1" or "h2" or "h3" or "h4" or "p" or "li" or "dd" or "ul" or "ol" or "dl": Flush(); break;
+                case "h1" or "h2" or "h3" or "h4" or "p" or "li" or "dd": Flush(); prefix = ""; break;
+                case "ul" or "ol" or "dl": Flush(); prefix = ""; lastKind = ""; break;
                 case "div": Flush(); inQuote = false; break;
                 case "pre": Pre(); break;
                 case "dt": dt = Collapse(inline.ToString()).Trim(); inline.Clear(); inDt = false; break;
@@ -149,7 +174,7 @@ static class HtmlToMarkdown
         {
             if (skipping is not null) return;
             if (preLabel is not null) { inline.Append(text); return; }
-            if (!inCode && !inDt) text = text.Replace("<", "\\<", StringComparison.Ordinal);
+            if (!inCode && !inDt) text = Regex.Replace(text, @"[\\`*_\[\]<]", @"\$0");
             inline.Append(text);
         }
 
@@ -167,8 +192,8 @@ static class HtmlToMarkdown
             {
                 var kind = prefix.StartsWith("- ", StringComparison.Ordinal) ? "item" : "block";
                 Emit(kind, (inQuote ? "> " : "") + prefix + text);
+                prefix = "";
             }
-            prefix = "";
         }
 
         void Pre()
@@ -209,6 +234,6 @@ static class HtmlToMarkdown
         static string Collapse(string s) => Regex.Replace(s, @"\s+", " ");
 
         static string Attribute(string attributes, string name) =>
-            WebUtility.HtmlDecode(Regex.Match(attributes, $"\\b{name}=\"([^\"]*)\"").Groups[1].Value);
+            WebUtility.HtmlDecode(Regex.Match(attributes, $"\\s{name}=\"([^\"]*)\"").Groups[1].Value);
     }
 }
