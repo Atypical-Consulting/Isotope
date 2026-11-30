@@ -18,7 +18,7 @@ program, and keeps the core small enough to stay maintained:
 
 > Status: pre-release (v0.1 in progress). Requires the .NET 11 SDK.
 
-Documentation: [atypical-consulting.github.io/Isotope](https://atypical-consulting.github.io/Isotope/) (getting started, concepts, API reference).
+Documentation: [atypical-consulting.github.io/Isotope](https://atypical-consulting.github.io/Isotope/) (getting started, concepts, API reference, agents).
 
 ## Example
 
@@ -55,11 +55,19 @@ Isotope builds itself this way:
 [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of this
 repository is the build that CI and the release run.
 
+## Use from an agent
+
+Return `IsotopeMcp.Run` from the `Isotope.Mcp` package instead of `Build.Run`, and
+`dotnet run build.cs -- --mcp` serves the same targets to Claude Code or any MCP client: three tools
+that list, plan and run them, with one typed outcome per target instead of a log. This repository
+does it with its own [`.mcp.json`](.mcp.json). Setup and timeouts:
+[Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
+
 ## Development
 
 ```sh
 dotnet run build.cs -- test test-aot    # restore, compile, then the tests in JIT and Native AOT
-dotnet run build.cs -- pack             # the NuGet package, in artifacts/pkg
+dotnet run build.cs -- pack             # the NuGet packages (Isotope, Isotope.Mcp), in artifacts/pkg
 ```
 
 Every change follows TDD with [TUnit](https://tunit.dev). CI runs `dotnet run build.cs -- test test-aot pack`

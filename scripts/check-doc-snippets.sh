@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Builds every complete C# snippet in the docs as a file-based app against src/Isotope, so a sample
-# that drifts from the API fails CI (#24). Build only, never run: the samples start real tools.
+# Builds every complete C# snippet in the docs as a file-based app against src/Isotope (or
+# src/Isotope.Mcp), so a sample that drifts from the API fails CI (#24). Build only, never run: the
+# samples start real tools.
 #
-# Usage: scripts/check-doc-snippets.sh [file...]   (default: README.md and docs/*.html)
+# Usage: scripts/check-doc-snippets.sh [file...]
+#        (default: README.md, src/Isotope.Mcp/README.md and docs/*.html)
 #
 # A snippet is complete, and built, when it is:
-#   - a ```csharp block in a .md file whose first line is `#:package Isotope@...` or `#:project ...`;
+#   - a ```csharp block in a .md file whose first line is `#:package Isotope@...`,
+#     `#:package Isotope.Mcp@...` or `#:project ...`;
 #   - a <pre data-label="build.cs"> block in an .html file with the same first line;
 #   - a <pre data-label="Example..."> block in an .html file (top-level statements; the
 #     `#:project` line, and `using Isotope;` when missing, are added).
-# The directive line is replaced with `#:project <repo>/src/Isotope/Isotope.csproj`, and warnings
-# are errors, as in the repo. Other ```csharp blocks, <pre data-label="C#"> blocks and a directive
+# The directive line is replaced with `#:project <repo>/src/Isotope/Isotope.csproj`, or with
+# src/Isotope.Mcp/Isotope.Mcp.csproj when the directive names Isotope.Mcp or the snippet has a
+# `using Isotope.Mcp;` line (#59), and warnings are errors, as in the repo. Other ```csharp blocks, <pre data-label="C#"> blocks and a directive
 # alone are fragments: counted as skipped, not built. In html blocks, tags are stripped and only
 # &lt; &gt; &amp; &quot; &#39; &#x27; &apos; are decoded.
 # Exit: 0 when every complete snippet builds, 1 when one does not (each failure names file:line) or
@@ -19,7 +23,8 @@ set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 project="$repo/src/Isotope/Isotope.csproj"
-if [ $# -eq 0 ]; then cd "$repo" && set -- README.md docs/*.html; fi
+mcp_project="$repo/src/Isotope.Mcp/Isotope.Mcp.csproj"
+if [ $# -eq 0 ]; then cd "$repo" && set -- README.md src/Isotope.Mcp/README.md docs/*.html; fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -35,16 +40,20 @@ for file in "$@"; do
       return s
     }
     function open_block(kind) { n++; lines = 0; at = FNR; mode = kind }
-    function close_block(   dir, first, complete, i, using) {
+    function close_block(   dir, first, complete, i, using, mcp) {
       dir = work "/" (start + n)
       system("mkdir -p \"" dir "\"")
       first = body[1]
-      complete = mode == "example" || (mode != "fragment" && first ~ /^#:(package Isotope@|project )/ && lines > 1)
+      complete = mode == "example" || (mode != "fragment" && first ~ /^#:(package Isotope(\.Mcp)?@|project )/ && lines > 1)
       if (!complete) { print file ":" at > (dir "/fragment"); close(dir "/fragment"); mode = ""; return }
       print file ":" at > (dir "/origin")
-      print "#:project " project > (dir "/snippet.cs")
+      mcp = first ~ /^#:(package Isotope\.Mcp@|project .*Isotope\.Mcp)/
+      for (i = 1; i <= lines; i++) {
+        if (body[i] == "using Isotope;") using = 1
+        if (body[i] == "using Isotope.Mcp;") mcp = 1
+      }
+      print "#:project " (mcp ? mcp_project : project) > (dir "/snippet.cs")
       print "#:property TreatWarningsAsErrors=true" > (dir "/snippet.cs")
-      for (i = 1; i <= lines; i++) if (body[i] == "using Isotope;") using = 1
       if (!using) print "using Isotope;" > (dir "/snippet.cs")
       i = (first ~ /^#:/) ? 2 : 1
       for (; i <= lines; i++) print body[i] > (dir "/snippet.cs")
@@ -65,7 +74,7 @@ for file in "$@"; do
       if (last) close_block()
     }
     END { if (mode != "") { print file ":" at ": the block is never closed" > "/dev/stderr"; exit 1 } }
-  ' project="$project" "$file" || exit 2
+  ' project="$project" mcp_project="$mcp_project" "$file" || exit 2
 done
 
 built=0; skipped=0; failed=0

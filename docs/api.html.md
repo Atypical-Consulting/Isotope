@@ -476,10 +476,9 @@ Serves a build’s targets to an agent over the [Model Context Protocol](https:/
 - **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
 - **Tools**: the three tools below, each with an `outputSchema`: two read-only ones and `isotope_run`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
 
-`Isotope.Mcp` is not on NuGet yet. Until it is, replace the `#:package` line with `#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj`.
+`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.1.0` above the example, or `#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj` before the first release. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
-```csharp title="C#"
-#:package Isotope.Mcp@0.1.0
+```csharp title="Example"
 using Isotope;
 using Isotope.Mcp;
 

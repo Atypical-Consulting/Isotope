@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 const string Site = "https://atypical-consulting.github.io/Isotope/";
-string[] pages = ["getting-started.html", "concepts.html", "api.html"];
+string[] pages = ["getting-started.html", "concepts.html", "api.html", "agents.html"];
 
 var docs = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(ScriptPath())!)!, "docs");
 var index = new StringBuilder("""
@@ -22,6 +22,7 @@ var index = new StringBuilder("""
     - Pre-release: v0.1 is not on NuGet yet. Reference the library from a clone with `#:project <clone>/src/Isotope/Isotope.csproj`; once published, `#:package Isotope@0.1.0`.
     - Everything is in the `Isotope` namespace: `Target`, `Step`, `Sh.Run`, `Planner.Plan`, `Executor.Run`, `Reporter.Write`, `Params`, `Build.Run` and their result types.
     - `Build.Run` exits with 0 when every target succeeded or no target was named (it then lists the targets), 1 when one failed, was skipped, cancelled or crashed, and 2 on a usage error.
+    - `Isotope.Mcp`, released with `Isotope` at the same version, serves a build to agents over MCP: return `IsotopeMcp.Run` instead of `Build.Run` and start `dotnet run build.cs -- --mcp`.
     - Isotope builds itself with the `build.cs` at the root of its repository.
 
     ## Docs

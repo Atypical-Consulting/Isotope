@@ -84,6 +84,7 @@
       <li><a href="getting-started.html">Get started</a></li>
       <li class="bar__opt"><a href="concepts.html">Concepts</a></li>
       <li><a href="api.html" aria-current="page">API</a></li>
+      <li class="bar__opt"><a href="agents.html">Agents</a></li>
       <li><a class="bar__gh" href="https://github.com/Atypical-Consulting/Isotope">GitHub</a></li>
     </ul>
   </nav>
@@ -136,6 +137,7 @@
       <li><a href="getting-started.html">Get started</a></li>
       <li><a href="concepts.html">Concepts</a></li>
       <li><a href="api.html" aria-current="page">API reference</a></li>
+      <li><a href="agents.html">Use from an agent</a></li>
     </ul>
   </aside>
 
@@ -524,9 +526,8 @@ dotnet run build.cs -- test --configuration Debug</code></pre>
       <li><strong>Standard output</strong> carries the protocol in <code>--mcp</code> mode, so <code>Console.Out</code> is redirected to standard error until <code>Run</code> returns: a target or <code>Sh.Run</code> printing through it cannot corrupt the stream. Print nothing to standard output before calling <code>Run</code>: that output would still reach the client.</li>
       <li><strong>Tools</strong>: the three tools below, each with an <code>outputSchema</code>: two read-only ones and <code>isotope_run</code>. A result carries <code>structuredContent</code> and the same JSON as a text block. Target names match ignoring case, as on the command line.</li>
     </ul>
-    <p><code>Isotope.Mcp</code> is not on NuGet yet. Until it is, replace the <code>#:package</code> line with <code>#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj</code>.</p>
-<pre data-label="C#"><code>#:package Isotope.Mcp@0.1.0
-using Isotope;
+    <p><code>Isotope.Mcp</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.Mcp@0.1.0</code> above the example, or <code>#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj</code> before the first release. Setting it up in a client: <a href="agents.html">Use Isotope from an agent</a>.</p>
+<pre data-label="Example"><code>using Isotope;
 using Isotope.Mcp;
 
 Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));

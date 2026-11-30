@@ -51,7 +51,7 @@ jobs:
           scripts/check-doc-snippets.sh
           fixtures=scripts/fixtures/doc-snippets
           scripts/check-doc-snippets.sh "$fixtures/good.md" "$fixtures/good.html" | tee "$RUNNER_TEMP/good.log"
-          grep -qx 'doc snippets: 4 built, 0 failed, 3 fragments skipped' "$RUNNER_TEMP/good.log"
+          grep -qx 'doc snippets: 6 built, 0 failed, 3 fragments skipped' "$RUNNER_TEMP/good.log"
           if scripts/check-doc-snippets.sh "$fixtures/bad.md" "$fixtures/bad.html" > "$RUNNER_TEMP/bad.log"; then
             echo "::error::check-doc-snippets.sh passed a snippet that does not compile"
             exit 1
