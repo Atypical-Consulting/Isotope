@@ -35,6 +35,8 @@ public static class Planner
             .ToList());
     }
 
+    // ponytail: recursive DFS, one stack frame per dependency edge; a chain thousands of targets deep
+    // would overflow the stack. Switch to an explicit stack if generated graphs ever get that deep.
     // Depth-first; a target's level is one above its highest dependency. `Order` is post-order,
     // so targets inside a level keep a deterministic first-completed order.
     sealed class Walk
