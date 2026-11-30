@@ -51,7 +51,7 @@ public static class Build
             // Options but no target: a flag placed before the target swallowed it as its value.
             // Fail rather than exit 0 having run nothing.
             if (args.Length > 0)
-                error.WriteLine("error: no target named (put target names before options)");
+                error.WriteLine("error: no target named (put target names before options, or after --)");
 
             output.WriteLine("Targets:");
             foreach (var target in known)

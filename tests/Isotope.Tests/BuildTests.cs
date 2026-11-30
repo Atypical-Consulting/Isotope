@@ -93,7 +93,7 @@ public class BuildTests
         var (code, output, error) = await Run(["--verbose", "test"], T("test"));
 
         await Assert.That(code).IsEqualTo(2);
-        await Assert.That(error).IsEqualTo("error: no target named (put target names before options)\n");
+        await Assert.That(error).IsEqualTo("error: no target named (put target names before options, or after --)\n");
         await Assert.That(output).IsEqualTo("Targets:\n  test\n");
     }
 
@@ -151,5 +151,25 @@ public class BuildTests
 
         await Assert.That(code).IsEqualTo(1);
         await Assert.That(output).IsEqualTo("CANCEL test\n");
+    }
+
+    [Test]
+    public async Task Run_only_unknown_target_returns_2_error_only_on_error()
+    {
+        var (code, output, error) = await Run(["deploy"], T("test"));
+
+        await Assert.That(code).IsEqualTo(2);
+        await Assert.That(error).IsEqualTo("error: unknown target 'deploy' (run with no arguments to list them)\n");
+        await Assert.That(output).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task Run_bare_double_dash_without_target_returns_2_and_lists_targets()
+    {
+        var (code, output, error) = await Run(["--"], T("test"));
+
+        await Assert.That(code).IsEqualTo(2);
+        await Assert.That(error).IsEqualTo("error: no target named (put target names before options, or after --)\n");
+        await Assert.That(output).IsEqualTo("Targets:\n  test\n");
     }
 }
