@@ -36,6 +36,9 @@ until its documentation is.
   html `C#` blocks are fragments: counted, not built.
 - **Plans include it.** Every implementation plan ends with a docs task (`docs:` scope or inside
   the feature commit) naming the pages it touches.
+- **New pages carry the head tags.** A new `docs/` page copies the head of an existing one
+  (canonical URL, Open Graph and Twitter tags, JSON-LD) with its own URL and description, and is
+  added to `docs/sitemap.xml`.
 - **Say so when there is nothing to document.** A PR with no user-visible change states
   `Docs: none (no public API or behaviour change)` in its description. Without that line or a
   `docs/` diff, the PR is not ready for review.
