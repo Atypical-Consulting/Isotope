@@ -1,0 +1,63 @@
+using System.Collections.Concurrent;
+
+namespace Isotope.Tests;
+
+public class ExecutorPropertyTests
+{
+    static Task<Step> Act(string result) => result switch
+    {
+        "Ok" => Task.FromResult<Step>(new Ok()),
+        "ToolFailed" => Task.FromResult<Step>(new ToolFailed("tool", 1, "")),
+        "ToolTimedOut" => Task.FromResult<Step>(new ToolTimedOut("tool", TimeSpan.FromSeconds(1))),
+        "ToolNotFound" => Task.FromResult<Step>(new ToolNotFound("tool")),
+        "MissingParameter" => Task.FromResult<Step>(new MissingParameter("param")),
+        "Cancelled" => Task.FromResult<Step>(new Cancelled()),
+        _ => throw new InvalidOperationException("boom"),
+    };
+
+    [Test]
+    [Arguments(42)]
+    [Arguments(2026)]
+    public async Task Run_random_graphs_and_results_target_runs_only_if_all_dependencies_Succeeded(int seed)
+    {
+        // What each action does, chosen up-front: actions run concurrently and Random is not thread-safe.
+        string[] results = ["Ok", "Ok", "Ok", "Ok", "Ok", "Ok", "ToolFailed", "ToolTimedOut", "ToolNotFound", "MissingParameter", "Cancelled", "Throw"];
+        var rng = new Random(seed);
+        for (var run = 0; run < 200; run++)
+        {
+            var size = rng.Next(1, 20);
+            var chosen = new string[size];
+            var ran = new ConcurrentBag<string>();
+            var targets = new Target[size];
+            for (var i = 0; i < size; i++)
+            {
+                // Edges only point to lower indices, so every graph is acyclic.
+                var dependencies = Enumerable.Range(0, i).Where(_ => rng.NextDouble() < 0.2).Select(j => targets[j]).ToArray();
+                var name = $"t{i}";
+                var result = chosen[i] = results[rng.Next(results.Length)];
+                targets[i] = new Target(name, _ => { ran.Add(name); return Act(result); }, dependencies);
+            }
+            var context = $"seed {seed}, run {run}: " + string.Join("; ", targets.Select((t, i) =>
+                $"{t.Name}={chosen[i]}->[{string.Join(",", t.DependsOn.Select(d => d.Name))}]"));
+
+            if (Planner.Plan(targets).Value is not ExecutionPlan plan)
+                throw new InvalidOperationException($"expected a plan ({context})");
+            var reports = await Executor.Run(plan);
+
+            await Assert.That(string.Join(",", reports.Select(r => r.Target.Name)))
+                .IsEqualTo(string.Join(",", plan.Levels.SelectMany(l => l).Select(t => t.Name))).Because(context);
+
+            var outcome = reports.ToDictionary(r => r.Target.Name, r => r.Outcome.Value?.GetType().Name);
+            for (var i = 0; i < size; i++)
+            {
+                var target = targets[i];
+                var allDependenciesSucceeded = target.DependsOn.All(d => outcome[d.Name] == "Succeeded");
+                var expected = !allDependenciesSucceeded ? "Skipped"
+                    : chosen[i] switch { "Ok" => "Succeeded", "Throw" => "Crashed", var other => other };
+
+                await Assert.That(ran.Contains(target.Name)).IsEqualTo(allDependenciesSucceeded).Because($"{target.Name} ran ({context})");
+                await Assert.That(outcome[target.Name]).IsEqualTo(expected).Because($"{target.Name} outcome ({context})");
+            }
+        }
+    }
+}

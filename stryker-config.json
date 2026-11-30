@@ -3,7 +3,8 @@
     "project": "Isotope.csproj",
     "test-runner": "mtp",
     "mutate": [
-      "**/Planner.cs"
+      "**/Planner.cs",
+      "**/Executor.cs"
     ],
     "reporters": [
       "progress",

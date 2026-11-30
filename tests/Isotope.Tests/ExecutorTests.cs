@@ -128,4 +128,45 @@ public class ExecutorTests
 
         await Assert.That(observed).IsEqualTo(cts.Token);
     }
+
+    [Test]
+    public async Task Run_null_plan_throws_ArgumentNullException()
+    {
+        await Assert.That(async () => { await Executor.Run(null!); }).ThrowsExactly<ArgumentNullException>();
+    }
+
+    sealed class CountingContext : SynchronizationContext
+    {
+        public int Posts;
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            Interlocked.Increment(ref Posts);
+            base.Post(d, state);
+        }
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_started_under_a_synchronization_context_never_posts_back_to_it(CancellationToken cancellationToken)
+    {
+        var gate = new TaskCompletionSource<Step>();
+        var context = new CountingContext();
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(context);
+        Task<IReadOnlyList<TargetReport>> running;
+        try
+        {
+            running = Executor.Run(PlanOf(new Target("build", _ => gate.Task)), cancellationToken);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        gate.SetResult(new Ok());
+        await running;
+
+        await Assert.That(context.Posts).IsEqualTo(0);
+    }
 }
