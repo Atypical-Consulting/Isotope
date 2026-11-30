@@ -1,0 +1,234 @@
+namespace Isotope.Tests;
+
+public class ExecutorTests
+{
+    static Target T(string name, params Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
+
+    static async Task<string> RunShape(params Target[] requested) => Shape(await RunReports(requested));
+
+    [Test]
+    public async Task Run_all_actions_ok_gives_only_Succeeded_in_plan_order()
+    {
+        var restore = T("restore");
+        var compile = T("compile", restore);
+        var test = T("test", compile);
+
+        var shape = await RunShape(test, T("lint"));
+
+        await Assert.That(shape).IsEqualTo("restore:Succeeded, lint:Succeeded, compile:Succeeded, test:Succeeded");
+    }
+
+    static Task<IReadOnlyList<TargetReport>> RunReports(params Target[] requested) => Executor.Run(PlanOf(requested));
+
+    static string Shape(IEnumerable<TargetReport> reports) =>
+        string.Join(", ", reports.Select(r => $"{r.Target.Name}:{CaseName(r.Outcome)}"));
+
+    static TargetOutcome OutcomeOf(IReadOnlyList<TargetReport> reports, string name) => reports.Single(r => r.Target.Name == name).Outcome;
+
+    [Test]
+    public async Task Run_dependency_fails_dependent_Skipped_and_independent_Succeeded()
+    {
+        var compile = new Target("compile", _ => Task.FromResult<Step>(new ToolFailed("dotnet", 3, "error CS0001")));
+
+        var reports = await RunReports(T("test", compile), T("lint"));
+
+        await Assert.That(Shape(reports)).IsEqualTo("compile:ToolFailed, lint:Succeeded, test:Skipped");
+        await Assert.That((OutcomeOf(reports, "compile").Value as ToolFailed)?.ExitCode).IsEqualTo(3);
+        await Assert.That((OutcomeOf(reports, "test").Value as Skipped)?.Reason).IsEqualTo("dependency 'compile' did not succeed");
+    }
+
+    [Test]
+    public async Task Run_dependency_Skipped_dependent_Skipped_naming_its_direct_dependency()
+    {
+        var compile = new Target("compile", _ => Task.FromResult<Step>(new ToolFailed("dotnet", 1, "")));
+
+        var reports = await RunReports(T("pack", T("test", compile)));
+
+        await Assert.That(Shape(reports)).IsEqualTo("compile:ToolFailed, test:Skipped, pack:Skipped");
+        await Assert.That((OutcomeOf(reports, "pack").Value as Skipped)?.Reason).IsEqualTo("dependency 'test' did not succeed");
+    }
+
+    [Test]
+    public async Task Run_action_throws_synchronously_gives_Crashed_with_same_exception()
+    {
+        var error = new InvalidOperationException("boom");
+
+        var reports = await RunReports(new Target("boom", _ => throw error));
+
+        await Assert.That((OutcomeOf(reports, "boom").Value as Crashed)?.Error).IsSameReferenceAs(error);
+    }
+
+    [Test]
+    public async Task Run_action_returns_faulted_task_gives_Crashed_with_same_exception()
+    {
+        var error = new InvalidOperationException("boom");
+
+        var reports = await RunReports(new Target("boom", _ => Task.FromException<Step>(error)));
+
+        await Assert.That((OutcomeOf(reports, "boom").Value as Crashed)?.Error).IsSameReferenceAs(error);
+    }
+
+    static ExecutionPlan PlanOf(params Target[] requested) =>
+        Planner.Plan(requested).Value as ExecutionPlan ?? throw new InvalidOperationException("test graph did not plan");
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_two_targets_in_one_level_both_running_at_the_same_time(CancellationToken cancellationToken)
+    {
+        var aStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var bStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Target Meets(string name, TaskCompletionSource mine, TaskCompletionSource other) => new(name, async _ =>
+        {
+            mine.SetResult();
+            await other.Task.WaitAsync(cancellationToken);
+            return new Ok();
+        });
+
+        var shape = await RunShape(Meets("a", aStarted, bStarted), Meets("b", bStarted, aStarted));
+
+        await Assert.That(shape).IsEqualTo("a:Succeeded, b:Succeeded");
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_cancelled_mid_run_gives_Cancelled_for_targets_not_yet_started(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var compile = new Target("compile", _ =>
+        {
+            cts.Cancel();
+            return Task.FromResult<Step>(new Ok());
+        });
+        var started = 0;
+        Target Counted(string name, Target dependency) => new(name, _ =>
+        {
+            Interlocked.Increment(ref started);
+            return Task.FromResult<Step>(new Ok());
+        }, dependency);
+
+        var reports = await Executor.Run(PlanOf(Counted("pack", Counted("test", compile))), cts.Token);
+
+        await Assert.That(Shape(reports)).IsEqualTo("compile:Succeeded, test:Cancelled, pack:Cancelled");
+        await Assert.That(started).IsEqualTo(0);
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_running_action_receives_the_callers_token(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        CancellationToken observed = default;
+        var compile = new Target("compile", ct =>
+        {
+            observed = ct;
+            return Task.FromResult<Step>(new Ok());
+        });
+
+        await Executor.Run(PlanOf(compile), cts.Token);
+
+        await Assert.That(observed).IsEqualTo(cts.Token);
+    }
+
+    [Test]
+    public async Task Run_null_plan_throws_ArgumentNullException()
+    {
+        await Assert.That(async () => { await Executor.Run(null!); }).ThrowsExactly<ArgumentNullException>();
+    }
+
+    sealed class CountingContext : SynchronizationContext
+    {
+        public int Posts;
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            Interlocked.Increment(ref Posts);
+            base.Post(d, state);
+        }
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_started_under_a_synchronization_context_never_posts_back_to_it(CancellationToken cancellationToken)
+    {
+        var gate = new TaskCompletionSource<Step>();
+        var context = new CountingContext();
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(context);
+        Task<IReadOnlyList<TargetReport>> running;
+        try
+        {
+            running = Executor.Run(PlanOf(new Target("build", _ => gate.Task)), cancellationToken);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        gate.SetResult(new Ok());
+        await running;
+
+        await Assert.That(context.Posts).IsEqualTo(0);
+    }
+
+    // No reflection: the test suite also runs as a Native AOT binary.
+    internal static string CaseName(TargetOutcome outcome) => outcome switch
+    {
+        Succeeded => "Succeeded",
+        Skipped => "Skipped",
+        Cancelled => "Cancelled",
+        Crashed => "Crashed",
+        ToolFailed => "ToolFailed",
+        ToolTimedOut => "ToolTimedOut",
+        ToolNotFound => "ToolNotFound",
+        MissingParameter => "MissingParameter",
+        null => "null",
+    };
+
+    [Test]
+    [Timeout(60_000)]
+    public async Task Run_two_targets_blocking_synchronously_in_one_level_both_running_at_the_same_time(CancellationToken cancellationToken)
+    {
+        var aStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var bStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Blocks its thread before returning a Task, like a synchronous File.Copy or WaitForExit.
+        Target Blocks(string name, TaskCompletionSource mine, TaskCompletionSource other) => new(name, _ =>
+        {
+            mine.SetResult();
+            var met = other.Task.Wait(TimeSpan.FromSeconds(20), cancellationToken);
+            return Task.FromResult<Step>(met ? new Ok() : new ToolTimedOut(name, TimeSpan.FromSeconds(20)));
+        });
+
+        var shape = await RunShape(Blocks("a", aStarted, bStarted), Blocks("b", bStarted, aStarted));
+
+        await Assert.That(shape).IsEqualTo("a:Succeeded, b:Succeeded");
+    }
+
+    [Test]
+    public async Task Run_action_returns_default_Step_gives_Crashed_naming_the_target()
+    {
+        var reports = await RunReports(new Target("broken", _ => Task.FromResult(default(Step))));
+
+        var error = (OutcomeOf(reports, "broken").Value as Crashed)?.Error;
+        await Assert.That(error is InvalidOperationException).IsTrue();
+        await Assert.That(error?.Message).IsEqualTo("target 'broken' returned default(Step)");
+    }
+
+    [Test]
+    public async Task Run_succeeded_target_reports_Duration_covering_its_action()
+    {
+        var inside = TimeSpan.Zero;
+        var build = new Target("build", async _ =>
+        {
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            await Task.Yield();
+            inside = System.Diagnostics.Stopwatch.GetElapsedTime(start);
+            return new Ok();
+        });
+
+        var reports = await RunReports(build);
+
+        var duration = (OutcomeOf(reports, "build").Value as Succeeded)?.Duration;
+        await Assert.That(inside).IsGreaterThan(TimeSpan.Zero);
+        await Assert.That(duration >= inside).IsTrue();
+    }
+}

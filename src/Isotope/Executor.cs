@@ -1,0 +1,58 @@
+using System.Diagnostics;
+
+namespace Isotope;
+
+/// <summary>Runs an <see cref="ExecutionPlan"/> and reports each target's outcome.</summary>
+public static class Executor
+{
+    /// <summary>Runs the plan level by level; targets of a level run in parallel. Reports come in plan order.</summary>
+    public static async Task<IReadOnlyList<TargetReport>> Run(ExecutionPlan plan, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        var reports = new List<TargetReport>();
+        var outcomes = new Dictionary<string, TargetOutcome>(StringComparer.OrdinalIgnoreCase);
+        // ponytail: level barrier, switch to per-target scheduling if uneven graphs measurably waste time
+        foreach (var level in plan.Levels)
+        {
+            // Task.Run: an action that blocks before its first await must not hold back its siblings.
+            var finished = await Task.WhenAll(level.Select(target => Task.Run(() => RunOne(target, outcomes, ct), CancellationToken.None))).ConfigureAwait(false);
+            foreach (var report in finished)
+                outcomes[report.Target.Name] = report.Outcome;
+            reports.AddRange(finished);
+        }
+        return reports;
+    }
+
+    // Reads only outcomes of earlier levels; Run writes them between levels, never while a level runs.
+    static async Task<TargetReport> RunOne(Target target, Dictionary<string, TargetOutcome> outcomes, CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return new TargetReport(target, new Cancelled());
+
+        var blocker = target.DependsOn.FirstOrDefault(dep => !(outcomes.TryGetValue(dep.Name, out var outcome) && outcome.Value is Succeeded));
+        if (blocker is not null)
+            return new TargetReport(target, new Skipped($"dependency '{blocker.Name}' did not succeed"));
+
+        var start = Stopwatch.GetTimestamp();
+#pragma warning disable CA1031 // converting a user action's exception into Crashed is the specified behaviour
+        try
+        {
+            TargetOutcome outcome = await target.Run(ct).ConfigureAwait(false) switch
+            {
+                Ok => new Succeeded(Stopwatch.GetElapsedTime(start)),
+                Cancelled cancelled => cancelled,
+                ToolFailed failed => failed,
+                ToolTimedOut timedOut => timedOut,
+                ToolNotFound notFound => notFound,
+                MissingParameter missing => missing,
+                null => new Crashed(new InvalidOperationException($"target '{target.Name}' returned default(Step)")),
+            };
+            return new TargetReport(target, outcome);
+        }
+        catch (Exception error)
+        {
+            return new TargetReport(target, new Crashed(error));
+        }
+#pragma warning restore CA1031
+    }
+}
