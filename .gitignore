@@ -492,3 +492,6 @@ $RECYCLE.BIN/
 # Lifecycle-kit worktrees
 .claude/worktrees/
 .worktrees/
+
+# Stryker.NET reports
+StrykerOutput/

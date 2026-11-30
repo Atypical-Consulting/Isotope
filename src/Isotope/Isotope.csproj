@@ -8,6 +8,8 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/Atypical-Consulting/Isotope</RepositoryUrl>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- C#-only library (C# 15 unions): VB keyword clashes such as `Step` do not matter. -->
+    <NoWarn>$(NoWarn);CA1716</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
