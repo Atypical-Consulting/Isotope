@@ -269,4 +269,21 @@ public class ExecutorTests
 
         await Assert.That((OutcomeOf(reports, "fetch").Value as Crashed)?.Error).IsSameReferenceAs(error);
     }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_action_throws_base_OperationCanceledException_after_run_cancelled_gives_Cancelled(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var compile = new Target("compile", ct =>
+        {
+            cts.Cancel();
+            ct.ThrowIfCancellationRequested();
+            return Task.FromResult<Step>(new Ok());
+        });
+
+        var reports = await Executor.Run(PlanOf(compile), cts.Token);
+
+        await Assert.That(Shape(reports)).IsEqualTo("compile:Cancelled");
+    }
 }
