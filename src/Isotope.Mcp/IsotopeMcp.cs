@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ModelContextProtocol;
@@ -11,27 +10,37 @@ namespace Isotope.Mcp;
 public static class IsotopeMcp
 {
     /// <summary>
-    /// With <c>--mcp</c> in <paramref name="args"/>, serves the targets over MCP on standard input and
-    /// output until standard input closes, then returns <c>0</c>. Otherwise runs the build exactly as
-    /// <see cref="Build.Run(string[], Target[])"/> does and returns its exit code.
+    /// With the <c>--mcp</c> option in <paramref name="args"/>, serves the targets over MCP on standard
+    /// input and output until standard input closes, then returns <c>0</c>. Otherwise runs the build
+    /// exactly as <see cref="Build.Run(string[], Target[])"/> does and returns its exit code.
     /// </summary>
     /// <remarks>
-    /// In <c>--mcp</c> mode standard output carries the protocol, so <see cref="Console.Out"/> is
-    /// redirected to standard error for the rest of the process: a target or <see cref="Sh.Run"/>
-    /// printing through it cannot corrupt the stream. Two targets with the same name write an
+    /// <c>--mcp</c> is read as <see cref="Params"/> reads options (any case, <c>--mcp=...</c>; not after
+    /// a bare <c>--</c>), without the environment fallback. In that mode standard output carries the
+    /// protocol, so <see cref="Console.Out"/> is redirected to standard error until <c>Run</c> returns:
+    /// a target or <see cref="Sh.Run"/> printing through it cannot corrupt the stream. Anything printed
+    /// to standard output before calling <c>Run</c> still can. Two targets with the same name write an
     /// <c>error:</c> line to standard error and return <c>2</c> before serving.
     /// </remarks>
     public static async Task<int> Run(string[] args, params Target[] targets)
     {
         ArgumentNullException.ThrowIfNull(args);
-        if (!args.Contains("--mcp"))
+        if (new Params(args, _ => null).Get("mcp") is null)
             return await Build.Run(args, targets).ConfigureAwait(false);
 
         // The one process-wide write, and only in this mode: the transport writes the raw stdout
-        // stream, everything that prints through Console.Out lands on stderr instead.
+        // stream, everything that prints through Console.Out lands on stderr until Run returns.
+        var stdout = Console.Out;
         Console.SetOut(Console.Error);
-        return await Serve(Console.OpenStandardInput(), Console.OpenStandardOutput(), Console.Error, CancellationToken.None, targets)
-            .ConfigureAwait(false);
+        try
+        {
+            return await Serve(Console.OpenStandardInput(), Console.OpenStandardOutput(), Console.Error, CancellationToken.None, targets)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            Console.SetOut(stdout);
+        }
     }
 
     internal static async Task<int> Serve(Stream input, Stream output, TextWriter error, CancellationToken ct, params Target[] targets)
@@ -47,11 +56,7 @@ public static class IsotopeMcp
         var known = all.Levels.SelectMany(level => level).ToList();
         var options = new McpServerOptions
         {
-            ServerInfo = new Implementation
-            {
-                Name = "isotope",
-                Version = typeof(IsotopeMcp).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0",
-            },
+            ServerInfo = new Implementation { Name = "isotope", Version = PackageVersion.Value },
             Handlers = new McpServerHandlers
             {
                 ListToolsHandler = (_, _) => ValueTask.FromResult(new ListToolsResult { Tools = Tools() }),
@@ -59,6 +64,8 @@ public static class IsotopeMcp
                 {
                     "isotope_targets" => Targets(all),
                     "isotope_plan" => Plan(known, request.Params.Arguments),
+                    // An unknown tool is a protocol error (JSON-RPC -32602) in MCP, not a tool result,
+                    // and this exception is how the SDK's handler contract produces one.
                     var name => throw new McpProtocolException($"unknown tool '{name}'", McpErrorCode.InvalidParams),
                 }),
             },

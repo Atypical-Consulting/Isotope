@@ -65,17 +65,20 @@ switch (args[0])
 // Its own method, so the other modes stay synchronous and never load the MCP assemblies.
 static async Task<int> Mcp()
 {
-    // Starts after Run has begun serving (Run redirects Console.Out before its first await). No
-    // newline: on stdout it would prefix the next JSON-RPC message and break it.
+    // Starts once Run has redirected Console.Out, or after 1 s if it never does (the bug McpTests
+    // catches). No newline: on stdout it would prefix the next JSON-RPC message and break it.
+    var stdout = Console.Out;
     _ = Task.Run(async () =>
     {
-        await Task.Delay(100);
+        for (var waited = 0; waited < 1000 && ReferenceEquals(Console.Out, stdout); waited += 10)
+            await Task.Delay(10);
         while (true)
         {
             Console.Write("noise");
-            await Task.Delay(1);
+            await Task.Delay(10);
         }
     });
     var a = new Target("a", _ => Task.FromResult<Step>(new Ok()));
-    return await IsotopeMcp.Run(["--mcp"], a, new Target("b", _ => Task.FromResult<Step>(new Ok()), a));
+    // Upper case: --mcp is an option, read ignoring case like every other.
+    return await IsotopeMcp.Run(["--MCP"], a, new Target("b", _ => Task.FromResult<Step>(new Ok()), a));
 }

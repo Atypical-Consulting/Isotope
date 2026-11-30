@@ -1,6 +1,7 @@
 using System.IO.Pipelines;
 using System.Text.Json;
 using Isotope.Mcp;
+using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
@@ -58,13 +59,14 @@ public class McpTests
     {
         var ok = T("ok", new Ok());
         var failing = T("failing", new ToolFailed("dotnet", 1, ""), ok);
-        string[][] cases = [["ok"], ["failing"], ["nope"], ["--configuration", "Debug"]];
+        // After a bare `--`, `--mcp` is a target name, as Params reads it: not the option.
+        string[][] cases = [["ok"], ["failing"], ["nope"], ["--configuration", "Debug"], ["--", "--mcp"]];
 
         var codes = new List<string>();
         foreach (var args in cases)
             codes.Add($"{await IsotopeMcp.Run(args, ok, failing)}={await Build.Run(args, ok, failing)}");
 
-        await Assert.That(string.Join(" ", codes)).IsEqualTo("0=0 1=1 2=2 2=2");
+        await Assert.That(string.Join(" ", codes)).IsEqualTo("0=0 1=1 2=2 2=2 2=2");
     }
 
     [Test]
@@ -73,8 +75,24 @@ public class McpTests
         var tools = await WithClient(async client => (await client.ListToolsAsync(new ListToolsRequestParams())).Tools, RepoBuild());
 
         await Assert.That(string.Join(", ", tools.Select(tool => tool.Name))).IsEqualTo("isotope_targets, isotope_plan");
-        await Assert.That(tools.All(tool => tool.OutputSchema is { ValueKind: JsonValueKind.Object })).IsTrue();
         await Assert.That(tools.All(tool => tool.Annotations is { ReadOnlyHint: true, OpenWorldHint: false })).IsTrue();
+
+        // The keys agents send and read: the schemas' `required` lists.
+        static string Required(JsonElement? schema, string? arrayProperty = null)
+        {
+            var node = schema!.Value;
+            if (arrayProperty is not null)
+                node = node.GetProperty("properties").GetProperty(arrayProperty).GetProperty("items");
+            return node.GetProperty("required").GetRawText();
+        }
+
+        var targets = tools[0];
+        var plan = tools[1];
+        await Assert.That(targets.InputSchema.GetProperty("properties").GetRawText()).IsEqualTo("{}");
+        await Assert.That(Required(plan.InputSchema)).IsEqualTo("""["targets"]""");
+        await Assert.That(Required(targets.OutputSchema)).IsEqualTo("""["targets"]""");
+        await Assert.That(Required(targets.OutputSchema, "targets")).IsEqualTo("""["name","dependsOn","level"]""");
+        await Assert.That(Required(plan.OutputSchema)).IsEqualTo("""["levels"]""");
     }
 
     [Test]
@@ -110,10 +128,22 @@ public class McpTests
     [Test]
     public async Task Plan_without_target_names_is_a_tool_error()
     {
-        var result = await WithClient(client => Call(client, "isotope_plan", "[]"), RepoBuild());
+        // No arguments, a string, a number in the array, an empty array.
+        string?[] malformed = [null, "\"test\"", "[1]", "[]"];
+        var answers = await WithClient(async client =>
+        {
+            var results = new List<string>();
+            foreach (var arguments in malformed)
+            {
+                var result = await Call(client, "isotope_plan", arguments);
+                results.Add($"{result.IsError}: {Text(result)}");
+            }
 
-        await Assert.That(result.IsError ?? false).IsTrue();
-        await Assert.That(Text(result)).IsEqualTo("'targets' must be a non-empty array of target names");
+            return results;
+        }, RepoBuild());
+
+        await Assert.That(string.Join("\n", answers)).IsEqualTo(string.Join("\n", Enumerable.Repeat(
+            "True: 'targets' must be a non-empty array of target names", malformed.Length)));
     }
 
     [Test]
@@ -138,6 +168,10 @@ public class McpTests
             Arguments = ["mcp"],
         }), cancellationToken: timeout.Token);
 
+        // The child's noise starts once Console.Out is redirected, or after 1 s without a redirect:
+        // every request below crosses the stream while it runs, either way.
+        await Task.Delay(TimeSpan.FromMilliseconds(1500), timeout.Token);
+
         var answers = new List<string>();
         for (var i = 0; i < 20; i++)
         {
@@ -147,5 +181,24 @@ public class McpTests
         }
 
         await Assert.That(answers.Distinct().Single()).IsEqualTo("""2 {"levels":[["a"],["b"]]}""");
+    }
+
+    [Test]
+    public async Task Call_unknown_tool_is_a_protocol_error_naming_it()
+    {
+        var message = await WithClient(async client =>
+        {
+            try
+            {
+                await Call(client, "nope");
+                return "no error";
+            }
+            catch (McpProtocolException e)
+            {
+                return $"{e.ErrorCode}: {e.Message}";
+            }
+        }, RepoBuild());
+
+        await Assert.That(message).IsEqualTo("InvalidParams: Request failed (remote): unknown tool 'nope'");
     }
 }

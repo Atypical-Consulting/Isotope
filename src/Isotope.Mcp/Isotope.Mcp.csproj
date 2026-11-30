@@ -20,4 +20,16 @@
     <None Include="../../README.md" Pack="true" PackagePath="/" />
     <InternalsVisibleTo Include="Isotope.Tests" />
   </ItemGroup>
+
+  <!-- The server reports $(Version) as a compile-time constant: no reflection on assembly attributes. -->
+  <Target Name="WritePackageVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <PackageVersionFile>$(IntermediateOutputPath)PackageVersion.g.cs</PackageVersionFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(PackageVersionFile)" Lines="namespace Isotope.Mcp%3B static class PackageVersion { public const string Value = &quot;$(Version)&quot;%3B }" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(PackageVersionFile)" />
+      <FileWrites Include="$(PackageVersionFile)" />
+    </ItemGroup>
+  </Target>
 </Project>

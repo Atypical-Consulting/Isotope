@@ -517,11 +517,12 @@ dotnet run build.cs -- test --configuration Debug</code></pre>
 <pre class="sig">public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
     <p>Serves a build&rsquo;s targets to an agent over the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>. Member of the static class <code>IsotopeMcp</code>, in the <code>Isotope.Mcp</code> namespace of the separate <code>Isotope.Mcp</code> package, so the core package stays dependency-free.</p>
     <ul>
-      <li><strong>Without <code>--mcp</code></strong> in <code>args</code>, it is <a href="#build-run"><code>Build.Run</code></a>: same arguments, same output, same exit code.</li>
+      <li><strong>Without the <code>--mcp</code> option</strong> in <code>args</code>, it is <a href="#build-run"><code>Build.Run</code></a>: same arguments, same output, same exit code. The option is read as <a href="#params"><code>Params</code></a> reads options (any case, not after a bare <code>--</code>), without the environment fallback.</li>
       <li><strong>With <code>--mcp</code></strong>, it serves MCP over standard input and output until standard input closes, then returns <code>0</code>. Two targets with the same name print one <code>error:</code> line to standard error and return <code>2</code> before serving.</li>
-      <li><strong>Standard output</strong> carries the protocol in <code>--mcp</code> mode, so <code>Console.Out</code> is redirected to standard error for the rest of the process: a target or <code>Sh.Run</code> printing through it cannot corrupt the stream.</li>
+      <li><strong>Standard output</strong> carries the protocol in <code>--mcp</code> mode, so <code>Console.Out</code> is redirected to standard error until <code>Run</code> returns: a target or <code>Sh.Run</code> printing through it cannot corrupt the stream. Print nothing to standard output before calling <code>Run</code>: that output would still reach the client.</li>
       <li><strong>Tools</strong>: the two read-only tools below, both with an <code>outputSchema</code>. A result carries <code>structuredContent</code> and the same JSON as a text block. Target names match ignoring case, as on the command line.</li>
     </ul>
+    <p><code>Isotope.Mcp</code> is not on NuGet yet. Until it is, replace the <code>#:package</code> line with <code>#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj</code>.</p>
 <pre data-label="C#"><code>#:package Isotope.Mcp@0.1.0
 using Isotope;
 using Isotope.Mcp;

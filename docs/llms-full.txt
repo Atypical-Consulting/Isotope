@@ -741,10 +741,12 @@ public static Task<int> Run(string[] args, params Target[] targets);
 
 Serves a build’s targets to an agent over the [Model Context Protocol](https://modelcontextprotocol.io/). Member of the static class `IsotopeMcp`, in the `Isotope.Mcp` namespace of the separate `Isotope.Mcp` package, so the core package stays dependency-free.
 
-- **Without `--mcp`** in `args`, it is [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run): same arguments, same output, same exit code.
+- **Without the `--mcp` option** in `args`, it is [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run): same arguments, same output, same exit code. The option is read as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads options (any case, not after a bare `--`), without the environment fallback.
 - **With `--mcp`**, it serves MCP over standard input and output until standard input closes, then returns `0`. Two targets with the same name print one `error:` line to standard error and return `2` before serving.
-- **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error for the rest of the process: a target or `Sh.Run` printing through it cannot corrupt the stream.
+- **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
 - **Tools**: the two read-only tools below, both with an `outputSchema`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
+
+`Isotope.Mcp` is not on NuGet yet. Until it is, replace the `#:package` line with `#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj`.
 
 ```csharp title="C#"
 #:package Isotope.Mcp@0.1.0
