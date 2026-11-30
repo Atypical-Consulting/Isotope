@@ -1,0 +1,24 @@
+# Isotope
+
+> Isotope is a build automation library for .NET 11 and C# 15. A build is one `build.cs` file run with `dotnet run build.cs`: targets are plain C# records, expected failures are C# 15 `union` values the compiler makes you handle, and the library uses no reflection, so it runs under Native AOT. It ships no tool wrappers: `Sh.Run(tool, args)` starts any tool with an argument list.
+
+- Pre-release: v0.1 is not on NuGet yet. Reference the library from a clone with `#:project <clone>/src/Isotope/Isotope.csproj`; once published, `#:package Isotope@0.1.0`.
+- Everything is in the `Isotope` namespace: `Target`, `Step`, `Sh.Run`, `Planner.Plan`, `Executor.Run`, `Params`, `Build.Run`.
+- `Build.Run` exits with 0 when every target succeeded, 1 when one failed, was skipped, cancelled or crashed, and 2 on a usage error.
+- Isotope builds itself with the `build.cs` at the root of its repository.
+
+## Docs
+
+- [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html.md): Install the .NET 11 SDK, write build.cs, run it with dotnet run. Your first Isotope build in four steps.
+- [Concepts](https://atypical-consulting.github.io/Isotope/concepts.html.md): Targets and dependencies, plan levels and parallelism, failures as union values, Native AOT, no tool wrappers, and how Isotope compares with NUKE.
+- [API reference](https://atypical-consulting.github.io/Isotope/api.html.md): Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params and Build.Run.
+
+## Source
+
+- [GitHub repository](https://github.com/Atypical-Consulting/Isotope): the library, its tests and these docs.
+- [build.cs](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs): Isotope building, testing and packing itself.
+- [Releases](https://github.com/Atypical-Consulting/Isotope/releases): tagged versions and their notes.
+
+## Optional
+
+- [llms-full.txt](https://atypical-consulting.github.io/Isotope/llms-full.txt): every page above in one file.
