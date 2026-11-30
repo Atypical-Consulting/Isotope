@@ -2,19 +2,82 @@ namespace Isotope.Tests;
 
 public class PlannerPropertyTests
 {
+    static Target T(string name, Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
+
     // Edges only point to lower indices, so every generated graph is acyclic.
-    static Target[] RandomDag(Random rng, int size)
+    static Target[] RandomDag(Random rng, int size) => RandomDag(rng, size, out _);
+
+    // Also hands back the array each target was built from, so a property can change it afterwards.
+    static Target[] RandomDag(Random rng, int size, out Target[][] arrays)
     {
         var targets = new Target[size];
+        arrays = new Target[size][];
         for (var i = 0; i < size; i++)
         {
-            var dependencies = Enumerable.Range(0, i)
+            arrays[i] = Enumerable.Range(0, i)
                 .Where(_ => rng.NextDouble() < 0.2)
                 .Select(j => targets[j])
                 .ToArray();
-            targets[i] = new Target($"t{i}", _ => Task.FromResult<Step>(new Ok()), dependencies);
+            targets[i] = T($"t{i}", arrays[i]);
         }
         return targets;
+    }
+
+    static string Shape(PlanResult result) => result switch
+    {
+        ExecutionPlan plan => string.Join(" / ", plan.Levels.Select(level => string.Join(",", level.Select(t => t.Name)))),
+        DuplicateTargetName duplicate => $"duplicate {duplicate.Name}",
+    };
+
+    static string RandomCase(Random rng, string name)
+        => string.Concat(name.Select(c => rng.Next(2) == 0 ? char.ToUpperInvariant(c) : c));
+
+    [Test]
+    [Arguments(42)]
+    [Arguments(2026)]
+    public async Task Plan_random_back_edges_written_after_construction_change_nothing(int seed)
+    {
+        var rng = new Random(seed);
+        for (var run = 0; run < 1_000; run++)
+        {
+            var targets = RandomDag(rng, rng.Next(1, 30), out var arrays);
+            var before = Shape(Planner.Plan(targets));
+
+            // Point dependency slots at the target itself or a later one: each would close a loop.
+            var edges = new List<string>();
+            for (var i = 0; i < arrays.Length; i++)
+                for (var slot = 0; slot < arrays[i].Length; slot++)
+                    if (rng.NextDouble() < 0.5)
+                    {
+                        arrays[i][slot] = targets[rng.Next(i, targets.Length)];
+                        edges.Add($"t{i}->{arrays[i][slot].Name}");
+                    }
+
+            await Assert.That(Shape(Planner.Plan(targets))).IsEqualTo(before)
+                .Because($"seed {seed}, run {run}: back-edges [{string.Join(",", edges)}]");
+        }
+    }
+
+    [Test]
+    [Arguments(42)]
+    [Arguments(2026)]
+    public async Task Plan_random_case_variant_name_gives_DuplicateTargetName(int seed)
+    {
+        var rng = new Random(seed);
+        for (var run = 0; run < 1_000; run++)
+        {
+            var targets = RandomDag(rng, rng.Next(1, 30));
+            var original = targets[rng.Next(targets.Length)];
+            var impostor = T(RandomCase(rng, original.Name), [.. targets.Where(_ => rng.NextDouble() < 0.2)]);
+            Target[] requested = rng.Next(2) == 0 ? [targets[^1], original, impostor] : [impostor, targets[^1], original];
+            var context = $"seed {seed}, run {run}: {Describe(targets)}; impostor {impostor.Name}, requested [{string.Join(",", requested.Select(t => t.Name))}]";
+
+            var result = Planner.Plan(requested);
+
+            await Assert.That(result.Value is DuplicateTargetName duplicate
+                    && string.Equals(duplicate.Name, original.Name, StringComparison.OrdinalIgnoreCase))
+                .IsTrue().Because($"{Shape(result)} ({context})");
+        }
     }
 
     static string Describe(Target[] targets)
