@@ -13,8 +13,8 @@
 - **Source:** git config, matches the recent log authors (no CLAUDE.md commit rule)
 
 ## Build & test
-- **Build:** `dotnet build -c Release`
-- **Full test:** `dotnet test -c Release`
+- **Build:** `dotnet run build.cs -- compile` (root `build.cs`, Isotope building itself; restore + `dotnet build -c Release`)
+- **Full test:** `dotnet run build.cs -- test test-aot` (JIT tests, then the Native AOT test binary)
 - **Single-suite filter (per-task, fast):** `dotnet test -c Release --treenode-filter "/*/*/<TestClass>/*"`
   (TUnit on Microsoft.Testing.Platform — the VSTest `--filter` syntax does not apply)
 - **Format/lint apply:** `dotnet format Isotope.slnx`
@@ -24,11 +24,9 @@
   the platform's native toolchain (Xcode CLT on macOS, clang on Linux, MSVC on Windows).
 
 ## CI gates (the exact commands CI fails on — satisfy these locally before ready/merge)
-- `dotnet restore`
-- `dotnet build --no-restore -c Release`
-- `dotnet test --no-build -c Release`
-- `dotnet publish tests/Isotope.Tests -c Release -o artifacts/aot-tests && ./artifacts/aot-tests/Isotope.Tests` (Native AOT run)
-- `dotnet pack src/Isotope --no-build -c Release -o artifacts/pkg` (ubuntu leg)
+- `dotnet run build.cs -- test test-aot pack` (restore, `dotnet build -c Release`, `dotnet test`, the Native AOT
+  test binary, `dotnet pack src/Isotope` to `artifacts/pkg`)
+- `dotnet run build.cs -- no-such-target` exits `2`, prints nothing on stdout and the `error:` line on stderr
 - All on ubuntu-latest, windows-latest and macos-latest.
 
 ## Integration style

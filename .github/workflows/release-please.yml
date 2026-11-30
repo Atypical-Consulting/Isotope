@@ -60,9 +60,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet build -c Release
-      - run: dotnet test --no-build -c Release
-      - run: dotnet pack src/Isotope --no-build -c Release -o artifacts/pkg
+      # Isotope builds itself (#27): restore, compile, test and pack into artifacts/pkg.
+      - name: Build, test and pack with build.cs
+        run: dotnet run build.cs -- test pack
       - name: Check the package version matches the release
         run: test -f "artifacts/pkg/Isotope.${{ needs.release-please.outputs.version }}.nupkg"
       # Trusted Publishing: exchanges the OIDC token for a NuGet API key valid about one hour, so no

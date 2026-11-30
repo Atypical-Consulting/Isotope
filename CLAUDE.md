@@ -42,7 +42,10 @@ until its documentation is.
 - TDD with TUnit: write the test, see it red for the right reason, then the minimal code.
 - Test names: `Subject_condition_expected` (underscores allowed in tests only).
 - Warnings are errors (`TreatWarningsAsErrors`, `AnalysisLevel=latest-recommended`).
-- Before pushing: `dotnet build -c Release && dotnet test -c Release`.
-- AOT check: `dotnet publish tests/Isotope.Tests -c Release -o artifacts/aot-tests && ./artifacts/aot-tests/Isotope.Tests`.
+- Before pushing: `dotnet run build.cs -- test test-aot` (restore, build, then the tests in JIT and
+  as a Native AOT binary; CI runs the same targets plus `pack`). `build.cs` at the root is Isotope
+  building itself: a friction met there becomes an issue, and any workaround it forces in
+  `build.cs` names that issue in a comment.
+- Single test class while iterating: `dotnet test -c Release --treenode-filter "/*/*/<TestClass>/*"`.
 - Planner and Executor changes: add property-style tests (seeded random graphs) and check with
   Stryker.NET (MTP runner, preview) that no mutant survives unexplained.

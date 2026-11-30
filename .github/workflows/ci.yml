@@ -24,20 +24,23 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet restore
-      - run: dotnet build --no-restore -c Release
-      - name: Test (JIT)
-        run: dotnet test --no-build -c Release
-      - name: Test (Native AOT)
+      # Isotope builds itself (#27): restore, compile, then test, test-aot and pack in parallel.
+      - name: Build, test (JIT and Native AOT) and pack with build.cs
+        run: dotnet run build.cs -- test test-aot pack
+      # Guards the public Build.Run wiring (#23): a usage error goes to stderr, stdout stays empty.
+      - name: Usage errors go to standard error
         shell: bash
         run: |
-          dotnet publish tests/Isotope.Tests -c Release -o artifacts/aot-tests
-          ./artifacts/aot-tests/Isotope.Tests
-      - name: Pack
-        if: matrix.os == 'ubuntu-latest'
-        run: dotnet pack src/Isotope --no-build -c Release -o artifacts/pkg
+          code=0
+          dotnet run build.cs -- no-such-target > "$RUNNER_TEMP/out.log" 2> "$RUNNER_TEMP/err.log" || code=$?
+          cat "$RUNNER_TEMP/err.log"
+          test "$code" -eq 2
+          test ! -s "$RUNNER_TEMP/out.log"
+          grep -q "^error: unknown target 'no-such-target'" "$RUNNER_TEMP/err.log"
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'ubuntu-latest'
         with:
           name: package
           path: artifacts/pkg/*.nupkg
+          # build.cs owns the pack path now; the release job pushes from the same folder.
+          if-no-files-found: error
