@@ -82,6 +82,7 @@
 - Expected failures are C# 15 `union` values; unions stay flat (no nesting, never `default(...)`).
 - Processes only via `ProcessStartInfo.ArgumentList` — never a command string.
 - No tool wrappers in the core library.
+- Docs ship with the feature: every plan ends with a task updating `docs/` (GitHub Pages) for any public API or behaviour change; a PR without it states `Docs: none (…)`.
 
 ## Worktree home
 - `.claude/worktrees/` (ignored via `.gitignore` since the profile commit)
