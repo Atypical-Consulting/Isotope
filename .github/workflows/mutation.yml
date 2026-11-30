@@ -1,8 +1,9 @@
 name: Mutation tests
 
-# Stryker.NET on Planner.cs and Executor.cs (stryker-config.json), so tests that erode after a
-# change show up within a week (#28). Weekly and on demand, ubuntu only: never on pull requests,
-# where it would cost minutes on every change.
+# Stryker.NET on Planner.cs and Executor.cs (stryker-config.json), so tests that erode show up
+# within a week (#28): the run fails under the `break` score and the report lists every surviving
+# mutant. Weekly and on demand, ubuntu only: never on pull requests, where it would cost minutes on
+# every change.
 on:
   schedule:
     - cron: "0 6 * * 1"
@@ -10,10 +11,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: mutation-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   stryker:
@@ -28,8 +25,20 @@ jobs:
         run: dotnet tool restore
       # Exits non-zero when the score is under the `break` threshold in stryker-config.json.
       - name: Mutation tests (Planner, Executor)
+        # Under the job limit, so a slow run still uploads what it wrote.
+        timeout-minutes: 25
         working-directory: tests/Isotope.Tests
         run: dotnet stryker --config-file ../../stryker-config.json
+      # A renamed file or a stale `mutate` glob tests no mutant and still passes (the score is NaN).
+      - name: Planner and Executor were both mutated
+        run: |
+          for file in Planner.cs Executor.cs; do
+            tested=$(jq --arg f "/$file" '[.files | to_entries[] | select(.key | endswith($f))
+              | .value.mutants[] | select(.status == "Killed" or .status == "Survived" or .status == "Timeout")] | length' \
+              tests/Isotope.Tests/StrykerOutput/*/reports/mutation-report.json)
+            echo "$file: $tested mutants tested"
+            test "$tested" -gt 0
+          done
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
