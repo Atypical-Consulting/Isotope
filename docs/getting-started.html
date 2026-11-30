@@ -125,7 +125,7 @@ OK     compile (0.4 s)
 FAIL   test: dotnet exited with code 1
 OK     pack (0.4 s)
 SKIP   publish: dependency 'test' did not succeed</code></pre>
-    <p>A tool that is not installed gives <code>ToolNotFound</code>, a timeout gives <code>ToolTimedOut</code>, Ctrl+C gives <code>Cancelled</code> for the targets that had not started, and an exception thrown by a target's own code is caught and reported as <code>Crashed</code>. An unknown target name stops before anything runs, with the reason on standard error:</p>
+    <p>A tool that is not installed gives <code>ToolNotFound</code>, a timeout gives <code>ToolTimedOut</code>, Ctrl+C gives <code>Cancelled</code> for the targets that had not started and for running ones that stop on the cancelled token (by returning <code>Cancelled</code> or throwing <code>OperationCanceledException</code>), and any other exception thrown by a target's own code is caught and reported as <code>Crashed</code>. An unknown target name stops before anything runs, with the reason on standard error:</p>
 <pre data-label="Output"><code>error: unknown target 'deploy' (run with no arguments to list them)</code></pre>
     <p>Read <a href="concepts.html#failures">Failures are values</a> for why, and <a href="api.html#executor-run">Executor.Run</a> to drive the plan yourself.</p>
 
