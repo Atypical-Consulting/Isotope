@@ -46,7 +46,14 @@ Add `.mcp.json` at the root of the repository, next to `build.cs`, and commit it
 }
 ```
 
-Start Claude Code from the repository root and approve the project server when it asks. `claude mcp list` then shows `isotope`, and the agent sees the three tools below. The first start compiles `build.cs`, as any `dotnet run` does; later starts reuse that build.
+Start Claude Code from the repository root and approve the project server when it asks. `claude mcp list` then shows `isotope`, and the agent sees the three tools below.
+
+Each start runs `dotnet run build.cs`, which first compiles `build.cs` when it, or a project it references, has changed. A cold compile can outlast the client’s startup timeout (Claude Code drops a server that has not connected after 30 seconds), and a `build.cs` that does not compile cannot serve at all. Run `dotnet build build.cs` before starting the client, or raise Claude Code’s startup timeout with the `MCP_TIMEOUT` environment variable, in milliseconds:
+
+```bash title="Shell"
+dotnet build build.cs           # compile once, so the server starts at once
+MCP_TIMEOUT=120000 claude       # or allow 2 minutes for the server to start
+```
 
 ### Long builds and the tool timeout
 

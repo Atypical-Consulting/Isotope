@@ -144,7 +144,10 @@ dotnet run build.cs -- --mcp    <span class="c"># serves the targets to an MCP c
     }
   }
 }</code></pre>
-    <p>Start Claude Code from the repository root and approve the project server when it asks. <code>claude mcp list</code> then shows <code>isotope</code>, and the agent sees the three tools below. The first start compiles <code>build.cs</code>, as any <code>dotnet run</code> does; later starts reuse that build.</p>
+    <p>Start Claude Code from the repository root and approve the project server when it asks. <code>claude mcp list</code> then shows <code>isotope</code>, and the agent sees the three tools below.</p>
+    <p>Each start runs <code>dotnet run build.cs</code>, which first compiles <code>build.cs</code> when it, or a project it references, has changed. A cold compile can outlast the client&rsquo;s startup timeout (Claude Code drops a server that has not connected after 30 seconds), and a <code>build.cs</code> that does not compile cannot serve at all. Run <code>dotnet build build.cs</code> before starting the client, or raise Claude Code&rsquo;s startup timeout with the <code>MCP_TIMEOUT</code> environment variable, in milliseconds:</p>
+<pre data-label="Shell"><code>dotnet build build.cs           <span class="c"># compile once, so the server starts at once</span>
+MCP_TIMEOUT=120000 claude       <span class="c"># or allow 2 minutes for the server to start</span></code></pre>
 
     <h3 id="timeout">Long builds and the tool timeout</h3>
     <p><code>isotope_run</code> answers once, when the whole run has ended, and sends no progress notifications in between. A client that stops waiting gets no result; if it sends <code>notifications/cancelled</code>, the build is cancelled too: running targets end <code>Cancelled</code> and the rest do not start. So give the client a tool-call timeout above your longest build.</p>

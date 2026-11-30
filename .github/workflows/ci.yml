@@ -80,6 +80,7 @@ jobs:
             exit 1
           fi
           grep -qx "FAIL   $fixtures/bad.md:3" "$RUNNER_TEMP/bad.log"
+          grep -qx "FAIL   $fixtures/bad.md:13" "$RUNNER_TEMP/bad.log"
           grep -qx "FAIL   $fixtures/bad.html:2" "$RUNNER_TEMP/bad.log"
       # docs/llms.txt, llms-full.txt and the <page>.html.md companions are generated from the pages
       # (#56): regenerating must change nothing, so a page edited without running the script fails.

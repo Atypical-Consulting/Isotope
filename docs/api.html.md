@@ -2,7 +2,7 @@
 
 # API reference
 
-Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:project ../Isotope/src/Isotope/Isotope.csproj` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference).
+Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:project ../Isotope/src/Isotope/Isotope.csproj` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, the `Isotope.Mcp` project instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says).
 
 ## `Target`
 

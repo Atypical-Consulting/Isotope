@@ -13,8 +13,8 @@
 #   - a <pre data-label="Example..."> block in an .html file (top-level statements; the
 #     `#:project` line, and `using Isotope;` when missing, are added).
 # The directive line is replaced with `#:project <repo>/src/Isotope/Isotope.csproj`, or with
-# src/Isotope.Mcp/Isotope.Mcp.csproj when the directive names Isotope.Mcp or the snippet has a
-# `using Isotope.Mcp;` line (#59), and warnings are errors, as in the repo. Other ```csharp blocks, <pre data-label="C#"> blocks and a directive
+# src/Isotope.Mcp/Isotope.Mcp.csproj when the directive names Isotope.Mcp, or when a snippet without
+# a directive has a `using Isotope.Mcp;` line (#59), and warnings are errors, as in the repo. Other ```csharp blocks, <pre data-label="C#"> blocks and a directive
 # alone are fragments: counted as skipped, not built. In html blocks, tags are stripped and only
 # &lt; &gt; &amp; &quot; &#39; &#x27; &apos; are decoded.
 # Exit: 0 when every complete snippet builds, 1 when one does not (each failure names file:line) or
@@ -50,7 +50,7 @@ for file in "$@"; do
       mcp = first ~ /^#:(package Isotope\.Mcp@|project .*Isotope\.Mcp)/
       for (i = 1; i <= lines; i++) {
         if (body[i] == "using Isotope;") using = 1
-        if (body[i] == "using Isotope.Mcp;") mcp = 1
+        if (body[i] == "using Isotope.Mcp;" && first !~ /^#:/) mcp = 1   # a directive names its own project
       }
       print "#:project " (mcp ? mcp_project : project) > (dir "/snippet.cs")
       print "#:property TreatWarningsAsErrors=true" > (dir "/snippet.cs")

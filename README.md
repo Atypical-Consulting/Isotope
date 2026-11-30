@@ -60,7 +60,7 @@ repository is the build that CI and the release run.
 Return `IsotopeMcp.Run` from the `Isotope.Mcp` package instead of `Build.Run`, and
 `dotnet run build.cs -- --mcp` serves the same targets to Claude Code or any MCP client: three tools
 that list, plan and run them, with one typed outcome per target instead of a log. This repository
-does it with its own [`.mcp.json`](.mcp.json). Setup and timeouts:
+does it with its own [`.mcp.json`](https://github.com/Atypical-Consulting/Isotope/blob/main/.mcp.json). Setup and timeouts:
 [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
 ## Development
