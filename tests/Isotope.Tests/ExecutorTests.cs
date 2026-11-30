@@ -395,4 +395,19 @@ public class ExecutorTests
 
         await Assert.That(Shape(await Executor.Run(PlanOf(compile), cts.Token))).IsEqualTo("compile:Crashed");
     }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_nested_AggregateException_of_cancellations_after_run_cancelled_gives_Cancelled(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var compile = new Target("compile", _ =>
+        {
+            cts.Cancel();
+            // What Task.Run(() => inner.Wait()).Wait() throws.
+            throw new AggregateException(new AggregateException(new OperationCanceledException()));
+        });
+
+        await Assert.That(Shape(await Executor.Run(PlanOf(compile), cts.Token))).IsEqualTo("compile:Cancelled");
+    }
 }

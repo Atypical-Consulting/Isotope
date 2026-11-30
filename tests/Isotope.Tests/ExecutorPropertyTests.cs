@@ -14,6 +14,7 @@ public class ExecutorPropertyTests
         "Cancelled" => Task.FromResult<Step>(new Cancelled()),
         // A crash while the run's token is not cancelled; Cancelled once it is.
         "ThrowCanceled" => throw new OperationCanceledException("own timeout"),
+        "ThrowAggregateCanceled" => throw new AggregateException(new OperationCanceledException("own timeout")),
         _ => throw new InvalidOperationException("boom"),
     };
 
@@ -23,7 +24,7 @@ public class ExecutorPropertyTests
     public async Task Run_random_graphs_and_results_target_runs_only_if_all_dependencies_Succeeded(int seed)
     {
         // What each action does, chosen up-front: actions run concurrently and Random is not thread-safe.
-        string[] results = ["Ok", "Ok", "Ok", "Ok", "Ok", "Ok", "ToolFailed", "ToolTimedOut", "ToolNotFound", "MissingParameter", "Cancelled", "Throw", "ThrowCanceled"];
+        string[] results = ["Ok", "Ok", "Ok", "Ok", "Ok", "Ok", "ToolFailed", "ToolTimedOut", "ToolNotFound", "MissingParameter", "Cancelled", "Throw", "ThrowCanceled", "ThrowAggregateCanceled"];
         var rng = new Random(seed);
         for (var run = 0; run < 200; run++)
         {
@@ -55,7 +56,7 @@ public class ExecutorPropertyTests
                 var target = targets[i];
                 var allDependenciesSucceeded = target.DependsOn.All(d => outcome[d.Name] == "Succeeded");
                 var expected = !allDependenciesSucceeded ? "Skipped"
-                    : chosen[i] switch { "Ok" => "Succeeded", "Throw" or "ThrowCanceled" => "Crashed", var other => other };
+                    : chosen[i] switch { "Ok" => "Succeeded", "Throw" or "ThrowCanceled" or "ThrowAggregateCanceled" => "Crashed", var other => other };
 
                 await Assert.That(ran.Contains(target.Name)).IsEqualTo(allDependenciesSucceeded).Because($"{target.Name} ran ({context})");
                 await Assert.That(outcome[target.Name]).IsEqualTo(expected).Because($"{target.Name} outcome ({context})");
@@ -70,7 +71,7 @@ public class ExecutorPropertyTests
     public async Task Run_random_graphs_cancelled_by_one_target_cancel_every_later_level(int seed, CancellationToken cancellationToken)
     {
         var cancelledBeforeALaterLevel = 0;
-        string[] results = ["Ok", "Ok", "Ok", "Ok", "Ok", "Ok", "ToolFailed", "Cancelled", "Throw", "ThrowCanceled"];
+        string[] results = ["Ok", "Ok", "Ok", "Ok", "Ok", "Ok", "ToolFailed", "Cancelled", "Throw", "ThrowCanceled", "ThrowAggregateCanceled"];
         var rng = new Random(seed);
         for (var run = 0; run < 200; run++)
         {
@@ -117,7 +118,7 @@ public class ExecutorPropertyTests
                 var target = targets[i];
                 var allDependenciesSucceeded = target.DependsOn.All(d => outcome[d.Name] == "Succeeded");
                 var expected = !allDependenciesSucceeded ? "Skipped"
-                    : chosen[i] switch { "Cancel" => "Cancelled", "Ok" => "Succeeded", "Throw" or "ThrowCanceled" => "Crashed", var other => other };
+                    : chosen[i] switch { "Cancel" => "Cancelled", "Ok" => "Succeeded", "Throw" or "ThrowCanceled" or "ThrowAggregateCanceled" => "Crashed", var other => other };
                 var because = $"{target.Name} ({context})";
 
                 if (level[target.Name] > cancelLevel)
