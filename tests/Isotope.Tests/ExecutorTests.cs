@@ -185,6 +185,9 @@ public class ExecutorTests
             return gate.Task;
         })), cancellationToken);
 
+        // ponytail: the gate can complete in the few instructions between the action returning and RunOne
+        // awaiting it; that run then misses the mutant (never a false failure). No Task-level signal shows
+        // the await has suspended without timing.
         await started.Task.WaitAsync(cancellationToken);
         gate.SetResult(new Ok());
         var reports = await running;
@@ -308,5 +311,27 @@ public class ExecutorTests
         var reports = await Executor.Run(PlanOf(compile), cts.Token);
 
         await Assert.That(Shape(reports)).IsEqualTo("compile:Cancelled");
+    }
+
+    [Test]
+    [Timeout(30_000)]
+    public async Task Run_action_throws_through_a_linked_token_after_run_cancelled_gives_Cancelled(CancellationToken cancellationToken)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var compile = new Target("compile", async ct =>
+        {
+            // The action's own per-step token: the exception carries it, not the run's token.
+            using var step = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            started.SetResult();
+            await Task.Delay(Timeout.Infinite, step.Token);
+            return new Ok();
+        });
+
+        var run = Executor.Run(PlanOf(compile), cts.Token);
+        await started.Task.WaitAsync(cancellationToken);
+        await cts.CancelAsync();
+
+        await Assert.That(Shape(await run)).IsEqualTo("compile:Cancelled");
     }
 }

@@ -12,7 +12,7 @@ public class ExecutorPropertyTests
         "ToolNotFound" => Task.FromResult<Step>(new ToolNotFound("tool")),
         "MissingParameter" => Task.FromResult<Step>(new MissingParameter("param")),
         "Cancelled" => Task.FromResult<Step>(new Cancelled()),
-        // The run is never cancelled here, so an action's own cancellation is a crash, not a Cancelled.
+        // A crash while the run's token is not cancelled; Cancelled once it is.
         "ThrowCanceled" => throw new OperationCanceledException("own timeout"),
         _ => throw new InvalidOperationException("boom"),
     };
@@ -66,8 +66,10 @@ public class ExecutorPropertyTests
     [Test]
     [Arguments(42)]
     [Arguments(2026)]
-    public async Task Run_random_graphs_cancelled_by_one_target_cancel_every_later_level(int seed)
+    [Timeout(60_000)]
+    public async Task Run_random_graphs_cancelled_by_one_target_cancel_every_later_level(int seed, CancellationToken cancellationToken)
     {
+        var cancelledBeforeALaterLevel = 0;
         string[] results = ["Ok", "Ok", "Ok", "Ok", "Ok", "Ok", "ToolFailed", "Cancelled", "Throw", "ThrowCanceled"];
         var rng = new Random(seed);
         for (var run = 0; run < 200; run++)
@@ -102,10 +104,14 @@ public class ExecutorPropertyTests
                 foreach (var t in plan.Levels[l])
                     level[t.Name] = l;
 
-            var reports = await Executor.Run(plan, cts.Token);
+            var reports = await Executor.Run(plan, cts.Token).WaitAsync(cancellationToken);
 
+            await Assert.That(string.Join(",", reports.Select(r => r.Target.Name)))
+                .IsEqualTo(string.Join(",", plan.Levels.SelectMany(l => l).Select(t => t.Name))).Because(context);
             var outcome = reports.ToDictionary(r => r.Target.Name, r => ExecutorTests.CaseName(r.Outcome));
             var cancelLevel = cts.IsCancellationRequested ? level[$"t{canceller}"] : int.MaxValue;
+            if (cancelLevel < plan.Levels.Count - 1)
+                cancelledBeforeALaterLevel++;
             for (var i = 0; i < size; i++)
             {
                 var target = targets[i];
@@ -128,8 +134,12 @@ public class ExecutorPropertyTests
                 else
                 {
                     await Assert.That(outcome[target.Name]).IsEqualTo(expected).Because(because);
+                    await Assert.That(ran.Contains(target.Name)).IsEqualTo(allDependenciesSucceeded).Because($"ran: {because}");
                 }
             }
         }
+
+        // The strong assertions above only bite when a cancel lands before a later level.
+        await Assert.That(cancelledBeforeALaterLevel).IsGreaterThan(50).Because($"seed {seed}: runs cancelled before a later level");
     }
 }
