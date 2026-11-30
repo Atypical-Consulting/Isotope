@@ -7,6 +7,9 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/Atypical-Consulting/Isotope</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://atypical-consulting.github.io/Isotope/</PackageProjectUrl>
+    <PackageTags>build;build-automation;ci;native-aot;nuke</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- C#-only library (C# 15 unions): VB keyword clashes such as `Step` do not matter. -->
     <NoWarn>$(NoWarn);CA1716</NoWarn>

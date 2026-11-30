@@ -39,7 +39,7 @@
   `deps` → Dependencies; `chore`/`style`/`test` are hidden and cut no release. Derive the type from the issue label
   (`bug`→`fix`, `enhancement`→`feat`); title ends in `(#issue)`; squash appends `(#PR)`
 - **Releases:** release-please (`.github/workflows/release-please.yml`) keeps a release PR open on `main`; merging it tags
-  `vX.Y.Z`, writes `CHANGELOG.md` and `<Version>` in `src/Isotope/Isotope.csproj`, and attaches the `.nupkg` to the Release.
+  `vX.Y.Z`, writes `CHANGELOG.md` and `<Version>` in `src/Isotope/Isotope.csproj`, publishes the `.nupkg` to nuget.org (Trusted Publishing via OIDC, `NUGET_USER` secret) and attaches it to the Release.
   Never edit `<Version>` or `CHANGELOG.md` by hand.
 - **Branch naming:** `feat/<issue>-<slug>` · `fix/<issue>-<slug>`
 
