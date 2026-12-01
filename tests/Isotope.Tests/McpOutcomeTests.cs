@@ -64,4 +64,9 @@ public class McpOutcomeTests
     public async Task Entry_MissingParameter_gives_the_parameter_name() =>
         await Assert.That(Entry(new MissingParameter("api-key")))
             .IsEqualTo("""{"name":"x","outcome":"missingParameter","parameter":"api-key"}""");
+
+    [Test]
+    public async Task Entry_CheckFailed_gives_the_reason() =>
+        await Assert.That(Entry(new CheckFailed("Coverage 92.85% is below the 95% threshold")))
+            .IsEqualTo("""{"name":"x","outcome":"checkFailed","reason":"Coverage 92.85% is below the 95% threshold"}""");
 }

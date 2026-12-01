@@ -45,6 +45,7 @@ public static class Executor
                 ToolTimedOut timedOut => timedOut,
                 ToolNotFound notFound => notFound,
                 MissingParameter missing => missing,
+                CheckFailed check => check,
                 null => new Crashed(new InvalidOperationException($"target '{target.Name}' returned default(Step)")),
             };
             return new TargetReport(target, outcome);

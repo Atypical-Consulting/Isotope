@@ -207,6 +207,7 @@ public class ExecutorTests
         ToolTimedOut => "ToolTimedOut",
         ToolNotFound => "ToolNotFound",
         MissingParameter => "MissingParameter",
+        CheckFailed => "CheckFailed",
         null => "null",
     };
 
@@ -409,5 +410,16 @@ public class ExecutorTests
         });
 
         await Assert.That(Shape(await Executor.Run(PlanOf(compile), cts.Token))).IsEqualTo("compile:Cancelled");
+    }
+
+    [Test]
+    public async Task Run_action_returns_CheckFailed_gives_CheckFailed_with_same_reason_and_dependent_Skipped()
+    {
+        var coverage = new Target("coverage", _ => Task.FromResult<Step>(new CheckFailed("Coverage 92.85% is below the 95% threshold")));
+
+        var reports = await RunReports(T("pack", coverage));
+
+        await Assert.That(Shape(reports)).IsEqualTo("coverage:CheckFailed, pack:Skipped");
+        await Assert.That((OutcomeOf(reports, "coverage").Value as CheckFailed)?.Reason).IsEqualTo("Coverage 92.85% is below the 95% threshold");
     }
 }
