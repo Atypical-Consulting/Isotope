@@ -4,8 +4,6 @@
 
 An Isotope build is one C# file at the root of your repository. You run it with `dotnet run build.cs`. There is no bootstrap script and no build project to maintain.
 
-> **Isotope is pre-release.** v0.1 is in progress and not on NuGet yet, so this guide references the library from a clone of the repository. Everything on this page runs against the code on `main` today.
-
 ## Install the .NET 11 SDK
 
 Isotope targets .NET 11 and uses C# 15 `union` types. Install the .NET 11 SDK from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/11.0), then check the version:
@@ -19,13 +17,13 @@ File-based apps (`dotnet run file.cs` and the `#:` directives) ship with the SDK
 
 ## Reference Isotope
 
-Clone Isotope next to your repository:
+Isotope is the [Isotope package on NuGet](https://www.nuget.org/packages/Isotope). Your build file references it with one directive on its first line, and the first `dotnet run` restores it from nuget.org:
 
-```bash title="Shell"
-git clone https://github.com/Atypical-Consulting/Isotope.git
+```csharp title="build.cs"
+#:package Isotope@0.1.0
 ```
 
-Your build file will point at the library project with a `#:project` directive. Once v0.1 is published, that one line becomes `#:package Isotope@0.1.0` and the clone is no longer needed.
+Working from a clone of Isotope, to try a change before it is released? Replace that line with `#:project <clone>/src/Isotope/Isotope.csproj`.
 
 ## Write build.cs
 
@@ -42,7 +40,7 @@ my-app/
 Each target is a `Target` record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest.
 
 ```csharp title="build.cs"
-#:project ../Isotope/src/Isotope/Isotope.csproj
+#:package Isotope@0.1.0
 using Isotope;
 
 var p = new Params(args);
@@ -136,11 +134,3 @@ error: unknown target 'deploy' (run with no arguments to list them)
 ```
 
 Read [Failures are values](https://atypical-consulting.github.io/Isotope/concepts.html#failures) for why, and [Executor.Run](https://atypical-consulting.github.io/Isotope/api.html#executor-run) to drive the plan yourself.
-
-## Once v0.1 is on NuGet
-
-Only the first line changes. Drop the clone and reference the package:
-
-```csharp title="build.cs"
-#:package Isotope@0.1.0
-```

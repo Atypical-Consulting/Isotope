@@ -99,7 +99,6 @@
       <li><a href="#write">Write build.cs</a></li>
       <li><a href="#run">Run it</a></li>
       <li><a href="#fail">When a step fails</a></li>
-      <li><a href="#next">Once v0.1 is on NuGet</a></li>
     </ol>
     <ul class="toc__pages" aria-label="Documentation">
       <li><a href="getting-started.html" aria-current="page">Get started</a></li>
@@ -113,10 +112,6 @@
     <h1>Get started</h1>
     <p class="lede">An Isotope build is one C# file at the root of your repository. You run it with <code>dotnet run build.cs</code>. There is no bootstrap script and no build project to maintain.</p>
 
-    <div class="note note--soon">
-      <p><strong>Isotope is pre-release.</strong> v0.1 is in progress and not on NuGet yet, so this guide references the library from a clone of the repository. Everything on this page runs against the code on <code>main</code> today.</p>
-    </div>
-
     <h2 id="sdk">Install the .NET 11 SDK</h2>
     <p>Isotope targets .NET 11 and uses C# 15 <code>union</code> types. Install the .NET 11 SDK from <a href="https://dotnet.microsoft.com/download/dotnet/11.0">dotnet.microsoft.com</a>, then check the version:</p>
 <pre data-label="Shell"><code>dotnet --version
@@ -124,9 +119,9 @@
     <p>File-based apps (<code>dotnet run file.cs</code> and the <code>#:</code> directives) ship with the SDK. Nothing else to install.</p>
 
     <h2 id="reference">Reference Isotope</h2>
-    <p>Clone Isotope next to your repository:</p>
-<pre data-label="Shell"><code>git clone https://github.com/Atypical-Consulting/Isotope.git</code></pre>
-    <p>Your build file will point at the library project with a <code>#:project</code> directive. Once v0.1 is published, that one line becomes <code>#:package Isotope@0.1.0</code> and the clone is no longer needed.</p>
+    <p>Isotope is the <a href="https://www.nuget.org/packages/Isotope">Isotope package on NuGet</a>. Your build file references it with one directive on its first line, and the first <code>dotnet run</code> restores it from nuget.org:</p>
+<pre data-label="build.cs"><code>#:package Isotope@0.1.0</code></pre>
+    <p>Working from a clone of Isotope, to try a change before it is released? Replace that line with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code>.</p>
 
     <h2 id="write">Write build.cs</h2>
     <p>Create <code>build.cs</code> at the root of your repository, next to the solution file. Keep it out of any folder that holds a <code>.csproj</code>: the SDK would compile it into that project and refuse the <code>#:</code> directives.</p>
@@ -136,7 +131,7 @@
   src/Hello/Hello.csproj
   tests/Hello.Tests/Hello.Tests.csproj</code></pre>
     <p>Each target is a <code>Target</code> record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one. <code>Params</code> reads options from the command line, and <code>Build.Run</code> does the rest.</p>
-<pre data-label="build.cs"><code>#:project ../Isotope/src/Isotope/Isotope.csproj
+<pre data-label="build.cs"><code>#:package Isotope@0.1.0
 using Isotope;
 
 var p = new Params(args);
@@ -204,10 +199,6 @@ SKIP   publish: dependency 'test' did not succeed</code></pre>
     <p>A tool that is not installed gives <code>ToolNotFound</code>, a timeout gives <code>ToolTimedOut</code>, Ctrl+C gives <code>Cancelled</code> for the targets that had not started and for running ones that stop on the cancelled token (by returning <code>Cancelled</code> or throwing <code>OperationCanceledException</code>, bare or wrapped in an <code>AggregateException</code> by a blocking wait), and any other exception thrown by a target's own code is caught and reported as <code>Crashed</code>. An unknown target name stops before anything runs, with the reason on standard error:</p>
 <pre data-label="Output"><code>error: unknown target 'deploy' (run with no arguments to list them)</code></pre>
     <p>Read <a href="concepts.html#failures">Failures are values</a> for why, and <a href="api.html#executor-run">Executor.Run</a> to drive the plan yourself.</p>
-
-    <h2 id="next">Once v0.1 is on NuGet</h2>
-    <p>Only the first line changes. Drop the clone and reference the package:</p>
-<pre data-label="build.cs"><code>#:package Isotope@0.1.0</code></pre>
 
     <nav class="next" aria-label="Next">
       <a class="btn btn--primary" href="concepts.html">Read the concepts</a>

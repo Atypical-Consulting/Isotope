@@ -143,7 +143,7 @@
 
   <main id="main" class="prose">
     <h1>API reference</h1>
-    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>, which ships in its own package. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:project ../Isotope/src/Isotope/Isotope.csproj</code> above it as in <a href="getting-started.html#reference">Get started</a> (for <code>IsotopeMcp</code>, the <code>Isotope.Mcp</code> project instead, as <a href="#isotopemcp-run">its section</a> says).</p>
+    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>, which ships in its own package. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:package Isotope@0.1.0</code> above it as in <a href="getting-started.html#reference">Get started</a> (for <code>IsotopeMcp</code>, <code>#:package Isotope.Mcp@0.1.0</code> instead, as <a href="#isotopemcp-run">its section</a> says). A member added on <code>main</code> since the latest release is not in that package yet: until the next one, reference a clone with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code>.</p>
 
     <!-- ============================================================ Target -->
     <h2 id="target"><code>Target</code></h2>
@@ -526,7 +526,7 @@ dotnet run build.cs -- test --configuration Debug</code></pre>
       <li><strong>Standard output</strong> carries the protocol in <code>--mcp</code> mode, so <code>Console.Out</code> is redirected to standard error until <code>Run</code> returns: a target or <code>Sh.Run</code> printing through it cannot corrupt the stream. Print nothing to standard output before calling <code>Run</code>: that output would still reach the client.</li>
       <li><strong>Tools</strong>: the three tools below, each with an <code>outputSchema</code>: two read-only ones and <code>isotope_run</code>. A result carries <code>structuredContent</code> and the same JSON as a text block. Target names match ignoring case, as on the command line.</li>
     </ul>
-    <p><code>Isotope.Mcp</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.Mcp@0.1.0</code> above the example, or <code>#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj</code> before the first release. Setting it up in a client: <a href="agents.html">Use Isotope from an agent</a>.</p>
+    <p><code>Isotope.Mcp</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.Mcp@0.1.0</code> above the example. Setting it up in a client: <a href="agents.html">Use Isotope from an agent</a>.</p>
 <pre data-label="Example"><code>using Isotope;
 using Isotope.Mcp;
 

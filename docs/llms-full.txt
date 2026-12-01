@@ -4,8 +4,6 @@
 
 An Isotope build is one C# file at the root of your repository. You run it with `dotnet run build.cs`. There is no bootstrap script and no build project to maintain.
 
-> **Isotope is pre-release.** v0.1 is in progress and not on NuGet yet, so this guide references the library from a clone of the repository. Everything on this page runs against the code on `main` today.
-
 ## Install the .NET 11 SDK
 
 Isotope targets .NET 11 and uses C# 15 `union` types. Install the .NET 11 SDK from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/11.0), then check the version:
@@ -19,13 +17,13 @@ File-based apps (`dotnet run file.cs` and the `#:` directives) ship with the SDK
 
 ## Reference Isotope
 
-Clone Isotope next to your repository:
+Isotope is the [Isotope package on NuGet](https://www.nuget.org/packages/Isotope). Your build file references it with one directive on its first line, and the first `dotnet run` restores it from nuget.org:
 
-```bash title="Shell"
-git clone https://github.com/Atypical-Consulting/Isotope.git
+```csharp title="build.cs"
+#:package Isotope@0.1.0
 ```
 
-Your build file will point at the library project with a `#:project` directive. Once v0.1 is published, that one line becomes `#:package Isotope@0.1.0` and the clone is no longer needed.
+Working from a clone of Isotope, to try a change before it is released? Replace that line with `#:project <clone>/src/Isotope/Isotope.csproj`.
 
 ## Write build.cs
 
@@ -42,7 +40,7 @@ my-app/
 Each target is a `Target` record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest.
 
 ```csharp title="build.cs"
-#:project ../Isotope/src/Isotope/Isotope.csproj
+#:package Isotope@0.1.0
 using Isotope;
 
 var p = new Params(args);
@@ -136,14 +134,6 @@ error: unknown target 'deploy' (run with no arguments to list them)
 ```
 
 Read [Failures are values](https://atypical-consulting.github.io/Isotope/concepts.html#failures) for why, and [Executor.Run](https://atypical-consulting.github.io/Isotope/api.html#executor-run) to drive the plan yourself.
-
-## Once v0.1 is on NuGet
-
-Only the first line changes. Drop the clone and reference the package:
-
-```csharp title="build.cs"
-#:package Isotope@0.1.0
-```
 
 <!-- Generated from concepts.html by scripts/gen-llms.cs. Do not edit: edit the page, then run the script. -->
 
@@ -249,7 +239,7 @@ Wrappers look friendly, but every one of them has to follow every release of the
 
 ## One file, no bootstrap
 
-A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:project` (today) or `#:package` (from v0.1) directive at the top of the file brings in Isotope.
+A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:package Isotope@0.1.0` directive at the top of the file brings in Isotope from NuGet.
 
 ## Isotope and NUKE
 
@@ -272,7 +262,7 @@ A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's f
 
 # API reference
 
-Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:project ../Isotope/src/Isotope/Isotope.csproj` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, the `Isotope.Mcp` project instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says).
+Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.1.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.1.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj`.
 
 ## `Target`
 
@@ -746,7 +736,7 @@ Serves a build’s targets to an agent over the [Model Context Protocol](https:/
 - **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
 - **Tools**: the three tools below, each with an `outputSchema`: two read-only ones and `isotope_run`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
 
-`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.1.0` above the example, or `#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj` before the first release. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
+`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.1.0` above the example. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
 ```csharp title="Example"
 using Isotope;
@@ -817,11 +807,9 @@ Each entry has the target’s `name`, an `outcome` naming the [`TargetOutcome`](
 
 An agent that runs `dotnet run build.cs -- test` gets a log back and has to guess from the text what failed. With `Isotope.Mcp`, the same build answers over the [Model Context Protocol](https://modelcontextprotocol.io/): each target comes back as a typed outcome, with the tool that failed, its exit code, the tail of its output, and the targets skipped because of it.
 
-> **Isotope is pre-release.** `Isotope.Mcp` ships with `Isotope`, at the same version. Until v0.1 is on NuGet, replace the `#:package` line below with `#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj`, pointing at a clone as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference).
-
 ## Change one line in build.cs
 
-Reference `Isotope.Mcp` instead of `Isotope` (it brings `Isotope` in), and return [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `Build.Run`. The targets do not change.
+Reference the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) instead of `Isotope` (it ships with `Isotope`, at the same version, and brings it in), and return [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `Build.Run`. The targets do not change.
 
 ```csharp title="build.cs"
 #:package Isotope.Mcp@0.1.0
