@@ -25,6 +25,7 @@ public class ReporterTests
         yield return () => (new MissingParameter("api-key"), "FAIL   test: missing parameter 'api-key'");
         yield return () => (new CheckFailed("Coverage 92.85% is below the 95% threshold"), "FAIL   test: Coverage 92.85% is below the 95% threshold");
         yield return () => (new CheckFailed("2 files differ:\r\nREADME.md\nbuild.cs"), "FAIL   test: 2 files differ: README.md build.cs");
+        yield return () => (new CheckFailed(null!), "FAIL   test: "); // a null reason still reports, never throws
     }
 
     [Test]
