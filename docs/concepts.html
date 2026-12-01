@@ -142,7 +142,7 @@ publish: skipped, dependency 'test' did not succeed</code></pre>
 
     <h2 id="failures">Failures are values</h2>
     <p>A build fails all the time, and for ordinary reasons: a test is red, a tool is missing, a step runs too long. Isotope treats those as results, not as exceptions. The work of a target returns a <code>Step</code>, a C# 15 <code>union</code>:</p>
-<pre data-label="C#"><code>public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);</code></pre>
+<pre data-label="C#"><code>public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);</code></pre>
     <p>Each case is a record with the data that case needs: <code>ToolFailed</code> has the tool, the exit code and the tail of its output, <code>ToolTimedOut</code> has how long it ran. You handle them with a <code>switch</code>, and the compiler checks that you named every case. Leave one out and you get warning CS8509, which a project with <code>TreatWarningsAsErrors</code> turns into a build error:</p>
 <pre data-label="C#"><code>static string Describe(Step step) =&gt; step switch
 {
@@ -152,6 +152,7 @@ publish: skipped, dependency 'test' did not succeed</code></pre>
     ToolTimedOut t =&gt; $"{t.Tool} was killed after {t.After.TotalSeconds}s",
     ToolNotFound n =&gt; $"{n.Tool} is not installed",
     MissingParameter p =&gt; $"--{p.Name} is required",
+    CheckFailed c =&gt; c.Reason,
 };</code></pre>
     <p>The executor reports each target as a <code>TargetOutcome</code>, a second flat union: <code>Succeeded</code> (with the duration), <code>Skipped</code> (with the reason), <code>Crashed</code>, and the failure cases of <code>Step</code> passed through as they are.</p>
     <p>Exceptions are kept for bugs. A missing working directory passed to <code>Sh.Run</code> throws, because that is a mistake in the build script, not an outcome of the build. An exception thrown by a target's own code never escapes <code>Executor.Run</code>: it is reported as <code>Crashed</code>, holding the exception. The one exception is a cancellation: an <code>OperationCanceledException</code> thrown after the run's token was cancelled (or an <code>AggregateException</code> holding only such exceptions, as a blocking <code>.Wait()</code> throws) is reported <code>Cancelled</code>, because the target honoured the token rather than failed.</p>

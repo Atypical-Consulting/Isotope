@@ -103,6 +103,7 @@
           <li><a href="#tooltimedout">ToolTimedOut</a></li>
           <li><a href="#toolnotfound">ToolNotFound</a></li>
           <li><a href="#missingparameter">MissingParameter</a></li>
+          <li><a href="#checkfailed">CheckFailed</a></li>
         </ul>
       </li>
       <li><a href="#sh-run">Sh.Run</a></li>
@@ -171,8 +172,8 @@ Console.WriteLine(step.Value);                <span class="c">// Ok { }</span></
 
     <!-- ============================================================== Step -->
     <h2 id="step"><code>Step</code></h2>
-<pre class="sig">public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);</pre>
-    <p>What a target's work returns. A C# 15 union: a value of one of its six case types. Assign a case directly (<code>Step s = new Ok();</code>) and match it with a <code>switch</code>; the compiler warns (CS8509) when a case is not handled. Never use <code>default(Step)</code>: its <code>Value</code> is <code>null</code>, and the executor reports it as <code>Crashed</code>.</p>
+<pre class="sig">public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);</pre>
+    <p>What a target's work returns. A C# 15 union: a value of one of its seven case types. Assign a case directly (<code>Step s = new Ok();</code>) and match it with a <code>switch</code>; the compiler warns (CS8509) when a case is not handled. Never use <code>default(Step)</code>: its <code>Value</code> is <code>null</code>, and the executor reports it as <code>Crashed</code>.</p>
 <pre data-label="Example"><code>Step failed = new ToolFailed("dotnet", 1, "Build FAILED.");
 Console.WriteLine(Describe(failed)); <span class="c">// dotnet exited with 1: Build FAILED.</span>
 
@@ -184,6 +185,7 @@ static string Describe(Step step) =&gt; step switch
     ToolTimedOut t =&gt; $"{t.Tool} was killed after {t.After.TotalSeconds}s",
     ToolNotFound n =&gt; $"{n.Tool} is not installed",
     MissingParameter p =&gt; $"--{p.Name} is required",
+    CheckFailed c =&gt; c.Reason,
 };</code></pre>
 
     <h3 id="ok"><code>Ok</code></h3>
@@ -217,6 +219,7 @@ static string Describe(Step step) =&gt; step switch
     new ToolTimedOut("dotnet", TimeSpan.FromMinutes(10)),
     new ToolNotFound("docker"),
     new MissingParameter("api-key"),
+    new CheckFailed("Coverage 92.85% is below the 95% threshold"),
 ];
 foreach (var s in steps) Console.WriteLine(s.Value);
 <span class="c">// Ok { }
@@ -224,7 +227,21 @@ foreach (var s in steps) Console.WriteLine(s.Value);
 // ToolFailed { Tool = dotnet, ExitCode = 1, OutputTail = error CS1002: ; expected }
 // ToolTimedOut { Tool = dotnet, After = 00:10:00 }
 // ToolNotFound { Tool = docker }
-// MissingParameter { Name = api-key }</span></code></pre>
+// MissingParameter { Name = api-key }
+// CheckFailed { Reason = Coverage 92.85% is below the 95% threshold }</span></code></pre>
+
+    <h3 id="checkfailed"><code>CheckFailed</code></h3>
+<pre class="sig">public sealed record CheckFailed(string Reason);</pre>
+    <p>A check in the target's own code failed, and no tool exited: a coverage or size gate, a version or manifest consistency check, a parsed value out of range. <code>Reason</code> says what failed; <a href="#reporter-write"><code>Reporter.Write</code></a> prints it after the target's name. Return it instead of a <code>ToolFailed</code> with a made-up tool and exit code.</p>
+<pre data-label="Example"><code>Console.WriteLine(Gate(92.85, 95).Value);
+<span class="c">// CheckFailed { Reason = Coverage 92.85% is below the 95% threshold }</span>
+
+static Step Gate(double percent, double threshold)
+{
+    if (percent &lt; threshold)
+        return new CheckFailed(FormattableString.Invariant($"Coverage {percent:F2}% is below the {threshold}% threshold"));
+    return new Ok();
+}</code></pre>
 
     <!-- ============================================================ Sh.Run -->
     <h2 id="sh-run"><code>Sh.Run</code></h2>
@@ -280,6 +297,7 @@ Console.WriteLine(step switch
     ToolTimedOut timedOut =&gt; $"{timedOut.Tool} ran longer than {timedOut.After}",
     ToolNotFound notFound =&gt; $"{notFound.Tool} is not installed",
     MissingParameter missing =&gt; $"--{missing.Name} is required",
+    CheckFailed check =&gt; check.Reason,
 });
 
 <span class="c">// Capture the output instead of printing it.</span>
@@ -340,7 +358,7 @@ static Task&lt;Step&gt; Done(CancellationToken ct) =&gt; Task.FromResult&lt;Step
     <ul>
       <li><strong>Level by level.</strong> Every target of a level starts at once, each on the thread pool; the next level starts when the whole level has finished.</li>
       <li><strong>Dependencies must succeed.</strong> A target runs only if every dependency ended <code>Succeeded</code>. Otherwise it is <code>Skipped("dependency '&lt;name&gt;' did not succeed")</code>, naming its first such dependency. Independent targets keep running after a failure elsewhere.</li>
-      <li><strong>Step results pass through.</strong> <code>Ok</code> becomes <code>Succeeded</code> with the action's duration; <code>Cancelled</code>, <code>ToolFailed</code>, <code>ToolTimedOut</code>, <code>ToolNotFound</code> and <code>MissingParameter</code> are reported as they are.</li>
+      <li><strong>Step results pass through.</strong> <code>Ok</code> becomes <code>Succeeded</code> with the action's duration; <code>Cancelled</code>, <code>ToolFailed</code>, <code>ToolTimedOut</code>, <code>ToolNotFound</code>, <code>MissingParameter</code> and <code>CheckFailed</code> are reported as they are.</li>
       <li><strong>Exceptions become <code>Crashed</code>.</strong> An exception thrown by a target's work, synchronously or from its task, is reported as <code>Crashed</code> holding that exception. It never escapes <code>Executor.Run</code>. So does a <code>default(Step)</code>. The one exception is a cancellation, below.</li>
       <li><strong>Cancellation.</strong> Once <code>ct</code> is cancelled, targets not yet started are reported <code>Cancelled</code>. Running targets receive <code>ct</code> and decide for themselves: one that returns <code>Cancelled</code>, or throws <code>OperationCanceledException</code> (or a subclass such as <code>TaskCanceledException</code>) while <code>ct</code> is cancelled, is reported <code>Cancelled</code>. So is an <code>AggregateException</code> holding at least one <code>OperationCanceledException</code> and nothing else (nested aggregates are flattened), which is how a blocking wait (<code>.Wait()</code>, <code>.Result</code>) surfaces the same cancellation; one that also holds another exception stays <code>Crashed</code>. An <code>OperationCanceledException</code> thrown while <code>ct</code> is not cancelled, such as the action's own timeout, is still <code>Crashed</code>.</li>
       <li><strong>Plan order.</strong> Reports come back in plan order, level by level.</li>
@@ -365,6 +383,7 @@ foreach (var report in await Executor.Run(plan))
         ToolTimedOut t =&gt; $"{t.Tool} timed out after {t.After}",
         ToolNotFound n =&gt; $"{n.Tool} not found",
         MissingParameter m =&gt; $"missing parameter {m.Name}",
+        CheckFailed c =&gt; $"check failed: {c.Reason}",
     };
     Console.WriteLine($"{report.Target.Name}: {line}");
 }
@@ -382,7 +401,7 @@ test: skipped: dependency 'compile' did not succeed</code></pre>
     <!-- ==================================================== TargetOutcome -->
     <h2 id="targetoutcome"><code>TargetOutcome</code></h2>
 <pre class="sig">public union TargetOutcome(Succeeded, Skipped, Cancelled, Crashed,
-                           ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);</pre>
+                           ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);</pre>
     <p>How a target ended in a run. It reuses the failure cases of <a href="#step"><code>Step</code></a> and adds three of its own. A <code>switch</code> without a discard arm makes any future case a compile-time warning until it is handled.</p>
 
     <h3 id="succeeded"><code>Succeeded</code></h3>
@@ -423,10 +442,11 @@ if (Planner.Plan([flaky]).Value is ExecutionPlan plan)
           <tr><td><code>ToolTimedOut</code></td><td><code>FAIL   test: dotnet timed out after 90 s</code></td></tr>
           <tr><td><code>ToolNotFound</code></td><td><code>FAIL   pack: nuget not found</code></td></tr>
           <tr><td><code>MissingParameter</code></td><td><code>FAIL   push: missing parameter 'api-key'</code></td></tr>
+          <tr><td><code>CheckFailed</code></td><td><code>FAIL   coverage: Coverage 92.85% is below the 95% threshold</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p>Under a <code>ToolFailed</code> line come the lines of its <code>OutputTail</code> (<code>Sh.Run</code> keeps the tool's last 20 output lines; a tail you build yourself is printed whole), indented by four spaces and written as the tool printed them, so the cause stays next to its target even when targets running in parallel interleaved their streamed output. A blank tail adds nothing. A multi-line exception message is joined onto one line.</p>
+    <p>Under a <code>ToolFailed</code> line come the lines of its <code>OutputTail</code> (<code>Sh.Run</code> keeps the tool's last 20 output lines; a tail you build yourself is printed whole), indented by four spaces and written as the tool printed them, so the cause stays next to its target even when targets running in parallel interleaved their streamed output. A blank tail adds nothing. A multi-line exception message or check reason is joined onto one line.</p>
 <pre data-label="Example"><code>Target compile = new("compile", ct =&gt; Task.FromResult&lt;Step&gt;(new ToolFailed("dotnet", 1, "error CS1002")));
 Target test    = new("test",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()), compile);
 Target lint    = new("lint",    ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
@@ -565,6 +585,7 @@ dotnet run build.cs -- --mcp      <span class="c"># serves the targets to an MCP
           <tr><td><code>toolTimedOut</code></td><td><code>tool</code>, <code>afterMs</code></td></tr>
           <tr><td><code>toolNotFound</code></td><td><code>tool</code></td></tr>
           <tr><td><code>missingParameter</code></td><td><code>parameter</code>: the missing parameter&rsquo;s name (<code>name</code> is the target&rsquo;s)</td></tr>
+          <tr><td><code>checkFailed</code></td><td><code>reason</code>: what failed</td></tr>
         </tbody>
       </table>
     </div>
