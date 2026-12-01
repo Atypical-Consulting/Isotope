@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles one generated wrapper (out/<Tool>.g.cs) with the repo's Directory.Build.props:
+       warnings as errors, latest-recommended analyzers, AOT-compatible. dotnet build -p:Tool=Dotnet -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DefineConstants>$(DefineConstants);TOOL_$(Tool)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../out/$(Tool).g.cs" />
+  </ItemGroup>
+</Project>

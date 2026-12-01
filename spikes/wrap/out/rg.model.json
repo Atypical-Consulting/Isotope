@@ -1,0 +1,1151 @@
+{
+  "tool": "rg",
+  "version": "ripgrep 16.0.0",
+  "commands": [
+    {
+      "command": "",
+      "options": [
+        {
+          "names": [
+            "-e",
+            "--regexp"
+          ],
+          "emit": "--regexp",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-f",
+            "--file"
+          ],
+          "emit": "--file",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--in"
+          ],
+          "emit": "--in",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--in0"
+          ],
+          "emit": "--in0",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--pre"
+          ],
+          "emit": "--pre",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--pre-glob"
+          ],
+          "emit": "--pre-glob",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-z",
+            "--search-zip"
+          ],
+          "emit": "--search-zip",
+          "negName": "--no-search-zip",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-s",
+            "--case-sensitive"
+          ],
+          "emit": "--case-sensitive",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--crlf"
+          ],
+          "emit": "--crlf",
+          "negName": "--no-crlf",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--dfa-size-limit"
+          ],
+          "emit": "--dfa-size-limit",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-E",
+            "--encoding"
+          ],
+          "emit": "--encoding",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--engine"
+          ],
+          "emit": "--engine",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--fixed-strings"
+          ],
+          "emit": "--fixed-strings",
+          "negName": "--no-fixed-strings",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-i",
+            "--ignore-case"
+          ],
+          "emit": "--ignore-case",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--invert-match"
+          ],
+          "emit": "--invert-match",
+          "negName": "--no-invert-match",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-x",
+            "--line-regexp"
+          ],
+          "emit": "--line-regexp",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--max-bytes"
+          ],
+          "emit": "--max-bytes",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "-m",
+            "--max-count"
+          ],
+          "emit": "--max-count",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--mmap"
+          ],
+          "emit": "--mmap",
+          "negName": "--no-mmap",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-U",
+            "--multiline"
+          ],
+          "emit": "--multiline",
+          "negName": "--no-multiline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--multiline-dotall"
+          ],
+          "emit": "--multiline-dotall",
+          "negName": "--no-multiline-dotall",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-unicode"
+          ],
+          "emit": "--no-unicode",
+          "negName": "--unicode",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--null-data"
+          ],
+          "emit": "--null-data",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-P",
+            "--pcre2"
+          ],
+          "emit": "--pcre2",
+          "negName": "--no-pcre2",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--regex-size-limit"
+          ],
+          "emit": "--regex-size-limit",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-S",
+            "--smart-case"
+          ],
+          "emit": "--smart-case",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--stop-on-nonmatch"
+          ],
+          "emit": "--stop-on-nonmatch",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-a",
+            "--text"
+          ],
+          "emit": "--text",
+          "negName": "--no-text",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--threads"
+          ],
+          "emit": "--threads",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "-w",
+            "--word-regexp"
+          ],
+          "emit": "--word-regexp",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--auto-hybrid-regex"
+          ],
+          "emit": "--auto-hybrid-regex",
+          "negName": "--no-auto-hybrid-regex",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-pcre2-unicode"
+          ],
+          "emit": "--no-pcre2-unicode",
+          "negName": "--pcre2-unicode",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--binary"
+          ],
+          "emit": "--binary",
+          "negName": "--no-binary",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-L",
+            "--follow"
+          ],
+          "emit": "--follow",
+          "negName": "--no-follow",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--glob"
+          ],
+          "emit": "--glob",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--glob-case-insensitive"
+          ],
+          "emit": "--glob-case-insensitive",
+          "negName": "--no-glob-case-insensitive",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-G",
+            "--glob-not"
+          ],
+          "emit": "--glob-not",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-",
+            "--hidden"
+          ],
+          "emit": "--hidden",
+          "negName": "--no-hidden",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--iglob"
+          ],
+          "emit": "--iglob",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-file"
+          ],
+          "emit": "--ignore-file",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-file-case-insensitive"
+          ],
+          "emit": "--ignore-file-case-insensitive",
+          "negName": "--no-ignore-file-case-insensitive",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-d",
+            "--max-depth"
+          ],
+          "emit": "--max-depth",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--max-filesize"
+          ],
+          "emit": "--max-filesize",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-ignore"
+          ],
+          "emit": "--no-ignore",
+          "negName": "--ignore",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-ignore-dot"
+          ],
+          "emit": "--no-ignore-dot",
+          "negName": "--ignore-dot",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-ignore-exclude"
+          ],
+          "emit": "--no-ignore-exclude",
+          "negName": "--ignore-exclude",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-ignore-files"
+          ],
+          "emit": "--no-ignore-files",
+          "negName": "--ignore-files",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-ignore-global"
+          ],
+          "emit": "--no-ignore-global",
+          "negName": "--ignore-global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-ignore-parent"
+          ],
+          "emit": "--no-ignore-parent",
+          "negName": "--ignore-parent",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-ignore-vcs"
+          ],
+          "emit": "--no-ignore-vcs",
+          "negName": "--ignore-vcs",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-require-git"
+          ],
+          "emit": "--no-require-git",
+          "negName": "--require-git",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--one-file-system"
+          ],
+          "emit": "--one-file-system",
+          "negName": "--no-one-file-system",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-t",
+            "--type"
+          ],
+          "emit": "--type",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-T",
+            "--type-not"
+          ],
+          "emit": "--type-not",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--type-add"
+          ],
+          "emit": "--type-add",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--type-clear"
+          ],
+          "emit": "--type-clear",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-u",
+            "--unrestricted"
+          ],
+          "emit": "--unrestricted",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-A",
+            "--after-context"
+          ],
+          "emit": "--after-context",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "-B",
+            "--before-context"
+          ],
+          "emit": "--before-context",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--block-buffered"
+          ],
+          "emit": "--block-buffered",
+          "negName": "--no-block-buffered",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-b",
+            "--byte-offset"
+          ],
+          "emit": "--byte-offset",
+          "negName": "--no-byte-offset",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--colors"
+          ],
+          "emit": "--colors",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--column"
+          ],
+          "emit": "--column",
+          "negName": "--no-column",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-C",
+            "--context"
+          ],
+          "emit": "--context",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--context-separator"
+          ],
+          "emit": "--context-separator",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--field-context-separator"
+          ],
+          "emit": "--field-context-separator",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--field-match-separator"
+          ],
+          "emit": "--field-match-separator",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--heading"
+          ],
+          "emit": "--heading",
+          "negName": "--no-heading",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--hostname-bin"
+          ],
+          "emit": "--hostname-bin",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--hyperlink-format"
+          ],
+          "emit": "--hyperlink-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-zero"
+          ],
+          "emit": "--include-zero",
+          "negName": "--no-include-zero",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--line-buffered"
+          ],
+          "emit": "--line-buffered",
+          "negName": "--no-line-buffered",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-n",
+            "--line-number"
+          ],
+          "emit": "--line-number",
+          "negName": "--no-line-number",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-M",
+            "--max-columns"
+          ],
+          "emit": "--max-columns",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--max-columns-preview"
+          ],
+          "emit": "--max-columns-preview",
+          "negName": "--no-max-columns-preview",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-0",
+            "--null"
+          ],
+          "emit": "--null",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-o",
+            "--only-matching"
+          ],
+          "emit": "--only-matching",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--path-separator"
+          ],
+          "emit": "--path-separator",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--passthru"
+          ],
+          "emit": "--passthru",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--pretty"
+          ],
+          "emit": "--pretty",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-r",
+            "--replace"
+          ],
+          "emit": "--replace",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--sort"
+          ],
+          "emit": "--sort",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--sortr"
+          ],
+          "emit": "--sortr",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--trim"
+          ],
+          "emit": "--trim",
+          "negName": "--no-trim",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--vimgrep"
+          ],
+          "emit": "--vimgrep",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-H",
+            "--with-filename"
+          ],
+          "emit": "--with-filename",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-I",
+            "--no-filename"
+          ],
+          "emit": "--no-filename",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--sort-files"
+          ],
+          "emit": "--sort-files",
+          "negName": "--no-sort-files",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-c",
+            "--count"
+          ],
+          "emit": "--count",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--count-matches"
+          ],
+          "emit": "--count-matches",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-l",
+            "--files-with-matches"
+          ],
+          "emit": "--files-with-matches",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--files-without-match"
+          ],
+          "emit": "--files-without-match",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "negName": "--no-json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--debug"
+          ],
+          "emit": "--debug",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-ignore-messages"
+          ],
+          "emit": "--no-ignore-messages",
+          "negName": "--ignore-messages",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-messages"
+          ],
+          "emit": "--no-messages",
+          "negName": "--messages",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--stats"
+          ],
+          "emit": "--stats",
+          "negName": "--no-stats",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--trace"
+          ],
+          "emit": "--trace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--files"
+          ],
+          "emit": "--files",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--generate"
+          ],
+          "emit": "--generate",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-config"
+          ],
+          "emit": "--no-config",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--pcre2-version"
+          ],
+          "emit": "--pcre2-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--type-list"
+          ],
+          "emit": "--type-list",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-V",
+            "--version"
+          ],
+          "emit": "--version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    }
+  ]
+}

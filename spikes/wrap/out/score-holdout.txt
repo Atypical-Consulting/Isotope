@@ -1,0 +1,21 @@
+| CLI | version | sampled | fully correct | kind only |
+|---|---|---|---|---|
+| dotnet | 11.0.100 | 10 | 8/10 = 80% | 9/10 |
+| gh | gh version 2.106.0 (2026-11-25) | 10 | 9/10 = 90% | 10/10 |
+| git | git version 2.56.1 | 10 | 7/10 = 70% | 8/10 |
+| docker | Docker version 29.10.1, build c48360f51c | 10 | 10/10 = 100% | 10/10 |
+| kubectl | Client Version: v1.37.3 | 10 | 9/10 = 90% | 10/10 |
+| cargo | cargo 1.98.1 (797e8a9bc 2026-08-05) | 10 | 10/10 = 100% | 10/10 |
+| npm | 11.17.0 | 10 | 10/10 = 100% | 10/10 |
+| rg | ripgrep 16.0.0 | 10 | 9/10 = 90% | 10/10 |
+
+| CLI | command | option | golden | generated |
+|---|---|---|---|---|
+| dotnet | run | launch-profile | value - | value neg - |
+| dotnet | run | no-launch-profile | flag - | value neg - |
+| gh | issue list | state | value enum | value - |
+| git | push | force-with-lease | optional neg - | value neg - |
+| git | push | push-option | value rep neg - | value neg - |
+| git | push | signed | optional neg enum | value neg enum |
+| kubectl | apply | dry-run | value enum | value - |
+| rg |  | unrestricted | flag rep - | flag - |

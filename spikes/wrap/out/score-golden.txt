@@ -1,0 +1,14 @@
+| CLI | version | sampled | fully correct | kind only |
+|---|---|---|---|---|
+| dotnet | 11.0.100 | 15 | 15/15 = 100% | 15/15 |
+| gh | gh version 2.106.0 (2026-11-25) | 15 | 15/15 = 100% | 15/15 |
+| git | git version 2.56.1 | 15 | 14/15 = 93% | 15/15 |
+| docker | Docker version 29.10.1, build c48360f51c | 15 | 15/15 = 100% | 15/15 |
+| kubectl | Client Version: v1.37.3 | 15 | 15/15 = 100% | 15/15 |
+| cargo | cargo 1.98.1 (797e8a9bc 2026-08-05) | 15 | 15/15 = 100% | 15/15 |
+| npm | 11.17.0 | 15 | 15/15 = 100% | 15/15 |
+| rg | ripgrep 16.0.0 | 15 | 15/15 = 100% | 15/15 |
+
+| CLI | command | option | golden | generated |
+|---|---|---|---|---|
+| git | commit | message | value neg - | value rep neg - |

@@ -1,0 +1,8 @@
+Dotnet	compile OK (1s)	build --configuration Release --no-restore
+Gh	compile OK (4s)	pr create --draft --dry-run=false --reviewer a --reviewer b --title t
+Git	compile OK (0s)	commit --all --message msg --no-verify --gpg-sign
+Docker	compile OK (0s)	run --cpus 1.5 --publish 8080:80 --rm alpine
+Kubectl	compile OK (1s)	get --all-namespaces --chunk-size 500 --output json --namespace default pods
+Cargo	compile OK (1s)	build --verbose --verbose --package --release --jobs 4
+Npm	compile OK (0s)	install --omit dev --no-audit --save-dev
+Rg	compile OK (1s)	--regexp foo --hidden --after-context 2 src

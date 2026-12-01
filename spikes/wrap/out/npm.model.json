@@ -1,0 +1,5894 @@
+{
+  "tool": "npm",
+  "version": "11.17.0",
+  "commands": [
+    {
+      "command": "",
+      "options": []
+    },
+    {
+      "command": "access",
+      "options": [
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "adduser",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--scope"
+          ],
+          "emit": "--scope",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--auth-type"
+          ],
+          "emit": "--auth-type",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        }
+      ]
+    },
+    {
+      "command": "approve-scripts",
+      "options": [
+        {
+          "names": [
+            "-a",
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-scripts-pending"
+          ],
+          "emit": "--allow-scripts-pending",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-scripts-pin"
+          ],
+          "emit": "--allow-scripts-pin",
+          "negName": "--no-allow-scripts-pin",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "audit",
+      "options": [
+        {
+          "names": [
+            "--audit-level"
+          ],
+          "emit": "--audit-level",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-f",
+            "--force"
+          ],
+          "emit": "--force",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock-only"
+          ],
+          "emit": "--package-lock-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock"
+          ],
+          "emit": "--package-lock",
+          "negName": "--no-package-lock",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-attestations"
+          ],
+          "emit": "--include-attestations",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "bugs",
+      "options": [
+        {
+          "names": [
+            "--browser"
+          ],
+          "emit": "--browser",
+          "negName": "--no-browser",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "cache",
+      "options": [
+        {
+          "names": [
+            "--cache"
+          ],
+          "emit": "--cache",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "ci",
+      "options": [
+        {
+          "names": [
+            "--install-strategy"
+          ],
+          "emit": "--install-strategy",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--legacy-bundling"
+          ],
+          "emit": "--legacy-bundling",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--global-style"
+          ],
+          "emit": "--global-style",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--strict-peer-deps"
+          ],
+          "emit": "--strict-peer-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-directory"
+          ],
+          "emit": "--allow-directory",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-file"
+          ],
+          "emit": "--allow-file",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-git"
+          ],
+          "emit": "--allow-git",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-remote"
+          ],
+          "emit": "--allow-remote",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-scripts"
+          ],
+          "emit": "--allow-scripts",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-allow-scripts"
+          ],
+          "emit": "--strict-allow-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dangerously-allow-all-scripts"
+          ],
+          "emit": "--dangerously-allow-all-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--audit"
+          ],
+          "emit": "--audit",
+          "negName": "--no-audit",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--fund"
+          ],
+          "emit": "--fund",
+          "negName": "--no-fund",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "config",
+      "options": [
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--editor"
+          ],
+          "emit": "--editor",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-L",
+            "--location"
+          ],
+          "emit": "--location",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-l",
+            "--long"
+          ],
+          "emit": "--long",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "dedupe",
+      "options": [
+        {
+          "names": [
+            "--install-strategy"
+          ],
+          "emit": "--install-strategy",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--legacy-bundling"
+          ],
+          "emit": "--legacy-bundling",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--global-style"
+          ],
+          "emit": "--global-style",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-peer-deps"
+          ],
+          "emit": "--strict-peer-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock"
+          ],
+          "emit": "--package-lock",
+          "negName": "--no-package-lock",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-directory"
+          ],
+          "emit": "--allow-directory",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-file"
+          ],
+          "emit": "--allow-file",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-git"
+          ],
+          "emit": "--allow-git",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-remote"
+          ],
+          "emit": "--allow-remote",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--audit"
+          ],
+          "emit": "--audit",
+          "negName": "--no-audit",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--fund"
+          ],
+          "emit": "--fund",
+          "negName": "--no-fund",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "deny-scripts",
+      "options": [
+        {
+          "names": [
+            "-a",
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-scripts-pending"
+          ],
+          "emit": "--allow-scripts-pending",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-scripts-pin"
+          ],
+          "emit": "--allow-scripts-pin",
+          "negName": "--no-allow-scripts-pin",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "deprecate",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "diff",
+      "options": [
+        {
+          "names": [
+            "--diff"
+          ],
+          "emit": "--diff",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--diff-name-only"
+          ],
+          "emit": "--diff-name-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--diff-unified"
+          ],
+          "emit": "--diff-unified",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--diff-ignore-all-space"
+          ],
+          "emit": "--diff-ignore-all-space",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--diff-no-prefix"
+          ],
+          "emit": "--diff-no-prefix",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--diff-src-prefix"
+          ],
+          "emit": "--diff-src-prefix",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--diff-dst-prefix"
+          ],
+          "emit": "--diff-dst-prefix",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--diff-text"
+          ],
+          "emit": "--diff-text",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--tag"
+          ],
+          "emit": "--tag",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "dist-tag",
+      "options": [
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "docs",
+      "options": [
+        {
+          "names": [
+            "--browser"
+          ],
+          "emit": "--browser",
+          "negName": "--no-browser",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "doctor",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "edit",
+      "options": [
+        {
+          "names": [
+            "--editor"
+          ],
+          "emit": "--editor",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "exec",
+      "options": [
+        {
+          "names": [
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-c",
+            "--call"
+          ],
+          "emit": "--call",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-scripts"
+          ],
+          "emit": "--allow-scripts",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-allow-scripts"
+          ],
+          "emit": "--strict-allow-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dangerously-allow-all-scripts"
+          ],
+          "emit": "--dangerously-allow-all-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "explain",
+      "options": [
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "explore",
+      "options": [
+        {
+          "names": [
+            "--shell"
+          ],
+          "emit": "--shell",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "find-dupes",
+      "options": [
+        {
+          "names": [
+            "--install-strategy"
+          ],
+          "emit": "--install-strategy",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--legacy-bundling"
+          ],
+          "emit": "--legacy-bundling",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--global-style"
+          ],
+          "emit": "--global-style",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-peer-deps"
+          ],
+          "emit": "--strict-peer-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock"
+          ],
+          "emit": "--package-lock",
+          "negName": "--no-package-lock",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--audit"
+          ],
+          "emit": "--audit",
+          "negName": "--no-audit",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--fund"
+          ],
+          "emit": "--fund",
+          "negName": "--no-fund",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "fund",
+      "options": [
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--browser"
+          ],
+          "emit": "--browser",
+          "negName": "--no-browser",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--unicode"
+          ],
+          "emit": "--unicode",
+          "negName": "--no-unicode",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--which"
+          ],
+          "emit": "--which",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "get",
+      "options": [
+        {
+          "names": [
+            "-l",
+            "--long"
+          ],
+          "emit": "--long",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "help-search",
+      "options": [
+        {
+          "names": [
+            "-l",
+            "--long"
+          ],
+          "emit": "--long",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "init",
+      "options": [
+        {
+          "names": [
+            "--init-author-name"
+          ],
+          "emit": "--init-author-name",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--init-author-url"
+          ],
+          "emit": "--init-author-url",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--init-license"
+          ],
+          "emit": "--init-license",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--init-module"
+          ],
+          "emit": "--init-module",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--init-type"
+          ],
+          "emit": "--init-type",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--init-version"
+          ],
+          "emit": "--init-version",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--init-private"
+          ],
+          "emit": "--init-private",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-y",
+            "--yes"
+          ],
+          "emit": "--yes",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-f",
+            "--force"
+          ],
+          "emit": "--force",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--scope"
+          ],
+          "emit": "--scope",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces-update"
+          ],
+          "emit": "--workspaces-update",
+          "negName": "--no-workspaces-update",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "install",
+      "options": [
+        {
+          "names": [
+            "-S",
+            "--save"
+          ],
+          "emit": "--save",
+          "negName": "--no-save",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-E",
+            "--save-exact"
+          ],
+          "emit": "--save-exact",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-strategy"
+          ],
+          "emit": "--install-strategy",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--legacy-bundling"
+          ],
+          "emit": "--legacy-bundling",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--global-style"
+          ],
+          "emit": "--global-style",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--strict-peer-deps"
+          ],
+          "emit": "--strict-peer-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--prefer-dedupe"
+          ],
+          "emit": "--prefer-dedupe",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock"
+          ],
+          "emit": "--package-lock",
+          "negName": "--no-package-lock",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock-only"
+          ],
+          "emit": "--package-lock-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-directory"
+          ],
+          "emit": "--allow-directory",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-file"
+          ],
+          "emit": "--allow-file",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-git"
+          ],
+          "emit": "--allow-git",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-remote"
+          ],
+          "emit": "--allow-remote",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-scripts"
+          ],
+          "emit": "--allow-scripts",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-allow-scripts"
+          ],
+          "emit": "--strict-allow-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dangerously-allow-all-scripts"
+          ],
+          "emit": "--dangerously-allow-all-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--audit"
+          ],
+          "emit": "--audit",
+          "negName": "--no-audit",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--before"
+          ],
+          "emit": "--before",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age"
+          ],
+          "emit": "--min-release-age",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age-exclude"
+          ],
+          "emit": "--min-release-age-exclude",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--fund"
+          ],
+          "emit": "--fund",
+          "negName": "--no-fund",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--cpu"
+          ],
+          "emit": "--cpu",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--os"
+          ],
+          "emit": "--os",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--libc"
+          ],
+          "emit": "--libc",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-prod"
+          ],
+          "emit": "--save-prod",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-dev"
+          ],
+          "emit": "--save-dev",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-optional"
+          ],
+          "emit": "--save-optional",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-peer"
+          ],
+          "emit": "--save-peer",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-bundle"
+          ],
+          "emit": "--save-bundle",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "install-ci-test",
+      "options": [
+        {
+          "names": [
+            "--install-strategy"
+          ],
+          "emit": "--install-strategy",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--legacy-bundling"
+          ],
+          "emit": "--legacy-bundling",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--global-style"
+          ],
+          "emit": "--global-style",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--strict-peer-deps"
+          ],
+          "emit": "--strict-peer-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-directory"
+          ],
+          "emit": "--allow-directory",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-file"
+          ],
+          "emit": "--allow-file",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-git"
+          ],
+          "emit": "--allow-git",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-remote"
+          ],
+          "emit": "--allow-remote",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-scripts"
+          ],
+          "emit": "--allow-scripts",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-allow-scripts"
+          ],
+          "emit": "--strict-allow-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dangerously-allow-all-scripts"
+          ],
+          "emit": "--dangerously-allow-all-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--audit"
+          ],
+          "emit": "--audit",
+          "negName": "--no-audit",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--fund"
+          ],
+          "emit": "--fund",
+          "negName": "--no-fund",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "install-test",
+      "options": [
+        {
+          "names": [
+            "-S",
+            "--save"
+          ],
+          "emit": "--save",
+          "negName": "--no-save",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-E",
+            "--save-exact"
+          ],
+          "emit": "--save-exact",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-strategy"
+          ],
+          "emit": "--install-strategy",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--legacy-bundling"
+          ],
+          "emit": "--legacy-bundling",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--global-style"
+          ],
+          "emit": "--global-style",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--strict-peer-deps"
+          ],
+          "emit": "--strict-peer-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--prefer-dedupe"
+          ],
+          "emit": "--prefer-dedupe",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock"
+          ],
+          "emit": "--package-lock",
+          "negName": "--no-package-lock",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock-only"
+          ],
+          "emit": "--package-lock-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-directory"
+          ],
+          "emit": "--allow-directory",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-file"
+          ],
+          "emit": "--allow-file",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-git"
+          ],
+          "emit": "--allow-git",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-remote"
+          ],
+          "emit": "--allow-remote",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-scripts"
+          ],
+          "emit": "--allow-scripts",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-allow-scripts"
+          ],
+          "emit": "--strict-allow-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dangerously-allow-all-scripts"
+          ],
+          "emit": "--dangerously-allow-all-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--audit"
+          ],
+          "emit": "--audit",
+          "negName": "--no-audit",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--before"
+          ],
+          "emit": "--before",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age"
+          ],
+          "emit": "--min-release-age",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age-exclude"
+          ],
+          "emit": "--min-release-age-exclude",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--fund"
+          ],
+          "emit": "--fund",
+          "negName": "--no-fund",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--cpu"
+          ],
+          "emit": "--cpu",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--os"
+          ],
+          "emit": "--os",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--libc"
+          ],
+          "emit": "--libc",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-prod"
+          ],
+          "emit": "--save-prod",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-dev"
+          ],
+          "emit": "--save-dev",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-optional"
+          ],
+          "emit": "--save-optional",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-peer"
+          ],
+          "emit": "--save-peer",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-bundle"
+          ],
+          "emit": "--save-bundle",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "link",
+      "options": [
+        {
+          "names": [
+            "-S",
+            "--save"
+          ],
+          "emit": "--save",
+          "negName": "--no-save",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-E",
+            "--save-exact"
+          ],
+          "emit": "--save-exact",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-strategy"
+          ],
+          "emit": "--install-strategy",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--legacy-bundling"
+          ],
+          "emit": "--legacy-bundling",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--global-style"
+          ],
+          "emit": "--global-style",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-peer-deps"
+          ],
+          "emit": "--strict-peer-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock"
+          ],
+          "emit": "--package-lock",
+          "negName": "--no-package-lock",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-directory"
+          ],
+          "emit": "--allow-directory",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-file"
+          ],
+          "emit": "--allow-file",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-git"
+          ],
+          "emit": "--allow-git",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--allow-remote"
+          ],
+          "emit": "--allow-remote",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--audit"
+          ],
+          "emit": "--audit",
+          "negName": "--no-audit",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--fund"
+          ],
+          "emit": "--fund",
+          "negName": "--no-fund",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-prod"
+          ],
+          "emit": "--save-prod",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-dev"
+          ],
+          "emit": "--save-dev",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-optional"
+          ],
+          "emit": "--save-optional",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-peer"
+          ],
+          "emit": "--save-peer",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-bundle"
+          ],
+          "emit": "--save-bundle",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "ll",
+      "options": [
+        {
+          "names": [
+            "-a",
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-l",
+            "--long"
+          ],
+          "emit": "--long",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--parseable"
+          ],
+          "emit": "--parseable",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--depth"
+          ],
+          "emit": "--depth",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--link"
+          ],
+          "emit": "--link",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock-only"
+          ],
+          "emit": "--package-lock-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unicode"
+          ],
+          "emit": "--unicode",
+          "negName": "--no-unicode",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "login",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--scope"
+          ],
+          "emit": "--scope",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--auth-type"
+          ],
+          "emit": "--auth-type",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        }
+      ]
+    },
+    {
+      "command": "logout",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--scope"
+          ],
+          "emit": "--scope",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "ls",
+      "options": [
+        {
+          "names": [
+            "-a",
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-l",
+            "--long"
+          ],
+          "emit": "--long",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--parseable"
+          ],
+          "emit": "--parseable",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--depth"
+          ],
+          "emit": "--depth",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--link"
+          ],
+          "emit": "--link",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock-only"
+          ],
+          "emit": "--package-lock-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unicode"
+          ],
+          "emit": "--unicode",
+          "negName": "--no-unicode",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "org",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--parseable"
+          ],
+          "emit": "--parseable",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "outdated",
+      "options": [
+        {
+          "names": [
+            "-a",
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-l",
+            "--long"
+          ],
+          "emit": "--long",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--parseable"
+          ],
+          "emit": "--parseable",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--before"
+          ],
+          "emit": "--before",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age"
+          ],
+          "emit": "--min-release-age",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age-exclude"
+          ],
+          "emit": "--min-release-age-exclude",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        }
+      ]
+    },
+    {
+      "command": "owner",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "pack",
+      "options": [
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--pack-destination"
+          ],
+          "emit": "--pack-destination",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "ping",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "pkg",
+      "options": [
+        {
+          "names": [
+            "-f",
+            "--force"
+          ],
+          "emit": "--force",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "prefix",
+      "options": [
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "profile",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--parseable"
+          ],
+          "emit": "--parseable",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "prune",
+      "options": [
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "publish",
+      "options": [
+        {
+          "names": [
+            "--tag"
+          ],
+          "emit": "--tag",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--access"
+          ],
+          "emit": "--access",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--provenance"
+          ],
+          "emit": "--provenance",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--provenance-file"
+          ],
+          "emit": "--provenance-file",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "query",
+      "options": [
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock-only"
+          ],
+          "emit": "--package-lock-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--expect-results"
+          ],
+          "emit": "--expect-results",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--before"
+          ],
+          "emit": "--before",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age"
+          ],
+          "emit": "--min-release-age",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age-exclude"
+          ],
+          "emit": "--min-release-age-exclude",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--expect-result-count"
+          ],
+          "emit": "--expect-result-count",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "command": "rebuild",
+      "options": [
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-scripts"
+          ],
+          "emit": "--allow-scripts",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-allow-scripts"
+          ],
+          "emit": "--strict-allow-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dangerously-allow-all-scripts"
+          ],
+          "emit": "--dangerously-allow-all-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "repo",
+      "options": [
+        {
+          "names": [
+            "--browser"
+          ],
+          "emit": "--browser",
+          "negName": "--no-browser",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "restart",
+      "options": [
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--script-shell"
+          ],
+          "emit": "--script-shell",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "root",
+      "options": [
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "run",
+      "options": [
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--if-present"
+          ],
+          "emit": "--if-present",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--script-shell"
+          ],
+          "emit": "--script-shell",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "sbom",
+      "options": [
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--package-lock-only"
+          ],
+          "emit": "--package-lock-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--sbom-format"
+          ],
+          "emit": "--sbom-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--sbom-type"
+          ],
+          "emit": "--sbom-type",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "search",
+      "options": [
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "negName": "--no-color",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--parseable"
+          ],
+          "emit": "--parseable",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--description"
+          ],
+          "emit": "--description",
+          "negName": "--no-description",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--searchlimit"
+          ],
+          "emit": "--searchlimit",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--searchopts"
+          ],
+          "emit": "--searchopts",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--searchexclude"
+          ],
+          "emit": "--searchexclude",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--prefer-online"
+          ],
+          "emit": "--prefer-online",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--prefer-offline"
+          ],
+          "emit": "--prefer-offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "set",
+      "options": [
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-L",
+            "--location"
+          ],
+          "emit": "--location",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        }
+      ]
+    },
+    {
+      "command": "star",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unicode"
+          ],
+          "emit": "--unicode",
+          "negName": "--no-unicode",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "stars",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "start",
+      "options": [
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--script-shell"
+          ],
+          "emit": "--script-shell",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "stop",
+      "options": [
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--script-shell"
+          ],
+          "emit": "--script-shell",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "team",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--parseable"
+          ],
+          "emit": "--parseable",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "test",
+      "options": [
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--script-shell"
+          ],
+          "emit": "--script-shell",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "token",
+      "options": [
+        {
+          "names": [
+            "--name"
+          ],
+          "emit": "--name",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--token-description"
+          ],
+          "emit": "--token-description",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--expires"
+          ],
+          "emit": "--expires",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--packages"
+          ],
+          "emit": "--packages",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--packages-all"
+          ],
+          "emit": "--packages-all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--scopes"
+          ],
+          "emit": "--scopes",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--orgs"
+          ],
+          "emit": "--orgs",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--packages-and-scopes-permission"
+          ],
+          "emit": "--packages-and-scopes-permission",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--orgs-permission"
+          ],
+          "emit": "--orgs-permission",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--cidr"
+          ],
+          "emit": "--cidr",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bypass-2fa"
+          ],
+          "emit": "--bypass-2fa",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--password"
+          ],
+          "emit": "--password",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--read-only"
+          ],
+          "emit": "--read-only",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "trust",
+      "options": [
+        {
+          "names": [
+            "--file"
+          ],
+          "emit": "--file",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--repo"
+          ],
+          "emit": "--repo",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--repository"
+          ],
+          "emit": "--repository",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--env"
+          ],
+          "emit": "--env",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--environment"
+          ],
+          "emit": "--environment",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-publish"
+          ],
+          "emit": "--allow-publish",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-stage-publish"
+          ],
+          "emit": "--allow-stage-publish",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-y"
+          ],
+          "emit": "-y",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--yes"
+          ],
+          "emit": "--yes",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "undeprecate",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "uninstall",
+      "options": [
+        {
+          "names": [
+            "-S",
+            "--save"
+          ],
+          "emit": "--save",
+          "negName": "--no-save",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-prod"
+          ],
+          "emit": "--save-prod",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-dev"
+          ],
+          "emit": "--save-dev",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-optional"
+          ],
+          "emit": "--save-optional",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-peer"
+          ],
+          "emit": "--save-peer",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-bundle"
+          ],
+          "emit": "--save-bundle",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "unpublish",
+      "options": [
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-f",
+            "--force"
+          ],
+          "emit": "--force",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "unstar",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unicode"
+          ],
+          "emit": "--unicode",
+          "negName": "--no-unicode",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--otp"
+          ],
+          "emit": "--otp",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "update",
+      "options": [
+        {
+          "names": [
+            "-S",
+            "--save"
+          ],
+          "emit": "--save",
+          "negName": "--no-save",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-g",
+            "--global"
+          ],
+          "emit": "--global",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-strategy"
+          ],
+          "emit": "--install-strategy",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--legacy-bundling"
+          ],
+          "emit": "--legacy-bundling",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--global-style"
+          ],
+          "emit": "--global-style",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--omit"
+          ],
+          "emit": "--omit",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--include"
+          ],
+          "emit": "--include",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--strict-peer-deps"
+          ],
+          "emit": "--strict-peer-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--package-lock"
+          ],
+          "emit": "--package-lock",
+          "negName": "--no-package-lock",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--foreground-scripts"
+          ],
+          "emit": "--foreground-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-scripts"
+          ],
+          "emit": "--allow-scripts",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--strict-allow-scripts"
+          ],
+          "emit": "--strict-allow-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dangerously-allow-all-scripts"
+          ],
+          "emit": "--dangerously-allow-all-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--audit"
+          ],
+          "emit": "--audit",
+          "negName": "--no-audit",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--before"
+          ],
+          "emit": "--before",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age"
+          ],
+          "emit": "--min-release-age",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--min-release-age-exclude"
+          ],
+          "emit": "--min-release-age-exclude",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--bin-links"
+          ],
+          "emit": "--bin-links",
+          "negName": "--no-bin-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--fund"
+          ],
+          "emit": "--fund",
+          "negName": "--no-fund",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--install-links"
+          ],
+          "emit": "--install-links",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-prod"
+          ],
+          "emit": "--save-prod",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-dev"
+          ],
+          "emit": "--save-dev",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-optional"
+          ],
+          "emit": "--save-optional",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-peer"
+          ],
+          "emit": "--save-peer",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-bundle"
+          ],
+          "emit": "--save-bundle",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "version",
+      "options": [
+        {
+          "names": [
+            "--allow-same-version"
+          ],
+          "emit": "--allow-same-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--commit-hooks"
+          ],
+          "emit": "--commit-hooks",
+          "negName": "--no-commit-hooks",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--git-tag-version"
+          ],
+          "emit": "--git-tag-version",
+          "negName": "--no-git-tag-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--preid"
+          ],
+          "emit": "--preid",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--sign-git-tag"
+          ],
+          "emit": "--sign-git-tag",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-S",
+            "--save"
+          ],
+          "emit": "--save",
+          "negName": "--no-save",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces-update"
+          ],
+          "emit": "--workspaces-update",
+          "negName": "--no-workspaces-update",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-scripts"
+          ],
+          "emit": "--ignore-scripts",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-prod"
+          ],
+          "emit": "--save-prod",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-dev"
+          ],
+          "emit": "--save-dev",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-optional"
+          ],
+          "emit": "--save-optional",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-peer"
+          ],
+          "emit": "--save-peer",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--save-bundle"
+          ],
+          "emit": "--save-bundle",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "view",
+      "options": [
+        {
+          "names": [
+            "--json"
+          ],
+          "emit": "--json",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "value",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspaces"
+          ],
+          "emit": "--workspaces",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--include-workspace-root"
+          ],
+          "emit": "--include-workspace-root",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "whoami",
+      "options": [
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    }
+  ]
+}

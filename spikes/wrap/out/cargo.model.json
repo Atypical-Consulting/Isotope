@@ -1,0 +1,4151 @@
+{
+  "tool": "cargo",
+  "version": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+  "commands": [
+    {
+      "command": "",
+      "options": [
+        {
+          "names": [
+            "-V",
+            "--version"
+          ],
+          "emit": "--version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--list"
+          ],
+          "emit": "--list",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--explain"
+          ],
+          "emit": "--explain",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-C"
+          ],
+          "emit": "-C",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "build",
+      "options": [
+        {
+          "names": [
+            "--future-incompat-report"
+          ],
+          "emit": "--future-incompat-report",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--message-format"
+          ],
+          "emit": "--message-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--exclude"
+          ],
+          "emit": "--exclude",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--lib"
+          ],
+          "emit": "--lib",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bins"
+          ],
+          "emit": "--bins",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--examples"
+          ],
+          "emit": "--examples",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--example"
+          ],
+          "emit": "--example",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--tests"
+          ],
+          "emit": "--tests",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--test"
+          ],
+          "emit": "--test",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--benches"
+          ],
+          "emit": "--benches",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bench"
+          ],
+          "emit": "--bench",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-targets"
+          ],
+          "emit": "--all-targets",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-features"
+          ],
+          "emit": "--all-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-r",
+            "--release"
+          ],
+          "emit": "--release",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "emit": "--profile",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--jobs"
+          ],
+          "emit": "--jobs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--keep-going"
+          ],
+          "emit": "--keep-going",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--artifact-dir"
+          ],
+          "emit": "--artifact-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unit-graph"
+          ],
+          "emit": "--unit-graph",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--timings"
+          ],
+          "emit": "--timings",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-rust-version"
+          ],
+          "emit": "--ignore-rust-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "check",
+      "options": [
+        {
+          "names": [
+            "--future-incompat-report"
+          ],
+          "emit": "--future-incompat-report",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--message-format"
+          ],
+          "emit": "--message-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--exclude"
+          ],
+          "emit": "--exclude",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--lib"
+          ],
+          "emit": "--lib",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bins"
+          ],
+          "emit": "--bins",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--examples"
+          ],
+          "emit": "--examples",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--example"
+          ],
+          "emit": "--example",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--tests"
+          ],
+          "emit": "--tests",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--test"
+          ],
+          "emit": "--test",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--benches"
+          ],
+          "emit": "--benches",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bench"
+          ],
+          "emit": "--bench",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-targets"
+          ],
+          "emit": "--all-targets",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-features"
+          ],
+          "emit": "--all-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--jobs"
+          ],
+          "emit": "--jobs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--keep-going"
+          ],
+          "emit": "--keep-going",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-r",
+            "--release"
+          ],
+          "emit": "--release",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "emit": "--profile",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unit-graph"
+          ],
+          "emit": "--unit-graph",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--timings"
+          ],
+          "emit": "--timings",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-rust-version"
+          ],
+          "emit": "--ignore-rust-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "clean",
+      "options": [
+        {
+          "names": [
+            "--doc"
+          ],
+          "emit": "--doc",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-n",
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-r",
+            "--release"
+          ],
+          "emit": "--release",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "emit": "--profile",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "doc",
+      "options": [
+        {
+          "names": [
+            "--open"
+          ],
+          "emit": "--open",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-deps"
+          ],
+          "emit": "--no-deps",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--document-private-items"
+          ],
+          "emit": "--document-private-items",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--output-format"
+          ],
+          "emit": "--output-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--message-format"
+          ],
+          "emit": "--message-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--exclude"
+          ],
+          "emit": "--exclude",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-features"
+          ],
+          "emit": "--all-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--lib"
+          ],
+          "emit": "--lib",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bins"
+          ],
+          "emit": "--bins",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--examples"
+          ],
+          "emit": "--examples",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--example"
+          ],
+          "emit": "--example",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--jobs"
+          ],
+          "emit": "--jobs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--keep-going"
+          ],
+          "emit": "--keep-going",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-r",
+            "--release"
+          ],
+          "emit": "--release",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "emit": "--profile",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unit-graph"
+          ],
+          "emit": "--unit-graph",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--timings"
+          ],
+          "emit": "--timings",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-rust-version"
+          ],
+          "emit": "--ignore-rust-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "new",
+      "options": [
+        {
+          "names": [
+            "--vcs"
+          ],
+          "emit": "--vcs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--lib"
+          ],
+          "emit": "--lib",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--edition"
+          ],
+          "emit": "--edition",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--name"
+          ],
+          "emit": "--name",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "init",
+      "options": [
+        {
+          "names": [
+            "--vcs"
+          ],
+          "emit": "--vcs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--lib"
+          ],
+          "emit": "--lib",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--edition"
+          ],
+          "emit": "--edition",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--name"
+          ],
+          "emit": "--name",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "add",
+      "options": [
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "negName": "--default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": true,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-n",
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--path"
+          ],
+          "emit": "--path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--base"
+          ],
+          "emit": "--base",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--git"
+          ],
+          "emit": "--git",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--branch"
+          ],
+          "emit": "--branch",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--tag"
+          ],
+          "emit": "--tag",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--rev"
+          ],
+          "emit": "--rev",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dev"
+          ],
+          "emit": "--dev",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--build"
+          ],
+          "emit": "--build",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "remove",
+      "options": [
+        {
+          "names": [
+            "-n",
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--dev"
+          ],
+          "emit": "--dev",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--build"
+          ],
+          "emit": "--build",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "run",
+      "options": [
+        {
+          "names": [
+            "--message-format"
+          ],
+          "emit": "--message-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--example"
+          ],
+          "emit": "--example",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-features"
+          ],
+          "emit": "--all-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--jobs"
+          ],
+          "emit": "--jobs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--keep-going"
+          ],
+          "emit": "--keep-going",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-r",
+            "--release"
+          ],
+          "emit": "--release",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "emit": "--profile",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unit-graph"
+          ],
+          "emit": "--unit-graph",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--timings"
+          ],
+          "emit": "--timings",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-rust-version"
+          ],
+          "emit": "--ignore-rust-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "test",
+      "options": [
+        {
+          "names": [
+            "--no-run"
+          ],
+          "emit": "--no-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-fail-fast"
+          ],
+          "emit": "--no-fail-fast",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--future-incompat-report"
+          ],
+          "emit": "--future-incompat-report",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--message-format"
+          ],
+          "emit": "--message-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--exclude"
+          ],
+          "emit": "--exclude",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--lib"
+          ],
+          "emit": "--lib",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bins"
+          ],
+          "emit": "--bins",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--examples"
+          ],
+          "emit": "--examples",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--example"
+          ],
+          "emit": "--example",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--tests"
+          ],
+          "emit": "--tests",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--test"
+          ],
+          "emit": "--test",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--benches"
+          ],
+          "emit": "--benches",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bench"
+          ],
+          "emit": "--bench",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-targets"
+          ],
+          "emit": "--all-targets",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--doc"
+          ],
+          "emit": "--doc",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-features"
+          ],
+          "emit": "--all-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--jobs"
+          ],
+          "emit": "--jobs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "-r",
+            "--release"
+          ],
+          "emit": "--release",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "emit": "--profile",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unit-graph"
+          ],
+          "emit": "--unit-graph",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--timings"
+          ],
+          "emit": "--timings",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-rust-version"
+          ],
+          "emit": "--ignore-rust-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "bench",
+      "options": [
+        {
+          "names": [
+            "--no-run"
+          ],
+          "emit": "--no-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-fail-fast"
+          ],
+          "emit": "--no-fail-fast",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--message-format"
+          ],
+          "emit": "--message-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--exclude"
+          ],
+          "emit": "--exclude",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all"
+          ],
+          "emit": "--all",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--lib"
+          ],
+          "emit": "--lib",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bins"
+          ],
+          "emit": "--bins",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--examples"
+          ],
+          "emit": "--examples",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--example"
+          ],
+          "emit": "--example",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--tests"
+          ],
+          "emit": "--tests",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--test"
+          ],
+          "emit": "--test",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--benches"
+          ],
+          "emit": "--benches",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bench"
+          ],
+          "emit": "--bench",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-targets"
+          ],
+          "emit": "--all-targets",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-features"
+          ],
+          "emit": "--all-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--jobs"
+          ],
+          "emit": "--jobs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "emit": "--profile",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--unit-graph"
+          ],
+          "emit": "--unit-graph",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--timings"
+          ],
+          "emit": "--timings",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-rust-version"
+          ],
+          "emit": "--ignore-rust-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "update",
+      "options": [
+        {
+          "names": [
+            "-n",
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--recursive"
+          ],
+          "emit": "--recursive",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--precise"
+          ],
+          "emit": "--precise",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-b",
+            "--breaking"
+          ],
+          "emit": "--breaking",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-w",
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-rust-version"
+          ],
+          "emit": "--ignore-rust-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "search",
+      "options": [
+        {
+          "names": [
+            "--limit"
+          ],
+          "emit": "--limit",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--index"
+          ],
+          "emit": "--index",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "publish",
+      "options": [
+        {
+          "names": [
+            "-n",
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--index"
+          ],
+          "emit": "--index",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-verify"
+          ],
+          "emit": "--no-verify",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--allow-dirty"
+          ],
+          "emit": "--allow-dirty",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--workspace"
+          ],
+          "emit": "--workspace",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--exclude"
+          ],
+          "emit": "--exclude",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-features"
+          ],
+          "emit": "--all-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--jobs"
+          ],
+          "emit": "--jobs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--keep-going"
+          ],
+          "emit": "--keep-going",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-m",
+            "--manifest-path"
+          ],
+          "emit": "--manifest-path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "install",
+      "options": [
+        {
+          "names": [
+            "--version"
+          ],
+          "emit": "--version",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--index"
+          ],
+          "emit": "--index",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--registry"
+          ],
+          "emit": "--registry",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--git"
+          ],
+          "emit": "--git",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--branch"
+          ],
+          "emit": "--branch",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--tag"
+          ],
+          "emit": "--tag",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--rev"
+          ],
+          "emit": "--rev",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--path"
+          ],
+          "emit": "--path",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--root"
+          ],
+          "emit": "--root",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-f",
+            "--force"
+          ],
+          "emit": "--force",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-n",
+            "--dry-run"
+          ],
+          "emit": "--dry-run",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-track"
+          ],
+          "emit": "--no-track",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--list"
+          ],
+          "emit": "--list",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--message-format"
+          ],
+          "emit": "--message-format",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--debug"
+          ],
+          "emit": "--debug",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--ignore-rust-version"
+          ],
+          "emit": "--ignore-rust-version",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bins"
+          ],
+          "emit": "--bins",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--example"
+          ],
+          "emit": "--example",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--examples"
+          ],
+          "emit": "--examples",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-F",
+            "--features"
+          ],
+          "emit": "--features",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--all-features"
+          ],
+          "emit": "--all-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--no-default-features"
+          ],
+          "emit": "--no-default-features",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-j",
+            "--jobs"
+          ],
+          "emit": "--jobs",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "int"
+        },
+        {
+          "names": [
+            "--keep-going"
+          ],
+          "emit": "--keep-going",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--profile"
+          ],
+          "emit": "--profile",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target"
+          ],
+          "emit": "--target",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--target-dir"
+          ],
+          "emit": "--target-dir",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--timings"
+          ],
+          "emit": "--timings",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    },
+    {
+      "command": "uninstall",
+      "options": [
+        {
+          "names": [
+            "--root"
+          ],
+          "emit": "--root",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-v",
+            "--verbose"
+          ],
+          "emit": "--verbose",
+          "kind": "flag",
+          "repeatable": true,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-q",
+            "--quiet"
+          ],
+          "emit": "--quiet",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--color"
+          ],
+          "emit": "--color",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "--config"
+          ],
+          "emit": "--config",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": "enum"
+        },
+        {
+          "names": [
+            "-Z"
+          ],
+          "emit": "-Z",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "-p",
+            "--package"
+          ],
+          "emit": "--package",
+          "kind": "optional",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--bin"
+          ],
+          "emit": "--bin",
+          "kind": "value",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--locked"
+          ],
+          "emit": "--locked",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--offline"
+          ],
+          "emit": "--offline",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        },
+        {
+          "names": [
+            "--frozen"
+          ],
+          "emit": "--frozen",
+          "kind": "flag",
+          "repeatable": false,
+          "negatable": false,
+          "type": null
+        }
+      ]
+    }
+  ]
+}

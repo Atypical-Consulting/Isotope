@@ -1,0 +1,46 @@
+| CLI | version | sampled | fully correct | kind only |
+|---|---|---|---|---|
+| dotnet | 11.0.100 | 15 | 12/15 = 80% | 12/15 |
+| gh | gh version 2.106.0 (2026-11-25) | 15 | 12/15 = 80% | 12/15 |
+| git | git version 2.56.1 | 15 | 11/15 = 73% | 13/15 |
+| docker | Docker version 29.10.1, build c48360f51c | 15 | 7/15 = 47% | 8/15 |
+| kubectl |  | 15 | 15/15 = 100% | 15/15 |
+| cargo | cargo 1.98.1 (797e8a9bc 2026-08-05) | 15 | 0/15 = 0% | 0/15 |
+| npm | 11.17.0 | 15 | 15/15 = 100% | 15/15 |
+| rg | ripgrep 16.0.0 | 15 | 15/15 = 100% | 15/15 |
+
+| CLI | command | option | golden | generated |
+|---|---|---|---|---|
+| dotnet | test | filter | value - | missing |
+| dotnet | test | logger | value - | missing |
+| dotnet | test | collect | value - | missing |
+| gh | pr create | dry-run | flag neg - | missing |
+| gh | pr create | repo | value - | optional - |
+| gh | pr create | attach | value rep - | missing |
+| git | commit | message | value neg - | value rep neg - |
+| git | log | format | value - | optional - |
+| git | log | max-count | value int | missing |
+| git | log | author | value rep - | value - |
+| docker | run | rm | flag - | missing |
+| docker | run | name | value - | missing |
+| docker | run | env | value rep - | value rep enum |
+| docker | run | network | value - | missing |
+| docker | run | entrypoint | value - | missing |
+| docker | run | platform | value - | missing |
+| docker | run | cpus | value float | missing |
+| docker | run | pull | value enum | missing |
+| cargo | build | release | flag - | missing |
+| cargo | build | package | optional - | missing |
+| cargo | build | workspace | flag - | missing |
+| cargo | build | features | value - | missing |
+| cargo | build | all-features | flag - | missing |
+| cargo | build | no-default-features | flag - | missing |
+| cargo | build | target | optional - | missing |
+| cargo | build | target-dir | value - | missing |
+| cargo | build | jobs | value int | missing |
+| cargo | build | message-format | value enum | missing |
+| cargo | build | verbose | flag rep - | missing |
+| cargo | build | quiet | flag - | missing |
+| cargo | build | locked | flag - | missing |
+| cargo | build | all-targets | flag - | missing |
+| cargo | build | profile | value - | missing |

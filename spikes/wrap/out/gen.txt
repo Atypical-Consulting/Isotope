@@ -1,0 +1,8 @@
+rg	ripgrep 16.0.0	commands=1	help-calls=1	options=106	lines=231	ms=1513 (discovery 58)
+cargo	cargo 1.98.1 (797e8a9bc 2026-08-05)	commands=17	help-calls=17	options=397	lines=941	ms=181 (discovery 179)
+npm	11.17.0	commands=68	help-calls=71	options=541	lines=1629	ms=3023 (discovery 3020)
+git	git version 2.56.1	commands=25	help-calls=49	options=877	lines=1965	ms=1981 (discovery 1974)
+gh	gh version 2.106.0 (2026-11-25)	commands=205	help-calls=231	options=1455	lines=4549	ms=1346 (discovery 1340)
+dotnet	11.0.100	commands=52	help-calls=60	options=431	lines=1297	ms=853 (discovery 851)
+docker	Docker version 29.10.1, build c48360f51c	commands=263	help-calls=321	options=1684	lines=5463	ms=13853 (discovery 13845)
+kubectl	Client Version: v1.37.3	commands=102	help-calls=103	options=3883	lines=8637	ms=1137 (discovery 1032)
