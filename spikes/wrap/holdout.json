@@ -1,0 +1,741 @@
+{
+ "rules": "Same rules as golden.json; for git the labels read both -h and 'git help <cmd>'. Labelled from help/holdout/ after the parser was tuned on golden.json and before looking at any generated output for these commands.",
+ "options": [
+  {
+   "cli": "dotnet",
+   "command": "publish",
+   "option": "manifest",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "publish",
+   "option": "no-build",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "publish",
+   "option": "arch",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "run",
+   "option": "project",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "run",
+   "option": "launch-profile",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "alias -lp"
+  },
+  {
+   "cli": "dotnet",
+   "command": "run",
+   "option": "no-launch-profile",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "run",
+   "option": "environment",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "restore",
+   "option": "source",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "repeatable in reality, help silent"
+  },
+  {
+   "cli": "dotnet",
+   "command": "restore",
+   "option": "locked-mode",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "dotnet",
+   "command": "restore",
+   "option": "verbosity",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "here spelled --verbosity"
+  },
+  {
+   "cli": "gh",
+   "command": "issue list",
+   "option": "label",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "type token 'strings' and example repeats it"
+  },
+  {
+   "cli": "gh",
+   "command": "issue list",
+   "option": "limit",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int"
+  },
+  {
+   "cli": "gh",
+   "command": "issue list",
+   "option": "state",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "enum only as '{open|closed|all}' in prose"
+  },
+  {
+   "cli": "gh",
+   "command": "issue list",
+   "option": "json",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "type token 'fields' (comma list)"
+  },
+  {
+   "cli": "gh",
+   "command": "issue list",
+   "option": "search",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "issue list",
+   "option": "web",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "release create",
+   "option": "draft",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "release create",
+   "option": "notes",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "release create",
+   "option": "latest",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "gh",
+   "command": "release create",
+   "option": "target",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "force",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "force-with-lease",
+   "kind": "optional",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "set-upstream",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "tags",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "dry-run",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "push-option",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": true,
+   "type": null,
+   "note": "man: 'When multiple --push-option=<option> are given'"
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "signed",
+   "kind": "optional",
+   "repeatable": false,
+   "negatable": true,
+   "type": "enum",
+   "note": "-h: --[no-]signed[=(yes|no|if-asked)]"
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "recurse-submodules",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": true,
+   "type": "enum",
+   "note": "-h: --[no-]recurse-submodules (check|on-demand|no)"
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "atomic",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "git",
+   "command": "push",
+   "option": "follow-tags",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "build",
+   "option": "tag",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "build",
+   "option": "build-arg",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "build",
+   "option": "file",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "build",
+   "option": "no-cache",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "build",
+   "option": "target",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "build",
+   "option": "progress",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "quoted list in prose"
+  },
+  {
+   "cli": "docker",
+   "command": "build",
+   "option": "platform",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "build",
+   "option": "push",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "exec",
+   "option": "user",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "docker",
+   "command": "exec",
+   "option": "env",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "apply",
+   "option": "dry-run",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "'Must be \"none\", \"server\", or \"client\"'"
+  },
+  {
+   "cli": "kubectl",
+   "command": "apply",
+   "option": "server-side",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "apply",
+   "option": "prune",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "apply",
+   "option": "timeout",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "duration",
+   "note": "default '0s'"
+  },
+  {
+   "cli": "kubectl",
+   "command": "apply",
+   "option": "grace-period",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int",
+   "note": "default '-1'"
+  },
+  {
+   "cli": "kubectl",
+   "command": "apply",
+   "option": "validate",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum",
+   "note": "'Must be one of: strict (or true), warn, ignore (or false)'"
+  },
+  {
+   "cli": "kubectl",
+   "command": "logs",
+   "option": "follow",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "kubectl",
+   "command": "logs",
+   "option": "tail",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int"
+  },
+  {
+   "cli": "kubectl",
+   "command": "logs",
+   "option": "since",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "duration"
+  },
+  {
+   "cli": "kubectl",
+   "command": "logs",
+   "option": "container",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "test",
+   "option": "no-run",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "test",
+   "option": "no-fail-fast",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "test",
+   "option": "doc",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "test",
+   "option": "test",
+   "kind": "optional",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "test",
+   "option": "exclude",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "test",
+   "option": "lib",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "run",
+   "option": "bin",
+   "kind": "optional",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "run",
+   "option": "example",
+   "kind": "optional",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "run",
+   "option": "manifest-path",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "cargo",
+   "command": "run",
+   "option": "features",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "ci",
+   "option": "omit",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": "enum"
+  },
+  {
+   "cli": "npm",
+   "command": "ci",
+   "option": "allow-git",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "enum"
+  },
+  {
+   "cli": "npm",
+   "command": "ci",
+   "option": "strict-peer-deps",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "ci",
+   "option": "allow-scripts",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "ci",
+   "option": "legacy-bundling",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "ci",
+   "option": "fund",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "run",
+   "option": "if-present",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "run",
+   "option": "script-shell",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "run",
+   "option": "workspace",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "npm",
+   "command": "run",
+   "option": "foreground-scripts",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "unrestricted",
+   "kind": "flag",
+   "repeatable": true,
+   "negatable": false,
+   "type": null,
+   "note": "'Repeated uses (up to 3)'"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "count",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "only-matching",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "replace",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "type-not",
+   "kind": "value",
+   "repeatable": true,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "max-depth",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": "int"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "follow",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "word-regexp",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": false,
+   "type": null
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "max-filesize",
+   "kind": "value",
+   "repeatable": false,
+   "negatable": false,
+   "type": null,
+   "note": "NUM+SUFFIX?: string-formatted"
+  },
+  {
+   "cli": "rg",
+   "command": "",
+   "option": "heading",
+   "kind": "flag",
+   "repeatable": false,
+   "negatable": true,
+   "type": null
+  }
+ ]
+}
