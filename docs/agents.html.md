@@ -4,11 +4,9 @@
 
 An agent that runs `dotnet run build.cs -- test` gets a log back and has to guess from the text what failed. With `Isotope.Mcp`, the same build answers over the [Model Context Protocol](https://modelcontextprotocol.io/): each target comes back as a typed outcome, with the tool that failed, its exit code, the tail of its output, and the targets skipped because of it.
 
-> **Isotope is pre-release.** `Isotope.Mcp` ships with `Isotope`, at the same version. Until v0.1 is on NuGet, replace the `#:package` line below with `#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj`, pointing at a clone as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference).
-
 ## Change one line in build.cs
 
-Reference `Isotope.Mcp` instead of `Isotope` (it brings `Isotope` in), and return [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `Build.Run`. The targets do not change.
+Reference the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) instead of `Isotope` (it ships with `Isotope`, at the same version, and brings it in), and return [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `Build.Run`. The targets do not change.
 
 ```csharp title="build.cs"
 #:package Isotope.Mcp@0.1.0

@@ -190,14 +190,6 @@ table { font-variant-numeric: tabular-nums; }
 .hl-n { color: var(--sc-code-number); }
 .hl-d { color: var(--sc-code-directive); }
 
-.note {
-  margin: 0 0 1.5rem; padding: 1rem 1.2rem;
-  border: 1px solid var(--sc-hairline); border-radius: var(--sc-r-md);
-  background: color-mix(in oklab, var(--sc-surface) 70%, transparent);
-}
-.note p:last-child { margin-bottom: 0; }
-.note strong { color: var(--sc-ink); }
-.note--soon { border-color: color-mix(in oklab, var(--sc-accent) 45%, transparent); }
 .tag {
   display: inline-block; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;
   padding: 0.12rem 0.45rem; border-radius: 4px; vertical-align: 0.15em; margin-left: 0.4rem;

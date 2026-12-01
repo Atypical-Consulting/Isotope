@@ -19,7 +19,7 @@ var index = new StringBuilder("""
 
     > Isotope is a build automation library for .NET 11 and C# 15. A build is one `build.cs` file run with `dotnet run build.cs`: targets are plain C# records, expected failures are C# 15 `union` values the compiler makes you handle, and the library uses no reflection, so it runs under Native AOT. It ships no tool wrappers: `Sh.Run(tool, args)` starts any tool with an argument list.
 
-    - Pre-release: v0.1 is not on NuGet yet. Reference the library from a clone with `#:project <clone>/src/Isotope/Isotope.csproj`; once published, `#:package Isotope@0.1.0`.
+    - Install: put `#:package Isotope@0.1.0` on the first line of `build.cs`; `dotnet run build.cs` restores it from nuget.org. Pre-1.0, a breaking change bumps the minor version.
     - Everything is in the `Isotope` namespace: `Target`, `Step`, `Sh.Run`, `Planner.Plan`, `Executor.Run`, `Reporter.Write`, `Params`, `Build.Run` and their result types.
     - `Build.Run` exits with 0 when every target succeeded or no target was named (it then lists the targets), 1 when one failed, was skipped, cancelled or crashed, and 2 on a usage error.
     - `Isotope.Mcp`, released with `Isotope` at the same version, serves a build to agents over MCP: return `IsotopeMcp.Run` instead of `Build.Run` and start `dotnet run build.cs -- --mcp`.
@@ -74,6 +74,9 @@ index.Append($"""
     - [GitHub repository](https://github.com/Atypical-Consulting/Isotope): the library, its tests and these docs.
     - [build.cs](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs): Isotope building, testing and packing itself.
     - [Releases](https://github.com/Atypical-Consulting/Isotope/releases): tagged versions and their notes.
+    - [CHANGELOG.md](https://github.com/Atypical-Consulting/Isotope/blob/main/CHANGELOG.md): what changed in each version.
+    - [Isotope on NuGet](https://www.nuget.org/packages/Isotope): the library package.
+    - [Isotope.Mcp on NuGet](https://www.nuget.org/packages/Isotope.Mcp): the MCP server package, released with `Isotope` at the same version.
 
     ## Optional
 

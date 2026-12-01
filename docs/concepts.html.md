@@ -102,7 +102,7 @@ Wrappers look friendly, but every one of them has to follow every release of the
 
 ## One file, no bootstrap
 
-A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:project` (today) or `#:package` (from v0.1) directive at the top of the file brings in Isotope.
+A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:package Isotope@0.1.0` directive at the top of the file brings in Isotope from NuGet.
 
 ## Isotope and NUKE
 

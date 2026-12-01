@@ -113,12 +113,8 @@
     <h1>Use Isotope from an agent</h1>
     <p class="lede">An agent that runs <code>dotnet run build.cs -- test</code> gets a log back and has to guess from the text what failed. With <code>Isotope.Mcp</code>, the same build answers over the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>: each target comes back as a typed outcome, with the tool that failed, its exit code, the tail of its output, and the targets skipped because of it.</p>
 
-    <div class="note note--soon">
-      <p><strong>Isotope is pre-release.</strong> <code>Isotope.Mcp</code> ships with <code>Isotope</code>, at the same version. Until v0.1 is on NuGet, replace the <code>#:package</code> line below with <code>#:project ../Isotope/src/Isotope.Mcp/Isotope.Mcp.csproj</code>, pointing at a clone as in <a href="getting-started.html#reference">Get started</a>.</p>
-    </div>
-
     <h2 id="build">Change one line in build.cs</h2>
-    <p>Reference <code>Isotope.Mcp</code> instead of <code>Isotope</code> (it brings <code>Isotope</code> in), and return <a href="api.html#isotopemcp-run"><code>IsotopeMcp.Run</code></a> instead of <code>Build.Run</code>. The targets do not change.</p>
+    <p>Reference the <a href="https://www.nuget.org/packages/Isotope.Mcp"><code>Isotope.Mcp</code> package</a> instead of <code>Isotope</code> (it ships with <code>Isotope</code>, at the same version, and brings it in), and return <a href="api.html#isotopemcp-run"><code>IsotopeMcp.Run</code></a> instead of <code>Build.Run</code>. The targets do not change.</p>
 <pre data-label="build.cs"><code>#:package Isotope.Mcp@0.1.0
 using Isotope;
 using Isotope.Mcp;
