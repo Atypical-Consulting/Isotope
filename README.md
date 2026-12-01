@@ -49,7 +49,7 @@ options: every argument after it is a target name. Reference:
 [`Reporter`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write),
 [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run),
 [`Executor`](https://atypical-consulting.github.io/Isotope/api.html#executor-run)
-(source in [`docs/api.html`](docs/api.html)).
+(source in [`docs/api.html`](https://github.com/Atypical-Consulting/Isotope/blob/main/docs/api.html)).
 
 Isotope builds itself this way:
 [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of this
@@ -71,7 +71,7 @@ dotnet run build.cs -- pack             # the NuGet packages (Isotope, Isotope.M
 ```
 
 Every change follows TDD with [TUnit](https://tunit.dev). CI runs `dotnet run build.cs -- test test-aot pack`
-on Linux, macOS and Windows. See [CLAUDE.md](CLAUDE.md) for the design rules.
+on Linux, macOS and Windows. See [CLAUDE.md](https://github.com/Atypical-Consulting/Isotope/blob/main/CLAUDE.md) for the design rules.
 
 ## License
 
