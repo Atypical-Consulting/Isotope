@@ -15,5 +15,8 @@ public sealed record ToolNotFound(string Tool);
 /// <summary>A required parameter had no value.</summary>
 public sealed record MissingParameter(string Name);
 
+/// <summary>A check in the target's own code failed; no tool exited.</summary>
+public sealed record CheckFailed(string Reason);
+
 /// <summary>What a target's work returns.</summary>
-public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);

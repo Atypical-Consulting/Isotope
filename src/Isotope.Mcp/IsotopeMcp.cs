@@ -109,12 +109,12 @@ public static class IsotopeMcp
         new()
         {
             Name = "isotope_run",
-            Description = "Runs the given targets and their dependencies, as the build's command line does, and returns how each one ended, in plan order. Each entry's outcome is succeeded, skipped, cancelled, crashed, toolFailed, toolTimedOut, toolNotFound or missingParameter, with that case's fields. The result is an error unless every target succeeded. Names are case-insensitive.",
+            Description = "Runs the given targets and their dependencies, as the build's command line does, and returns how each one ended, in plan order. Each entry's outcome is succeeded, skipped, cancelled, crashed, toolFailed, toolTimedOut, toolNotFound, missingParameter or checkFailed, with that case's fields. The result is an error unless every target succeeded. Names are case-insensitive.",
             InputSchema = TargetsInput,
             OutputSchema = JsonElement.Parse("""
                 {"type":"object","properties":{"succeeded":{"type":"boolean"},"targets":{"type":"array","items":{"type":"object","properties":{
                 "name":{"type":"string"},
-                "outcome":{"enum":["succeeded","skipped","cancelled","crashed","toolFailed","toolTimedOut","toolNotFound","missingParameter"]},
+                "outcome":{"enum":["succeeded","skipped","cancelled","crashed","toolFailed","toolTimedOut","toolNotFound","missingParameter","checkFailed"]},
                 "durationMs":{"type":"integer"},"reason":{"type":"string"},
                 "exception":{"type":"object","properties":{"type":{"type":"string"},"message":{"type":"string"}},"required":["type","message"]},
                 "tool":{"type":"string"},"exitCode":{"type":"integer"},"outputTail":{"type":"array","items":{"type":"string"}},
@@ -177,6 +177,7 @@ public static class IsotopeMcp
             ToolTimedOut t => new JsonObject { ["name"] = name, ["outcome"] = "toolTimedOut", ["tool"] = t.Tool, ["afterMs"] = (long)t.After.TotalMilliseconds },
             ToolNotFound n => new JsonObject { ["name"] = name, ["outcome"] = "toolNotFound", ["tool"] = n.Tool },
             MissingParameter m => new JsonObject { ["name"] = name, ["outcome"] = "missingParameter", ["parameter"] = m.Name },
+            CheckFailed c => new JsonObject { ["name"] = name, ["outcome"] = "checkFailed", ["reason"] = c.Reason },
             // default(TargetOutcome): a caller bug, never a pass (as Reporter reads it).
             null => new JsonObject { ["name"] = name, ["outcome"] = "crashed", ["exception"] = Exception("", "no outcome") },
         };

@@ -127,7 +127,7 @@ OK     pack (0.4 s)
 SKIP   publish: dependency 'test' did not succeed
 ```
 
-A tool that is not installed gives `ToolNotFound`, a timeout gives `ToolTimedOut`, Ctrl+C gives `Cancelled` for the targets that had not started and for running ones that stop on the cancelled token (by returning `Cancelled` or throwing `OperationCanceledException`, bare or wrapped in an `AggregateException` by a blocking wait), and any other exception thrown by a target's own code is caught and reported as `Crashed`. An unknown target name stops before anything runs, with the reason on standard error:
+A tool that is not installed gives `ToolNotFound`, a timeout gives `ToolTimedOut`, Ctrl+C gives `Cancelled` for the targets that had not started and for running ones that stop on the cancelled token (by returning `Cancelled` or throwing `OperationCanceledException`, bare or wrapped in an `AggregateException` by a blocking wait), and any other exception thrown by a target's own code is caught and reported as `Crashed`. A check your own target makes, such as a coverage gate, returns `CheckFailed` with its reason rather than pretending a tool failed. An unknown target name stops before anything runs, with the reason on standard error:
 
 ```text title="Output"
 error: unknown target 'deploy' (run with no arguments to list them)

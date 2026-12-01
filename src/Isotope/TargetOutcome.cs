@@ -11,7 +11,7 @@ public sealed record Crashed(Exception Error);
 
 /// <summary>How a target ended in a run.</summary>
 public union TargetOutcome(Succeeded, Skipped, Cancelled, Crashed,
-                           ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+                           ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);
 
 /// <summary>The outcome of one target in a run.</summary>
 public sealed record TargetReport(Target Target, TargetOutcome Outcome);

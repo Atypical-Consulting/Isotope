@@ -31,6 +31,7 @@ public static class Reporter
                 ToolTimedOut t => Invariant($"FAIL   {name}: {t.Tool} timed out after {t.After.TotalSeconds:F0} s"),
                 ToolNotFound n => $"FAIL   {name}: {n.Tool} not found",
                 MissingParameter m => $"FAIL   {name}: missing parameter '{m.Name}'",
+                CheckFailed c => $"FAIL   {name}: {c.Reason?.ReplaceLineEndings(" ")}",
                 null => $"CRASH  {name}: no outcome", // default(TargetOutcome): a caller bug, never a pass
             };
             if (report.Outcome.Value is not Succeeded)

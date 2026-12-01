@@ -101,7 +101,7 @@ public class McpTests
         await Assert.That(Required(run.OutputSchema, "targets")).IsEqualTo("""["name","outcome"]""");
         // Every outcome Entry writes (McpOutcomeTests), so a client validating against the schema accepts it.
         await Assert.That(run.OutputSchema!.Value.GetProperty("properties").GetProperty("targets").GetProperty("items").GetProperty("properties").GetProperty("outcome").GetProperty("enum").GetRawText())
-            .IsEqualTo("""["succeeded","skipped","cancelled","crashed","toolFailed","toolTimedOut","toolNotFound","missingParameter"]""");
+            .IsEqualTo("""["succeeded","skipped","cancelled","crashed","toolFailed","toolTimedOut","toolNotFound","missingParameter","checkFailed"]""");
     }
 
     [Test]

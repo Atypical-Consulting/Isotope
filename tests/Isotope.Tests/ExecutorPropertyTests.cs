@@ -11,6 +11,7 @@ public class ExecutorPropertyTests
         "ToolTimedOut" => Task.FromResult<Step>(new ToolTimedOut("tool", TimeSpan.FromSeconds(1))),
         "ToolNotFound" => Task.FromResult<Step>(new ToolNotFound("tool")),
         "MissingParameter" => Task.FromResult<Step>(new MissingParameter("param")),
+        "CheckFailed" => Task.FromResult<Step>(new CheckFailed("check")),
         "Cancelled" => Task.FromResult<Step>(new Cancelled()),
         // A crash while the run's token is not cancelled; Cancelled once it is.
         "ThrowCanceled" => throw new OperationCanceledException("own timeout"),
@@ -24,7 +25,7 @@ public class ExecutorPropertyTests
     public async Task Run_random_graphs_and_results_target_runs_only_if_all_dependencies_Succeeded(int seed)
     {
         // What each action does, chosen up-front: actions run concurrently and Random is not thread-safe.
-        string[] results = ["Ok", "Ok", "Ok", "Ok", "Ok", "Ok", "ToolFailed", "ToolTimedOut", "ToolNotFound", "MissingParameter", "Cancelled", "Throw", "ThrowCanceled", "ThrowAggregateCanceled"];
+        string[] results = ["Ok", "Ok", "Ok", "Ok", "Ok", "Ok", "ToolFailed", "ToolTimedOut", "ToolNotFound", "MissingParameter", "CheckFailed", "Cancelled", "Throw", "ThrowCanceled", "ThrowAggregateCanceled"];
         var rng = new Random(seed);
         for (var run = 0; run < 200; run++)
         {

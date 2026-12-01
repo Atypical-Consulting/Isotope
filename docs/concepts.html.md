@@ -54,7 +54,7 @@ publish: skipped, dependency 'test' did not succeed
 A build fails all the time, and for ordinary reasons: a test is red, a tool is missing, a step runs too long. Isotope treats those as results, not as exceptions. The work of a target returns a `Step`, a C# 15 `union`:
 
 ```csharp title="C#"
-public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);
 ```
 
 Each case is a record with the data that case needs: `ToolFailed` has the tool, the exit code and the tail of its output, `ToolTimedOut` has how long it ran. You handle them with a `switch`, and the compiler checks that you named every case. Leave one out and you get warning CS8509, which a project with `TreatWarningsAsErrors` turns into a build error:
@@ -68,6 +68,7 @@ static string Describe(Step step) => step switch
     ToolTimedOut t => $"{t.Tool} was killed after {t.After.TotalSeconds}s",
     ToolNotFound n => $"{n.Tool} is not installed",
     MissingParameter p => $"--{p.Name} is required",
+    CheckFailed c => c.Reason,
 };
 ```
 

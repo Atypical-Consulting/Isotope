@@ -127,7 +127,7 @@ OK     pack (0.4 s)
 SKIP   publish: dependency 'test' did not succeed
 ```
 
-A tool that is not installed gives `ToolNotFound`, a timeout gives `ToolTimedOut`, Ctrl+C gives `Cancelled` for the targets that had not started and for running ones that stop on the cancelled token (by returning `Cancelled` or throwing `OperationCanceledException`, bare or wrapped in an `AggregateException` by a blocking wait), and any other exception thrown by a target's own code is caught and reported as `Crashed`. An unknown target name stops before anything runs, with the reason on standard error:
+A tool that is not installed gives `ToolNotFound`, a timeout gives `ToolTimedOut`, Ctrl+C gives `Cancelled` for the targets that had not started and for running ones that stop on the cancelled token (by returning `Cancelled` or throwing `OperationCanceledException`, bare or wrapped in an `AggregateException` by a blocking wait), and any other exception thrown by a target's own code is caught and reported as `Crashed`. A check your own target makes, such as a coverage gate, returns `CheckFailed` with its reason rather than pretending a tool failed. An unknown target name stops before anything runs, with the reason on standard error:
 
 ```text title="Output"
 error: unknown target 'deploy' (run with no arguments to list them)
@@ -191,7 +191,7 @@ publish: skipped, dependency 'test' did not succeed
 A build fails all the time, and for ordinary reasons: a test is red, a tool is missing, a step runs too long. Isotope treats those as results, not as exceptions. The work of a target returns a `Step`, a C# 15 `union`:
 
 ```csharp title="C#"
-public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);
 ```
 
 Each case is a record with the data that case needs: `ToolFailed` has the tool, the exit code and the tail of its output, `ToolTimedOut` has how long it ran. You handle them with a `switch`, and the compiler checks that you named every case. Leave one out and you get warning CS8509, which a project with `TreatWarningsAsErrors` turns into a build error:
@@ -205,6 +205,7 @@ static string Describe(Step step) => step switch
     ToolTimedOut t => $"{t.Tool} was killed after {t.After.TotalSeconds}s",
     ToolNotFound n => $"{n.Tool} is not installed",
     MissingParameter p => $"--{p.Name} is required",
+    CheckFailed c => c.Reason,
 };
 ```
 
@@ -293,10 +294,10 @@ Console.WriteLine(step.Value);                // Ok { }
 ## `Step`
 
 ```csharp
-public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+public union Step(Ok, Cancelled, ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);
 ```
 
-What a target's work returns. A C# 15 union: a value of one of its six case types. Assign a case directly (`Step s = new Ok();`) and match it with a `switch`; the compiler warns (CS8509) when a case is not handled. Never use `default(Step)`: its `Value` is `null`, and the executor reports it as `Crashed`.
+What a target's work returns. A C# 15 union: a value of one of its seven case types. Assign a case directly (`Step s = new Ok();`) and match it with a `switch`; the compiler warns (CS8509) when a case is not handled. Never use `default(Step)`: its `Value` is `null`, and the executor reports it as `Crashed`.
 
 ```csharp title="Example"
 Step failed = new ToolFailed("dotnet", 1, "Build FAILED.");
@@ -310,6 +311,7 @@ static string Describe(Step step) => step switch
     ToolTimedOut t => $"{t.Tool} was killed after {t.After.TotalSeconds}s",
     ToolNotFound n => $"{n.Tool} is not installed",
     MissingParameter p => $"--{p.Name} is required",
+    CheckFailed c => c.Reason,
 };
 ```
 
@@ -370,6 +372,7 @@ Step[] steps =
     new ToolTimedOut("dotnet", TimeSpan.FromMinutes(10)),
     new ToolNotFound("docker"),
     new MissingParameter("api-key"),
+    new CheckFailed("Coverage 92.85% is below the 95% threshold"),
 ];
 foreach (var s in steps) Console.WriteLine(s.Value);
 // Ok { }
@@ -378,6 +381,27 @@ foreach (var s in steps) Console.WriteLine(s.Value);
 // ToolTimedOut { Tool = dotnet, After = 00:10:00 }
 // ToolNotFound { Tool = docker }
 // MissingParameter { Name = api-key }
+// CheckFailed { Reason = Coverage 92.85% is below the 95% threshold }
+```
+
+### `CheckFailed`
+
+```csharp
+public sealed record CheckFailed(string Reason);
+```
+
+A check in the target's own code failed, and no tool exited: a coverage or size gate, a version or manifest consistency check, a parsed value out of range. `Reason` says what failed; [`Reporter.Write`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write) prints it after the target's name. Return it instead of a `ToolFailed` with a made-up tool and exit code.
+
+```csharp title="Example"
+Console.WriteLine(Gate(92.85, 95).Value);
+// CheckFailed { Reason = Coverage 92.85% is below the 95% threshold }
+
+static Step Gate(double percent, double threshold)
+{
+    if (percent < threshold)
+        return new CheckFailed(FormattableString.Invariant($"Coverage {percent:F2}% is below the {threshold}% threshold"));
+    return new Ok();
+}
 ```
 
 ## `Sh.Run`
@@ -432,6 +456,7 @@ Console.WriteLine(step switch
     ToolTimedOut timedOut => $"{timedOut.Tool} ran longer than {timedOut.After}",
     ToolNotFound notFound => $"{notFound.Tool} is not installed",
     MissingParameter missing => $"--{missing.Name} is required",
+    CheckFailed check => check.Reason,
 });
 
 // Capture the output instead of printing it.
@@ -515,7 +540,7 @@ Runs a plan and returns one [`TargetReport`](https://atypical-consulting.github.
 
 - **Level by level.** Every target of a level starts at once, each on the thread pool; the next level starts when the whole level has finished.
 - **Dependencies must succeed.** A target runs only if every dependency ended `Succeeded`. Otherwise it is `Skipped("dependency '<name>' did not succeed")`, naming its first such dependency. Independent targets keep running after a failure elsewhere.
-- **Step results pass through.** `Ok` becomes `Succeeded` with the action's duration; `Cancelled`, `ToolFailed`, `ToolTimedOut`, `ToolNotFound` and `MissingParameter` are reported as they are.
+- **Step results pass through.** `Ok` becomes `Succeeded` with the action's duration; `Cancelled`, `ToolFailed`, `ToolTimedOut`, `ToolNotFound`, `MissingParameter` and `CheckFailed` are reported as they are.
 - **Exceptions become `Crashed`.** An exception thrown by a target's work, synchronously or from its task, is reported as `Crashed` holding that exception. It never escapes `Executor.Run`. So does a `default(Step)`. The one exception is a cancellation, below.
 - **Cancellation.** Once `ct` is cancelled, targets not yet started are reported `Cancelled`. Running targets receive `ct` and decide for themselves: one that returns `Cancelled`, or throws `OperationCanceledException` (or a subclass such as `TaskCanceledException`) while `ct` is cancelled, is reported `Cancelled`. So is an `AggregateException` holding at least one `OperationCanceledException` and nothing else (nested aggregates are flattened), which is how a blocking wait (`.Wait()`, `.Result`) surfaces the same cancellation; one that also holds another exception stays `Crashed`. An `OperationCanceledException` thrown while `ct` is not cancelled, such as the action's own timeout, is still `Crashed`.
 - **Plan order.** Reports come back in plan order, level by level.
@@ -541,6 +566,7 @@ foreach (var report in await Executor.Run(plan))
         ToolTimedOut t => $"{t.Tool} timed out after {t.After}",
         ToolNotFound n => $"{n.Tool} not found",
         MissingParameter m => $"missing parameter {m.Name}",
+        CheckFailed c => $"check failed: {c.Reason}",
     };
     Console.WriteLine($"{report.Target.Name}: {line}");
 }
@@ -566,7 +592,7 @@ The outcome of one target in a run: the [`Target`](https://atypical-consulting.g
 
 ```csharp
 public union TargetOutcome(Succeeded, Skipped, Cancelled, Crashed,
-                           ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter);
+                           ToolFailed, ToolTimedOut, ToolNotFound, MissingParameter, CheckFailed);
 ```
 
 How a target ended in a run. It reuses the failure cases of [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step) and adds three of its own. A `switch` without a discard arm makes any future case a compile-time warning until it is handled.
@@ -626,8 +652,9 @@ Labels are ASCII, so no console encoding can garble them. One line shape per `Ta
 | `ToolTimedOut` | `FAIL test: dotnet timed out after 90 s` |
 | `ToolNotFound` | `FAIL pack: nuget not found` |
 | `MissingParameter` | `FAIL push: missing parameter 'api-key'` |
+| `CheckFailed` | `FAIL coverage: Coverage 92.85% is below the 95% threshold` |
 
-Under a `ToolFailed` line come the lines of its `OutputTail` (`Sh.Run` keeps the tool's last 20 output lines; a tail you build yourself is printed whole), indented by four spaces and written as the tool printed them, so the cause stays next to its target even when targets running in parallel interleaved their streamed output. A blank tail adds nothing. A multi-line exception message is joined onto one line.
+Under a `ToolFailed` line come the lines of its `OutputTail` (`Sh.Run` keeps the tool's last 20 output lines; a tail you build yourself is printed whole), indented by four spaces and written as the tool printed them, so the cause stays next to its target even when targets running in parallel interleaved their streamed output. A blank tail adds nothing. A multi-line exception message or check reason is joined onto one line.
 
 ```csharp title="Example"
 Target compile = new("compile", ct => Task.FromResult<Step>(new ToolFailed("dotnet", 1, "error CS1002")));
@@ -793,6 +820,7 @@ Each entry has the target’s `name`, an `outcome` naming the [`TargetOutcome`](
 | `toolTimedOut` | `tool`, `afterMs` |
 | `toolNotFound` | `tool` |
 | `missingParameter` | `parameter`: the missing parameter’s name (`name` is the target’s) |
+| `checkFailed` | `reason`: what failed |
 
 - **`isError` is `true`** unless every target succeeded (`succeeded: false`), so the agent sees a failed build as a tool error it can act on.
 - **Two text blocks**: the [`Reporter.Write`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write) lines, for humans, then the JSON alone.
