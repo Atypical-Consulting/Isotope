@@ -58,6 +58,7 @@ public static partial class Sh
     /// path when it has a folder part, otherwise in the current folder, then in each <c>PATH</c> folder.
     /// So <c>artifacts/bin/app</c> finds <c>app.exe</c>. Only then <c>.bat</c> and <c>.cmd</c> are tried, as
     /// a path or in the <c>PATH</c> folders, never in the current one: <c>npm</c> finds <c>npm.cmd</c>.
+    /// The name <c>npm.cmd</c> is looked up there too; write <c>./x.cmd</c> for one in the current folder.
     /// A script runs through <c>cmd.exe</c>, which reads its arguments again, so one it could run or expand
     /// (<c>" &amp; | &lt; &gt; ^ % ! ( )</c> or a control character) starts nothing and returns
     /// <see cref="CheckFailed"/>. A script named without its extension takes only ASCII letters, digits, spaces
@@ -161,10 +162,13 @@ public static partial class Sh
             }
         }
 
-        if (!Started(tool))
+        // cmd.exe looks for a script's short name a second time, starting in workingDirectory: only a full path
+        // runs the one on PATH, and never one that a checked-out repository planted.
+        var bareScript = OperatingSystem.IsWindows() && !IsPath(tool) && IsScript(tool);
+        if (bareScript || !Started(tool))
         {
-            var found = OperatingSystem.IsWindows() ? FindWithPathExt(tool) : null;
-            if (found is not null && RefuseScript(found, args, workingDirectory, namedInFull: false) is { } unsafeFound)
+            var found = bareScript ? FindScriptOnPath(tool) : OperatingSystem.IsWindows() ? FindWithPathExt(tool) : null;
+            if (found is not null && RefuseScript(found, args, workingDirectory, namedInFull: bareScript) is { } unsafeFound)
             {
                 return unsafeFound;
             }
@@ -313,6 +317,18 @@ public static partial class Sh
         return null;
     }
 
+    static bool IsPath(string tool) => tool.IndexOfAny(['/', '\\']) >= 0;
+
+    static IEnumerable<string> PathFolders() => (Environment.GetEnvironmentVariable("PATH") ?? "")
+        .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(folder => folder.Trim('"'));
+
+    // For a script named in full, as FindWithPathExt does for `npm`. Trimmed as ProcessStartInfo does.
+    static string? FindScriptOnPath(string tool) => PathFolders()
+        .Select(folder => Path.Combine(folder, tool.Trim()))
+        .Where(Path.IsPathFullyQualified)
+        .FirstOrDefault(File.Exists) is { } found ? Path.GetFullPath(found) : null;
+
     // CreateProcess appends .exe only to a bare name with no dot (Isotope.Tests has one) and never tries .com.
     // Asked only once the tool is not found as given, so a tool that starts today keeps its search order.
     static string? FindWithPathExt(string tool)
@@ -331,12 +347,8 @@ public static partial class Sh
             select Path.Combine(folder, tool + e);
 
         // A path is tried as given; a bare name in the current folder, then in each PATH folder.
-        var isPath = tool.IndexOfAny(['/', '\\']) >= 0;
-        string[] folders = isPath
-            ? [""]
-            : ["", .. (Environment.GetEnvironmentVariable("PATH") ?? "")
-                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(folder => folder.Trim('"'))];
+        var isPath = IsPath(tool);
+        string[] folders = isPath ? [""] : ["", .. PathFolders()];
 
         // Every folder for .com and .exe first: a script is only found where nothing was before. Never one in
         // the current folder, where a checked-out repository could plant it, nor under that folder's other
