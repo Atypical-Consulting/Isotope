@@ -85,9 +85,9 @@ public static class Build
             return 2;
 
         var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
-        var exitCode = Reporter.Write(reports, output);
+        var exitCode = Reporter.WriteSummary(reports, output, annotate);
         if (annotate)
-            Reporter.Annotate(reports, output);
+            Reporter.Annotate(reports, output, ct.IsCancellationRequested);
         return exitCode;
     }
 

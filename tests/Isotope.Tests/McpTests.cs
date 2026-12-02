@@ -201,29 +201,36 @@ public class McpTests
         var start = new ProcessStartInfo(Child, ["mcp"]) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
         start.Environment["GITHUB_ACTIONS"] = "true";
         using var child = Process.Start(start)!;
-        child.BeginErrorReadLine();
-        string[] requests =
-        [
-            """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}""",
-            """{"jsonrpc":"2.0","method":"notifications/initialized"}""",
-            """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"isotope_run","arguments":{"targets":["fails"]}}}""",
-        ];
-        foreach (var request in requests)
-            await child.StandardInput.WriteLineAsync(request);
-        await child.StandardInput.FlushAsync(timeout.Token);
-
-        var lines = new List<string>();
-        do
+        try
         {
-            lines.Add(await child.StandardOutput.ReadLineAsync(timeout.Token) ?? throw new InvalidOperationException("stdout closed early"));
-        }
-        while (!lines[^1].Contains("\"id\":2", StringComparison.Ordinal));
-        child.StandardInput.Close(); // ends the server; the child's noise may follow on stdout
-        var rest = await child.StandardOutput.ReadToEndAsync(timeout.Token);
+            child.BeginErrorReadLine();
+            string[] requests =
+            [
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}""",
+                """{"jsonrpc":"2.0","method":"notifications/initialized"}""",
+                """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"isotope_run","arguments":{"targets":["fails"]}}}""",
+            ];
+            foreach (var request in requests)
+                await child.StandardInput.WriteLineAsync(request);
+            await child.StandardInput.FlushAsync(timeout.Token);
 
-        await Assert.That(lines.All(line => line.StartsWith('{'))).IsTrue();
-        await Assert.That(lines[^1]).Contains("FAIL   fails: no");
-        await Assert.That(string.Join("\n", lines) + rest).DoesNotContain("::error");
+            var lines = new List<string>();
+            do
+            {
+                lines.Add(await child.StandardOutput.ReadLineAsync(timeout.Token) ?? throw new InvalidOperationException("stdout closed early"));
+            }
+            while (!lines[^1].Contains("\"id\":2", StringComparison.Ordinal));
+            child.StandardInput.Close(); // ends the server; the child's noise may follow on stdout
+            var rest = await child.StandardOutput.ReadToEndAsync(timeout.Token);
+
+            await Assert.That(lines.All(line => line.StartsWith('{'))).IsTrue();
+            await Assert.That(lines[^1]).Contains("FAIL   fails: no");
+            await Assert.That(string.Join("\n", lines) + rest).DoesNotContain("::error");
+        }
+        finally
+        {
+            child.Kill(); // does nothing once it exited
+        }
     }
 
     [Test]

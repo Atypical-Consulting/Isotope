@@ -12,7 +12,11 @@ public static class Reporter
     /// parallel tools interleaved their output. A blank tail adds nothing.
     /// </summary>
     /// <returns><c>0</c> when every outcome is <see cref="Succeeded"/>, otherwise <c>1</c>.</returns>
-    public static int Write(IReadOnlyList<TargetReport> reports, TextWriter output)
+    public static int Write(IReadOnlyList<TargetReport> reports, TextWriter output) => WriteSummary(reports, output, annotate: false);
+
+    // `annotate`: Annotate follows. GitHub ignores the indent of a tail, so the `::error` line of a nested
+    // build would be a second annotation: a prefix makes it plain text. Other commands: #93.
+    internal static int WriteSummary(IReadOnlyList<TargetReport> reports, TextWriter output, bool annotate)
     {
         ArgumentNullException.ThrowIfNull(reports);
         ArgumentNullException.ThrowIfNull(output);
@@ -26,22 +30,26 @@ public static class Reporter
             if (report.Outcome.Value is ToolFailed failed && !string.IsNullOrWhiteSpace(failed.OutputTail))
             {
                 foreach (var tailLine in failed.OutputTail.ReplaceLineEndings("\n").Split('\n'))
-                    output.WriteLine($"    {tailLine}".TrimEnd());
+                {
+                    var prefix = annotate && tailLine.TrimStart().StartsWith("::error title=", StringComparison.Ordinal) ? "| " : "";
+                    output.WriteLine($"    {prefix}{tailLine}".TrimEnd());
+                }
             }
         }
 
         return exitCode;
     }
 
-    // One GitHub Actions error per failed target, after the summary. A skipped or cancelled target gets
-    // none: GitHub shows 10 errors per step, and neither is the cause of a failure.
-    internal static void Annotate(IReadOnlyList<TargetReport> reports, TextWriter output)
+    // One GitHub Actions error per failed target, after the summary. GitHub shows 10 errors per step, so a
+    // target that is not a cause gets none: a skipped one, or one cancelled with the whole run.
+    internal static void Annotate(IReadOnlyList<TargetReport> reports, TextWriter output, bool runCancelled)
     {
         foreach (var report in reports)
         {
             var failed = report.Outcome switch
             {
-                Succeeded or Skipped or Cancelled => false,
+                Succeeded or Skipped => false,
+                Cancelled => !runCancelled,
                 Crashed or ToolFailed or ToolTimedOut or ToolNotFound or MissingParameter or CheckFailed => true,
                 null => true, // default(TargetOutcome): a caller bug, never a pass
             };
