@@ -118,6 +118,20 @@
 <span class="c"># 11.0.100 or later</span></code></pre>
     <p>File-based apps (<code>dotnet run file.cs</code> and the <code>#:</code> directives) ship with the SDK. Nothing else to install.</p>
 
+    <h3 id="older-dotnet">Projects on an older .NET</h3>
+    <p>Only <code>build.cs</code> needs .NET 11. Your projects keep their own target framework, such as <code>net10.0</code> or <code>net8.0</code>: you change nothing in them. Three things to know before you start:</p>
+    <ul>
+      <li><strong>SDK 11 builds your projects too.</strong> When <code>build.cs</code> calls <code>dotnet build</code>, <code>dotnet test</code> or <code>dotnet pack</code>, the same SDK runs. Tests still run on the older runtime, so CI installs that one as well.</li>
+      <li><strong><code>global.json</code> must not select an older SDK.</strong> With SDK 10, <code>build.cs</code> does not compile (<code>NU1202: Package Isotope … is not compatible with net10.0</code>). Set the version to <code>11.0.100</code> or later. If you keep a 10.0 version, set <code>"rollForward": "latestMajor"</code>: the other values stay on SDK 10 when it is installed.</li>
+      <li><strong>The output can differ slightly from an SDK 10 build.</strong> The compiler is newer, so the <code>.dll</code> and <code>.pdb</code> bytes change, <code>deps.json</code> gains <code>localPath</code> entries, and some metadata inside the <code>.nupkg</code> changes. This matters only if you compare release files byte for byte.</li>
+    </ul>
+    <p>On GitHub Actions, for projects and tests on <code>net10.0</code>:</p>
+<pre data-label="GitHub Actions"><code>- uses: actions/setup-dotnet@v6
+  with:
+    dotnet-version: |
+      10.0.x
+      11.0.x</code></pre>
+
     <h2 id="reference">Reference Isotope</h2>
     <p>Isotope is the <a href="https://www.nuget.org/packages/Isotope">Isotope package on NuGet</a>. Your build file references it with one directive on its first line, and the first <code>dotnet run</code> restores it from nuget.org:</p>
 <pre data-label="build.cs"><code>#:package Isotope@0.2.0</code></pre>
