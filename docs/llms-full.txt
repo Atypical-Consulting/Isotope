@@ -361,7 +361,7 @@ A tool could not be started because its executable was not found.
 public sealed record MissingParameter(string Name);
 ```
 
-A required parameter had no value. Return it from your own target when an input it needs is missing.
+A required parameter had no value. Return it from your own target when an input it needs is missing; for a command-line option, [`Params.Require`](https://atypical-consulting.github.io/Isotope/api.html#params-require) builds it for you.
 
 ```csharp title="Example: every case"
 Step[] steps =
@@ -683,6 +683,7 @@ public sealed class Params
     public IReadOnlyList<string> Targets { get; }
     public string? Get(string name);
     public string Get(string name, string fallback);
+    public MissingParameter? Require(string name, out string value);
 }
 ```
 
@@ -692,6 +693,7 @@ Target names and options read from the command line, with an environment-variabl
 - `Targets`: Target names, in command-line order.
 - `Get(name)`: The option `--name`, else the environment variable `ISOTOPE_<NAME>` (upper case, `-` becomes `_`, so `nuget-api-key` reads `ISOTOPE_NUGET_API_KEY`; an empty variable counts as unset), else `null`.
 - `Get(name, fallback)`: The same, returning `fallback` when there is no value.
+- `Require(name, out value)`: Reads an option the target cannot run without. If it has a value, sets `value` and returns `null`. If not, returns a [`MissingParameter`](https://atypical-consulting.github.io/Isotope/api.html#missingparameter) step for your target to return, and `value` is empty. See [the rules](https://atypical-consulting.github.io/Isotope/api.html#params-require).
 
 | Token | Meaning |
 | --- | --- |
@@ -701,7 +703,7 @@ Target names and options read from the command line, with an environment-variabl
 | `--verbose` | option `verbose` = `"true"` (a bare flag, or one followed by another `--` token) |
 | `--` | ends options: every later token is a target name, even one that starts with `--` |
 
-`--name` takes the next token as its value unless that token starts with `--`, so `--verbose test` reads `test` as the value of `verbose`: put target names first. A bare `--` ends options, so `--configuration Debug -- test` runs `test` (this is the second `--` when you type it after `dotnet run build.cs --`, since `dotnet run` strips the first one). Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them, and return a [`MissingParameter`](https://atypical-consulting.github.io/Isotope/api.html#missingparameter) step from a target whose required value is missing.
+`--name` takes the next token as its value unless that token starts with `--`, so `--verbose test` reads `test` as the value of `verbose`: put target names first. A bare `--` ends options, so `--configuration Debug -- test` runs `test` (this is the second `--` when you type it after `dotnet run build.cs --`, since `dotnet run` strips the first one). Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them.
 
 ```csharp title="Example"
 var p = new Params(["test", "pack", "--configuration", "Debug", "--verbose"],
@@ -713,6 +715,41 @@ Console.WriteLine(p.Get("verbose"));               // true
 Console.WriteLine(p.Get("nuget-api-key"));         // secret (from ISOTOPE_NUGET_API_KEY)
 Console.WriteLine(p.Get("output", "artifacts"));   // artifacts
 ```
+
+### `Params.Require`
+
+Use it for an option a target cannot run without. If the option is missing, it gives you the step to return:
+
+```csharp title="Example"
+var p = new Params(args);
+
+Target stamp = new("stamp", async ct =>
+{
+    if (p.Require("version", out var version) is { } missing) return missing;
+    return await Sh.Run("git", ["tag", $"v{version}"], ct);
+});
+
+return await Build.Run(args, stamp);
+```
+
+Run without a version, the target fails and no tag is made:
+
+```text title="Output"
+FAIL   stamp: missing parameter 'version'
+```
+
+A required option needs a value, so `Require` is stricter than `Get`:
+
+| Command line | `ISOTOPE_VERSION` | `Require("version", …)` | `Get("version")` |
+| --- | --- | --- | --- |
+| `--version 1.2.3` | any | `1.2.3` | `1.2.3` |
+| `--version true` | any | `true` | `true` |
+| `--version` (bare) | any | missing | `true` |
+| `--version ""` or `--version=` | any | missing | an empty string |
+| no `--version` | `4.5.6` | `4.5.6` | `4.5.6` |
+| no `--version` | unset or empty | missing | `null` |
+
+Once `--version` is on the command line, `Require` never falls back to the variable: an empty CI output fails the target instead of picking another value. In a CI script, quote the value (`--version "$VERSION"`). Unquoted and empty, it disappears, and the next token is read as the version unless it starts with `--`.
 
 ## `Build.Run`
 

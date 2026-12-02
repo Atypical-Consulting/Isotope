@@ -124,7 +124,11 @@
         </ul>
       </li>
       <li><a href="#reporter-write">Reporter.Write</a></li>
-      <li><a href="#params">Params</a></li>
+      <li><a href="#params">Params</a>
+        <ul>
+          <li><a href="#params-require">Params.Require</a></li>
+        </ul>
+      </li>
       <li><a href="#build-run">Build.Run</a></li>
       <li><a href="#isotopemcp-run">IsotopeMcp.Run</a>
         <ul>
@@ -210,7 +214,7 @@ static string Describe(Step step) =&gt; step switch
 
     <h3 id="missingparameter"><code>MissingParameter</code></h3>
 <pre class="sig">public sealed record MissingParameter(string Name);</pre>
-    <p>A required parameter had no value. Return it from your own target when an input it needs is missing.</p>
+    <p>A required parameter had no value. Return it from your own target when an input it needs is missing; for a command-line option, <a href="#params-require"><code>Params.Require</code></a> builds it for you.</p>
 <pre data-label="Example: every case"><code>Step[] steps =
 [
     new Ok(),
@@ -468,6 +472,7 @@ SKIP   test: dependency 'compile' did not succeed</code></pre>
     public IReadOnlyList&lt;string&gt; Targets { get; }
     public string? Get(string name);
     public string Get(string name, string fallback);
+    public MissingParameter? Require(string name, out string value);
 }</pre>
     <p>Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used.</p>
     <dl class="members">
@@ -479,6 +484,8 @@ SKIP   test: dependency 'compile' did not succeed</code></pre>
       <dd>The option <code>--name</code>, else the environment variable <code>ISOTOPE_&lt;NAME&gt;</code> (upper case, <code>-</code> becomes <code>_</code>, so <code>nuget-api-key</code> reads <code>ISOTOPE_NUGET_API_KEY</code>; an empty variable counts as unset), else <code>null</code>.</dd>
       <dt>Get(name, fallback)</dt>
       <dd>The same, returning <code>fallback</code> when there is no value.</dd>
+      <dt>Require(name, out value)</dt>
+      <dd>Reads an option the target cannot run without. If it has a value, sets <code>value</code> and returns <code>null</code>. If not, returns a <a href="#missingparameter"><code>MissingParameter</code></a> step for your target to return, and <code>value</code> is empty. See <a href="#params-require">the rules</a>.</dd>
     </dl>
     <div class="table-wrap">
       <table>
@@ -493,7 +500,7 @@ SKIP   test: dependency 'compile' did not succeed</code></pre>
         </tbody>
       </table>
     </div>
-    <p><code>--name</code> takes the next token as its value unless that token starts with <code>--</code>, so <code>--verbose test</code> reads <code>test</code> as the value of <code>verbose</code>: put target names first. A bare <code>--</code> ends options, so <code>--configuration Debug -- test</code> runs <code>test</code> (this is the second <code>--</code> when you type it after <code>dotnet run build.cs --</code>, since <code>dotnet run</code> strips the first one). Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them, and return a <a href="#missingparameter"><code>MissingParameter</code></a> step from a target whose required value is missing.</p>
+    <p><code>--name</code> takes the next token as its value unless that token starts with <code>--</code>, so <code>--verbose test</code> reads <code>test</code> as the value of <code>verbose</code>: put target names first. A bare <code>--</code> ends options, so <code>--configuration Debug -- test</code> runs <code>test</code> (this is the second <code>--</code> when you type it after <code>dotnet run build.cs --</code>, since <code>dotnet run</code> strips the first one). Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them.</p>
 <pre data-label="Example"><code>var p = new Params(["test", "pack", "--configuration", "Debug", "--verbose"],
                    environment: name =&gt; name == "ISOTOPE_NUGET_API_KEY" ? "secret" : null);
 
@@ -502,6 +509,36 @@ Console.WriteLine(p.Get("configuration"));         <span class="c">// Debug</spa
 Console.WriteLine(p.Get("verbose"));               <span class="c">// true</span>
 Console.WriteLine(p.Get("nuget-api-key"));         <span class="c">// secret (from ISOTOPE_NUGET_API_KEY)</span>
 Console.WriteLine(p.Get("output", "artifacts"));   <span class="c">// artifacts</span></code></pre>
+
+    <h3 id="params-require"><code>Params.Require</code></h3>
+    <p>Use it for an option a target cannot run without. If the option is missing, it gives you the step to return:</p>
+<pre data-label="Example"><code>var p = new Params(args);
+
+Target stamp = new("stamp", async ct =&gt;
+{
+    if (p.Require("version", out var version) is { } missing) return missing;
+    return await Sh.Run("git", ["tag", $"v{version}"], ct);
+});
+
+return await Build.Run(args, stamp);</code></pre>
+    <p>Run without a version, the target fails and no tag is made:</p>
+<pre data-label="Output"><code>FAIL   stamp: missing parameter 'version'</code></pre>
+    <p>A required option needs a value, so <code>Require</code> is stricter than <code>Get</code>:</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">What Require and Get return for each way to pass an option</caption>
+        <thead><tr><th scope="col">Command line</th><th scope="col"><code>ISOTOPE_VERSION</code></th><th scope="col"><code>Require("version", &hellip;)</code></th><th scope="col"><code>Get("version")</code></th></tr></thead>
+        <tbody>
+          <tr><td><code>--version 1.2.3</code></td><td>any</td><td><code>1.2.3</code></td><td><code>1.2.3</code></td></tr>
+          <tr><td><code>--version true</code></td><td>any</td><td><code>true</code></td><td><code>true</code></td></tr>
+          <tr><td><code>--version</code> (bare)</td><td>any</td><td>missing</td><td><code>true</code></td></tr>
+          <tr><td><code>--version ""</code> or <code>--version=</code></td><td>any</td><td>missing</td><td>an empty string</td></tr>
+          <tr><td>no <code>--version</code></td><td><code>4.5.6</code></td><td><code>4.5.6</code></td><td><code>4.5.6</code></td></tr>
+          <tr><td>no <code>--version</code></td><td>unset or empty</td><td>missing</td><td><code>null</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Once <code>--version</code> is on the command line, <code>Require</code> never falls back to the variable: an empty CI output fails the target instead of picking another value. In a CI script, quote the value (<code>--version "$VERSION"</code>). Unquoted and empty, it disappears, and the next token is read as the version unless it starts with <code>--</code>.</p>
 
     <!-- ======================================================== Build.Run -->
     <h2 id="build-run"><code>Build.Run</code></h2>
