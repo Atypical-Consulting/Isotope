@@ -43,15 +43,26 @@ public static class Reporter
     // (actions/runner, ActionCommand.TryParseV2 and TryParse).
     static string Disarm(string line)
     {
+        // A mask stays an order: when a tool writes to its own writer, GitHub never read it live, and this copy
+        // is what hides the secret. GitHub may then hide text a tool masked between `::stop-commands::` lines.
+        var prefix = "";
         var start = line.TrimStart();
+        if (start.StartsWith("::", StringComparison.Ordinal))
+        {
+            if (IsMask(start[2..], "::"))
+                return line;
+            prefix = "| ";
+        }
 
-        // A tool that writes to its own writer was never read live, so this copy may be what hides the secret.
-        if (start.StartsWith("::add-mask", StringComparison.OrdinalIgnoreCase) || line.Contains("##[add-mask", StringComparison.OrdinalIgnoreCase))
-            return line;
+        // GitHub reads the first `##[` only, and no prefix stops it. The runner itself writes `##[\` to stop one.
+        var first = line.IndexOf("##[", StringComparison.Ordinal);
+        return first >= 0 && IsMask(line[(first + 3)..], "]")
+            ? prefix + line
+            : prefix + line.Replace("##[", "##[\\", StringComparison.Ordinal);
 
-        // A prefix does not stop `##[`. The runner itself writes `##[\` to stop one.
-        var text = line.Replace("##[", "##[\\", StringComparison.Ordinal);
-        return start.StartsWith("::", StringComparison.Ordinal) ? $"| {text}" : text;
+        static bool IsMask(string order, string end) =>
+            order.IndexOf(end, StringComparison.Ordinal) is >= 0 and var length
+            && order[..length].Split(' ')[0].Equals("add-mask", StringComparison.OrdinalIgnoreCase);
     }
 
     // One GitHub Actions error per failed target, after the summary. GitHub shows 10 errors per step, so a

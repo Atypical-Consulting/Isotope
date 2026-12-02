@@ -30,9 +30,7 @@ public class BuildTests
         var code = await Build.Run(args, output, error, annotate: true, CancellationToken.None, targets);
         var plain = await Build.Run(args, summary, error, annotate: false, CancellationToken.None, targets);
         await Assert.That(code).IsEqualTo(plain);
-        // Apart from the prefix that stops an order, which Run_on_GitHub_Actions_shows_the_orders_of_a_tool_as_text covers.
-        await Assert.That(Shape(output.ToString().Replace("| ::", "::", StringComparison.Ordinal)))
-            .StartsWith(Shape(summary.ToString().ReplaceLineEndings("\n")));
+        await Assert.That(Shape(output.ToString())).StartsWith(Shape(summary.ToString()));
         var added = output.ToString().Split('\n').Skip(summary.ToString().Split('\n').Length - 1);
         return string.Join("\n", added).TrimEnd('\n');
     }
@@ -236,8 +234,8 @@ public class BuildTests
 
     [Test]
     public async Task Run_on_GitHub_Actions_escapes_the_title_and_the_message() =>
-        await Assert.That(await Annotations(Returns("a:b,c%", new ToolNotFound("x,y:z 100%\r\n::warning::injected"))))
-            .IsEqualTo("::error title=a%3Ab%2Cc%25::FAIL   a:b,c%25: x,y:z 100%25%0D%0A::warning::injected not found");
+        await Assert.That(await Printed(annotate: true, Returns("a:b,c%", new ToolNotFound("x,y:z 100%\r\n::warning::injected"))))
+            .IsEqualTo("FAIL   a:b,c%: x,y:z 100%\n| ::warning::injected not found\n::error title=a%3Ab%2Cc%25::FAIL   a:b,c%25: x,y:z 100%25%0D%0A::warning::injected not found\n");
 
     // Its own token expired, say: the run was not cancelled, so this target is the cause.
     [Test]
@@ -272,12 +270,12 @@ public class BuildTests
             + "::error title=test::FAIL   test: dotnet exited with code 1\n");
     }
 
-    static async Task<string> Summary(bool annotate, Target target)
+    static async Task<string> Printed(bool annotate, Target target)
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
         await Build.Run([target.Name], output, error, annotate, CancellationToken.None, target);
-        return output.ToString().Split("::error title=")[0];
+        return output.ToString();
     }
 
     // What the runner obeys: `::` after white space, `##[name]` anywhere in a line. A name it does not know
@@ -293,46 +291,50 @@ public class BuildTests
     [Arguments("##[warning]hello", "##[\\warning]hello")]
     [Arguments("text ##[group]a ##[error]b", "text ##[\\group]a ##[\\error]b")]
     [Arguments("::warning::a ##[error]b", "| ::warning::a ##[\\error]b")]
+    [Arguments("##[error]a ##[add-mask]b", "##[\\error]a ##[\\add-mask]b")]
+    [Arguments("::add-mask-1::", "| ::add-mask-1::")]
+    [Arguments("::add-mask ##[warning]a", "| ::add-mask ##[\\warning]a")]
+    [Arguments("##[add-masked]a", "##[\\add-masked]a")]
     [Arguments("text ::warning::hello", "text ::warning::hello")]
     [Arguments("# [warning] std::vector", "# [warning] std::vector")]
-    public async Task Run_on_GitHub_Actions_shows_the_orders_of_a_tool_as_text(string printed, string expected)
-    {
-        var target = Returns("test", new ToolFailed("dotnet", 1, printed));
-
-        await Assert.That(await Summary(annotate: true, target)).IsEqualTo($"FAIL   test: dotnet exited with code 1\n    {expected}\n");
-        await Assert.That(await Summary(annotate: false, target))
-            .IsEqualTo($"FAIL   test: dotnet exited with code 1\n    {printed.ReplaceLineEndings("\n    ")}\n");
-    }
+    public async Task Run_on_GitHub_Actions_shows_the_orders_of_a_tool_as_text(string printed, string expected) =>
+        await Assert.That(await Printed(annotate: true, Returns("test", new ToolFailed("dotnet", 1, printed))))
+            .IsEqualTo($"FAIL   test: dotnet exited with code 1\n    {expected}\n::error title=test::FAIL   test: dotnet exited with code 1\n");
 
     // GitHub must obey these: without them it would print the secret elsewhere in the summary.
     [Test]
-    [Arguments("::add-mask::secret")]
-    [Arguments(" ::ADD-MASK::secret")]
-    [Arguments("##[add-mask]secret")]
-    [Arguments("text ##[Add-Mask]secret")]
-    [Arguments("::unknown::text ##[add-mask]secret")]
-    public async Task Run_on_GitHub_Actions_keeps_the_masks_of_a_tool(string printed) =>
-        await Assert.That(await Summary(annotate: true, Returns("test", new ToolFailed("dotnet", 1, printed))))
-            .IsEqualTo($"FAIL   test: dotnet exited with code 1\n    {printed}\n");
+    [Arguments("::add-mask::secret", "::add-mask::secret")]
+    [Arguments(" ::ADD-MASK x=y::secret", " ::ADD-MASK x=y::secret")]
+    [Arguments("##[add-mask]secret", "##[add-mask]secret")]
+    [Arguments("text ##[Add-Mask x=y]secret", "text ##[Add-Mask x=y]secret")]
+    [Arguments("::unknown::text ##[add-mask]secret", "| ::unknown::text ##[add-mask]secret")]
+    public async Task Run_on_GitHub_Actions_keeps_the_masks_of_a_tool(string printed, string expected) =>
+        await Assert.That(await Printed(annotate: true, Returns("test", new ToolFailed("dotnet", 1, printed))))
+            .IsEqualTo($"FAIL   test: dotnet exited with code 1\n    {expected}\n::error title=test::FAIL   test: dotnet exited with code 1\n");
 
     [Test]
     public async Task Run_on_GitHub_Actions_gives_no_order_in_a_status_line()
     {
-        await Assert.That(await Summary(annotate: true, Returns("test", new ToolNotFound("x\r\n::warning::y"))))
-            .IsEqualTo("FAIL   test: x\n| ::warning::y not found\n");
-        await Assert.That(await Summary(annotate: true, Returns("test", new CheckFailed("a ##[warning]b"))))
-            .IsEqualTo("FAIL   test: a ##[\\warning]b\n");
-        await Assert.That(await Summary(annotate: true, Returns("a\n::group::b", new Cancelled())))
-            .IsEqualTo("CANCEL a\n| ::group::b\n");
-        await Assert.That(await Summary(annotate: false, Returns("test", new ToolNotFound("x\r\n::warning::y"))))
-            .IsEqualTo("FAIL   test: x\r\n::warning::y not found\n");
+        await Assert.That(await Printed(annotate: true, Returns("test", new ToolNotFound("x\r\n::warning::y"))))
+            .IsEqualTo("FAIL   test: x\n| ::warning::y not found\n::error title=test::FAIL   test: x%0D%0A::warning::y not found\n");
+        await Assert.That(await Printed(annotate: true, Returns("test", new MissingParameter("x\n::warning::y"))))
+            .IsEqualTo("FAIL   test: missing parameter 'x\n| ::warning::y'\n::error title=test::FAIL   test: missing parameter 'x%0A::warning::y'\n");
+        await Assert.That(await Printed(annotate: true, Returns("test", new CheckFailed("a ##[warning]b"))))
+            .IsEqualTo("FAIL   test: a ##[\\warning]b\n::error title=test::FAIL   test: a ##[warning]b\n");
+        await Assert.That(await Printed(annotate: true, Returns("a\n::group::b", new Cancelled())))
+            .IsEqualTo("CANCEL a\n| ::group::b\n::error title=a%0A%3A%3Agroup%3A%3Ab::CANCEL a%0A::group::b\n");
     }
+
+    [Test]
+    public async Task Run_elsewhere_leaves_the_orders_of_a_tool_unchanged() =>
+        await Assert.That(await Printed(annotate: false, Returns("test", new ToolFailed("x\r\n::warning::y", 1, " ::warning::a\r\n##[error]b"))))
+            .IsEqualTo("FAIL   test: x\r\n::warning::y exited with code 1\n     ::warning::a\n    ##[error]b\n");
 
     // The commands a tool printed are not copied into an annotation.
     [Test]
     public async Task Run_on_GitHub_Actions_leaves_the_output_tail_out_of_the_annotation() =>
-        await Assert.That(await Annotations(Returns("test", new ToolFailed("dotnet", 1, "::error::from the tool"))))
-            .IsEqualTo("::error title=test::FAIL   test: dotnet exited with code 1");
+        await Assert.That(await Printed(annotate: true, Returns("test", new ToolFailed("dotnet", 1, "::error::from the tool"))))
+            .IsEqualTo("FAIL   test: dotnet exited with code 1\n    | ::error::from the tool\n::error title=test::FAIL   test: dotnet exited with code 1\n");
 
     // A real process: the environment is read by the public entry point, which a build class also uses.
     [Test]
