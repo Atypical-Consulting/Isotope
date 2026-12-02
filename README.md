@@ -16,14 +16,14 @@ program, and keeps the core small enough to stay maintained:
 - **Parallel by default.** Independent targets run together; the dependency graph is the only limit.
 - **No bootstrap scripts.** A build is a single file run with `dotnet run build.cs`.
 
-> Status: 0.1.0 on [NuGet](https://www.nuget.org/packages/Isotope) ([changelog](https://github.com/Atypical-Consulting/Isotope/blob/main/CHANGELOG.md)). Pre-1.0, so a breaking change bumps the minor version. Requires the .NET 11 SDK.
+> Status: 0.2.0 on [NuGet](https://www.nuget.org/packages/Isotope) ([changelog](https://github.com/Atypical-Consulting/Isotope/blob/main/CHANGELOG.md)). Pre-1.0, so a breaking change bumps the minor version. Requires the .NET 11 SDK.
 
 Documentation: [atypical-consulting.github.io/Isotope](https://atypical-consulting.github.io/Isotope/) (getting started, concepts, API reference, agents).
 
 ## Example
 
 ```csharp
-#:package Isotope@0.1.0
+#:package Isotope@0.2.0
 using Isotope;
 
 var p = new Params(args);

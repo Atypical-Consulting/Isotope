@@ -2,7 +2,7 @@
 
 # API reference
 
-Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.1.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.1.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj`.
+Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.2.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.2.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj`.
 
 ## `Target`
 
@@ -539,7 +539,7 @@ Serves a build’s targets to an agent over the [Model Context Protocol](https:/
 - **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
 - **Tools**: the three tools below, each with an `outputSchema`: two read-only ones and `isotope_run`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
 
-`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.1.0` above the example. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
+`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.2.0` above the example. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
 ```csharp title="Example"
 using Isotope;

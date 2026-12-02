@@ -174,7 +174,7 @@ publish: skipped, dependency 'test' did not succeed</code></pre>
     <p>Wrappers look friendly, but every one of them has to follow every release of the tool it wraps. NUKE generated wrappers for 62 tools, and they made up 99k of its 139k lines.</p>
 
     <h2 id="one-file">One file, no bootstrap</h2>
-    <p>A build is a single <code>build.cs</code> run with <code>dotnet run build.cs</code>, using the SDK's file-based apps. There is no <code>build.sh</code>, <code>build.ps1</code> or <code>build.cmd</code> to keep in sync, and no extra build project in your solution. The <code>#:package Isotope@0.1.0</code> directive at the top of the file brings in Isotope from NuGet.</p>
+    <p>A build is a single <code>build.cs</code> run with <code>dotnet run build.cs</code>, using the SDK's file-based apps. There is no <code>build.sh</code>, <code>build.ps1</code> or <code>build.cmd</code> to keep in sync, and no extra build project in your solution. The <code>#:package Isotope@0.2.0</code> directive at the top of the file brings in Isotope from NuGet.</p>
 
     <h2 id="nuke">Isotope and NUKE</h2>
     <p><a href="https://github.com/nuke-build/nuke">NUKE</a> showed that a build belongs in C#. Its last release, 10.1.0, came out on 2 December 2025, and it has been unmaintained since. Isotope is a from-scratch successor in spirit, not a port: it shares no code and keeps a much smaller surface.</p>
