@@ -32,10 +32,6 @@ jobs:
       # Isotope builds itself (#27): restore, compile, then test, test-aot and pack in parallel.
       - name: Build, test (JIT and Native AOT) and pack with build.cs
         run: dotnet run build.cs -- test test-aot pack
-      - name: PROBE 46 (temporary)
-        if: matrix.os != 'macos-latest'
-        continue-on-error: true
-        run: dotnet run probe/probe.cs -- tool "check:a,b 100%" missing crash after
       # Guards the public Build.Run wiring (#23): a usage error goes to stderr, stdout stays empty.
       - name: Usage errors go to standard error
         shell: bash
