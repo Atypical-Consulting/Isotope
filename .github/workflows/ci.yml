@@ -82,6 +82,26 @@ jobs:
           grep -qx "FAIL   $fixtures/bad.md:3" "$RUNNER_TEMP/bad.log"
           grep -qx "FAIL   $fixtures/bad.md:13" "$RUNNER_TEMP/bad.log"
           grep -qx "FAIL   $fixtures/bad.html:2" "$RUNNER_TEMP/bad.log"
+      # Every `Isotope*@<version>` pin in the docs equals <Version> (#72). The docs-pins job of
+      # release-please.yml updates them on the release PR. The fixtures pin an old version on purpose:
+      # they prove the check still fails, and that --write repairs them.
+      - name: Docs pin the released version
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          scripts/docs-pins.sh || {
+            echo "::error::A docs pin differs from <Version>. Run 'scripts/docs-pins.sh --write' then 'dotnet run scripts/gen-llms.cs' and commit the result. On a release PR, wait for the docs-pins job instead."
+            exit 1
+          }
+          sed 's/Isotope\.Mcp@/Isotope.DotNet@/' scripts/fixtures/doc-snippets/good.md > "$RUNNER_TEMP/pins.md"
+          code=0
+          scripts/docs-pins.sh "$RUNNER_TEMP/pins.md" > "$RUNNER_TEMP/pins.log" || code=$?
+          test "$code" -eq 1
+          grep -qx 'docs pins: 3 checked, 3 stale' "$RUNNER_TEMP/pins.log"
+          scripts/docs-pins.sh --write "$RUNNER_TEMP/pins.md"
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Isotope/Isotope.csproj)
+          sed -e 's/Isotope\.Mcp@/Isotope.DotNet@/' -e "s/@0\.1\.0/@$version/" scripts/fixtures/doc-snippets/good.md |
+            diff - "$RUNNER_TEMP/pins.md"
       # docs/llms.txt, llms-full.txt and the <page>.html.md companions are generated from the pages
       # (#56): regenerating must change nothing, so a page edited without running the script fails.
       - name: Markdown companions and llms.txt are up to date
