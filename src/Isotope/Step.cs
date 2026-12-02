@@ -15,7 +15,7 @@ public sealed record ToolNotFound(string Tool);
 /// <summary>A required parameter had no value.</summary>
 public sealed record MissingParameter(string Name);
 
-/// <summary>A check in the target's own code failed; no tool exited.</summary>
+/// <summary>A check failed, in the target's own code or before a tool was started; no tool exited.</summary>
 public sealed record CheckFailed(string Reason);
 
 /// <summary>What a target's work returns.</summary>

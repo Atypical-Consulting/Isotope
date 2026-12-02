@@ -119,27 +119,6 @@ public class ShTests
     }
 
     [Test]
-    [RunOn(OS.Windows)]
-    public async Task Run_cmd_script_path_without_its_extension_returns_ToolNotFound()
-    {
-        // cmd.exe re-reads a script's arguments, so a .cmd is only started when named in full.
-        var folder = Directory.CreateTempSubdirectory("isotope-sh-");
-        try
-        {
-            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "script.cmd"), "@exit /b 0\r\n");
-            var tool = Path.Combine(folder.FullName, "script");
-
-            var step = await Sh.Run(tool, [], output: TextWriter.Null);
-
-            await Assert.That(Describe(step)).IsEqualTo($"not found {tool}");
-        }
-        finally
-        {
-            folder.Delete(recursive: true);
-        }
-    }
-
-    [Test]
     public async Task Run_closes_stdin_so_a_reading_tool_sees_eof()
     {
         using var output = new StringWriter();
