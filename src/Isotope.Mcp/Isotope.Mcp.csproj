@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Isotope.Mcp</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Description>Serves an Isotope build's targets to agents over the Model Context Protocol (stdio).</Description>
     <Authors>Atypical Consulting</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -13,12 +13,12 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.0"/>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Isotope/Isotope.csproj" />
-    <None Include="README.md" Pack="true" PackagePath="/" />
-    <InternalsVisibleTo Include="Isotope.Tests" />
+    <ProjectReference Include="../Isotope/Isotope.csproj"/>
+    <None Include="README.md" Pack="true" PackagePath="/"/>
+    <InternalsVisibleTo Include="Isotope.Tests"/>
   </ItemGroup>
 
   <!-- The server reports $(Version) as a compile-time constant: no reflection on assembly attributes. -->
@@ -26,10 +26,10 @@
     <PropertyGroup>
       <PackageVersionFile>$(IntermediateOutputPath)PackageVersion.g.cs</PackageVersionFile>
     </PropertyGroup>
-    <WriteLinesToFile File="$(PackageVersionFile)" Lines="namespace Isotope.Mcp%3B static class PackageVersion { public const string Value = &quot;$(Version)&quot;%3B }" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(PackageVersionFile)" Lines="namespace Isotope.Mcp%3B static class PackageVersion { public const string Value = &quot;$(Version)&quot;%3B }" Overwrite="true" WriteOnlyWhenDifferent="true"/>
     <ItemGroup>
-      <Compile Include="$(PackageVersionFile)" />
-      <FileWrites Include="$(PackageVersionFile)" />
+      <Compile Include="$(PackageVersionFile)"/>
+      <FileWrites Include="$(PackageVersionFile)"/>
     </ItemGroup>
   </Target>
 </Project>
