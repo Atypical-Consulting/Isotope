@@ -60,7 +60,8 @@ public static partial class Sh
     /// a path or in the <c>PATH</c> folders, never in the current one: <c>npm</c> finds <c>npm.cmd</c>.
     /// <c>npm.cmd</c> in full is also looked up in the absolute <c>PATH</c> folders only. Write <c>./x.cmd</c> for a
     /// script in the current folder: a relative path never means <paramref name="workingDirectory"/>. No script
-    /// starts in a network folder, where <c>cmd.exe</c> would move to <c>C:\Windows</c>: that is a <see cref="CheckFailed"/> too.
+    /// starts in a folder that begins with <c>\\</c> (a network folder), where <c>cmd.exe</c> would move to
+    /// <c>C:\Windows</c>: that is a <see cref="CheckFailed"/> too.
     /// A script runs through <c>cmd.exe</c>, which reads its arguments again, so one it could run or expand
     /// (<c>" &amp; | &lt; &gt; ^ % ! ( )</c> or a control character) starts nothing and returns
     /// <see cref="CheckFailed"/>. A script named without its extension takes only ASCII letters, digits, spaces

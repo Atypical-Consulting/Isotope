@@ -620,8 +620,10 @@ public class ShScriptTests
         }
     }, "a%OS%b");
 
-    // A real share: cmd.exe warns, then runs the script in C:\Windows.
+    // A real share: cmd.exe warns, then runs the script in C:\Windows. Alone, with no key: the current folder
+    // belongs to the whole process.
     [Test]
+    [NotInParallel]
     public Task Run_script_named_in_full_in_a_network_folder_is_refused() => InFolder(async folder =>
     {
         var share = $@"\\localhost\{folder[0]}${folder[2..]}";
@@ -632,11 +634,28 @@ public class ShScriptTests
         // A script on the share is fine: only the folder it starts in matters.
         var onShare = await Sh.Run(Path.Combine(share, "script.cmd"), [], workingDirectory: folder, output: output);
         await Assert.That($"{Describe(onShare)} {Lines(output)}").IsEqualTo($"ok {folder}\n");
-        var step = await Sh.Run(tool, [], workingDirectory: share, output: output);
-        await Assert.That($"{Describe(step)} {Lines(output)}").IsEqualTo($"refused {folder}\n");
+        foreach (var workingDirectory in (string[])[share, share.Replace('\\', '/')])
+        {
+            var step = await Sh.Run(tool, [], workingDirectory: workingDirectory, output: output);
+            await Assert.That($"{workingDirectory} {Describe(step)} {Lines(output)}").IsEqualTo($"{workingDirectory} refused {folder}\n");
+        }
+
+        var before = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = share;
+        try
+        {
+            foreach (var name in (string[])["./script.cmd", "./script", tool])
+            {
+                await Assert.That($"{name} {Describe(await Sh.Run(name, [], output: output))} {Lines(output)}").IsEqualTo($"{name} refused {folder}\n");
+            }
+        }
+        finally
+        {
+            Environment.CurrentDirectory = before;
+        }
     });
 
-    // The file Windows means by that name runs (7), or nothing does (cmd.exe itself exits with 1). Never the neighbour (9).
+    // The file that name means runs (7), or cmd.exe finds none and exits with 1: it cannot open a stream or a \\?\ path.
     [Test]
     public Task Run_script_under_an_odd_spelling_never_starts_its_neighbour() => InFolder(async folder =>
     {

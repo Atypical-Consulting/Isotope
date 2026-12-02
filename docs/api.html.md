@@ -192,7 +192,7 @@ Starts an external tool and returns a [`Step`](https://atypical-consulting.githu
 | Exit code 0 | `Ok` |
 | Non-zero exit code | `ToolFailed(Tool, ExitCode, OutputTail)` with the last 20 output lines |
 | The executable cannot be found | `ToolNotFound(Tool)` |
-| The tool is a Windows `.cmd` or `.bat`, and `cmd.exe` could misread an argument or its path | nothing starts; `CheckFailed(Reason)` |
+| The tool is a Windows `.cmd` or `.bat`, and `cmd.exe` could misread an argument or its path, or cannot start in that folder | nothing starts; `CheckFailed(Reason)` |
 | `timeout` elapses | the process tree is killed, then `ToolTimedOut(Tool, After)`, even if part of the tree cannot be killed |
 | `ct` is cancelled, before or during the run | the process tree is killed (nothing starts if `ct` was already cancelled), then `Cancelled`, even if part of the tree cannot be killed |
 | The tool exits just before `timeout` or `ct` fires | its own exit code decides: `Ok` or `ToolFailed` |
@@ -206,8 +206,8 @@ Starts an external tool and returns a [`Step`](https://atypical-consulting.githu
 - **Windows scripts.** A `.cmd` or `.bat` runs through `cmd.exe`, which reads the arguments again with its own rules. If it could misread one, nothing starts and the result is `CheckFailed`, even for a script that does not exist. The reason gives the argument's position, never its text.
 - **A script named without its extension** (`npm`, or the path `tools/gradlew`) takes only ASCII letters, digits, spaces and `+ - . / : @ \ _ ~`. An argument may not be empty or end with `\`. Write `"--registry", url` as two arguments, not `--registry=url`.
 - **A script named in full** (`gradlew.bat`) takes anything except `" & | < > ^ % ! ( )` and control characters such as a line break. So `-Pversion=1.2` works. A script that reads `%1` still sees `a=b`, `a,b` and `a;b` as two arguments, as in a terminal. A name such as `npm.cmd` is looked up in the absolute `PATH` folders only, never in the current folder or `workingDirectory`. Write `./gradlew.bat` for a script in the current folder. A path such as `tools/x.cmd` starts from the current folder of the build, as `tools/x` does, even when you set `workingDirectory`. The commands a script runs itself can still be found in `workingDirectory`.
-- **The path of a script** may not hold `" ^ % !` or a control character, however it is named. The check covers the full path, so the current folder too when the path is relative.
-- **A script never starts in a network folder** (`\\server\share`), however it is named: `cmd.exe` would move to `C:\Windows` and run it there. The result is `CheckFailed`. A script stored on a network folder is fine when `workingDirectory` is a local one.
+- **The path of a script** may not hold `" ^ % !` or a control character, however it is named. Once the script is found, the check covers its full path, so the current folder too when the path is relative.
+- **A script never starts in a network folder** (`\\server\share`, or any other folder that starts with `\\`), however it is named: `cmd.exe` would move to `C:\Windows` and run it there. The result is `CheckFailed`. A script stored on a network folder is fine when `workingDirectory` is a local one.
 - **Limits.** Output is streamed, not returned; only the 20-line tail of a failed run is kept.
 
 ```csharp title="Example"
