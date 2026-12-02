@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Builds a class-based app against a packed Isotope nupkg, outside the repository, and checks that its
+# targets really run, both with `dotnet run` and as a Native AOT binary (#81). This is what proves the
+# generator is in the package: nothing here references the repository's projects.
+#
+# Usage: scripts/check-package.sh <feed folder> <version>
+#        scripts/check-package.sh artifacts/pkg 0.2.0
+# Exit: 0 when everything works, 1 at the first thing that does not, 2 on a usage error.
+set -uo pipefail
+
+[ $# -eq 2 ] || { echo "usage: $0 <feed folder> <version>" >&2; exit 2; }
+repo=$(cd "$(dirname "$0")/.." && pwd)
+feed=$(cd "$1" && pwd) || exit 2
+version=$2
+nupkg="$feed/Isotope.$version.nupkg"
+[ -f "$nupkg" ] || { echo "no such package: $nupkg" >&2; exit 2; }
+
+# Private to this run: the published package of the same version must not be used instead.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export NUGET_PACKAGES="$work/packages"
+app="$work/app"
+mkdir "$app"
+fail() { echo "FAIL   $1"; [ -f "$work/log" ] && sed 's/^/       /' "$work/log"; exit 1; }
+
+entries=$(unzip -Z1 "$nupkg") || fail "cannot read $nupkg"
+grep -qx 'analyzers/dotnet/cs/Isotope.Generator.dll' <<<"$entries" || fail "the generator is not in $nupkg"
+if unzip -p "$nupkg" Isotope.nuspec | grep -q '<dependency '; then fail "the package has a dependency"; fi
+
+# Isotope comes from the feed only; the Native AOT compiler and runtime from nuget.org.
+cat > "$app/nuget.config" <<XML
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="local" value="$feed" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="local"><package pattern="Isotope" /></packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+XML
+sed "s/VERSION$/$version/" "$repo/scripts/fixtures/package/build.cs" > "$app/build.cs"
+cd "$app" || exit 1
+
+# run <expected exit code> <what> <command...>
+run() {
+  local expected=$1 what=$2 code=0
+  shift 2
+  "$@" > "$work/log" 2>&1 || code=$?
+  [ "$code" -eq "$expected" ] || fail "$what: exit code $code instead of $expected"
+}
+expect() { grep -Eq "$1" "$work/log" || fail "no line like: $1"; }
+
+# check <name> <command...>: the same targets, whichever way the app was built
+check() {
+  local name=$1
+  shift
+  run 0 "$name lists the targets" "$@"
+  expect '^  show-help \(depends on: show-version\)$'
+  run 0 "$name runs real commands" "$@" show-help
+  expect '^[0-9]+\.[0-9]+\.[0-9]+'
+  expect '^Microsoft\.NETCore\.App '
+  expect '^OK     show-version '
+  expect '^OK     show-help '
+  run 1 "$name reports a failed check" "$@" check-nothing
+  expect '^FAIL   check-nothing: the check ran'
+  run 1 "$name reports a missing option" "$@" push
+  expect "^FAIL   push: missing parameter 'api-key'"
+  run 1 "$name reads an option" "$@" show-version --tool no-such-tool
+  expect '^FAIL   show-version: .*no-such-tool'
+  echo "OK     $name"
+}
+
+run 0 "dotnet build" dotnet build build.cs
+check "dotnet run" dotnet run build.cs --
+run 0 "dotnet publish" dotnet publish build.cs -o out
+# A JIT publish would leave the managed DLL beside the launcher.
+[ ! -f out/build.dll ] || fail "the publish is not Native AOT"
+check "Native AOT" ./out/build
