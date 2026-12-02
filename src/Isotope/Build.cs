@@ -7,12 +7,16 @@ public static class Build
     /// Runs the targets named in <paramref name="args"/> and their dependencies, prints one line per
     /// target (with a failing tool's output tail under it, see <see cref="Reporter.Write"/>) to standard output and returns the process exit code. Usage errors (the <c>error:</c>
     /// lines) go to standard error. Ctrl+C cancels the run; a second Ctrl+C ends the process.
+    /// When the environment variable <c>GITHUB_ACTIONS</c> is <c>true</c>, the summary is followed by one
+    /// <c>::error</c> line per failed target, which GitHub shows on the run's page.
     /// </summary>
     /// <returns><c>0</c> when every target succeeded (or the arguments are empty, which lists the targets),
     /// <c>1</c> when one did not, <c>2</c> for options without a target, an unknown target name or a
     /// duplicate name.</returns>
     public static async Task<int> Run(string[] args, params Target[] targets)
     {
+        // GitHub sets it to `true` on every runner.
+        var annotate = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
         using var cts = new CancellationTokenSource();
         void OnCancel(object? sender, ConsoleCancelEventArgs e)
         {
@@ -30,7 +34,7 @@ public static class Build
         Console.CancelKeyPress += OnCancel;
         try
         {
-            return await Run(args, Console.Out, Console.Error, cts.Token, targets).ConfigureAwait(false);
+            return await Run(args, Console.Out, Console.Error, annotate, cts.Token, targets).ConfigureAwait(false);
         }
         finally
         {
@@ -38,7 +42,7 @@ public static class Build
         }
     }
 
-    internal static async Task<int> Run(string[] args, TextWriter output, TextWriter error, CancellationToken ct, params Target[] targets)
+    internal static async Task<int> Run(string[] args, TextWriter output, TextWriter error, bool annotate, CancellationToken ct, params Target[] targets)
     {
         if (Plan(targets, error) is not { } all)
             return 2;
@@ -81,7 +85,10 @@ public static class Build
             return 2;
 
         var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
-        return Reporter.Write(reports, output);
+        var exitCode = Reporter.Write(reports, output);
+        if (annotate)
+            Reporter.Annotate(reports, output);
+        return exitCode;
     }
 
     static ExecutionPlan? Plan(IReadOnlyList<Target> targets, TextWriter error)

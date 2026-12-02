@@ -1,7 +1,12 @@
+using System.Diagnostics;
+
 namespace Isotope.Tests;
 
 public class BuildTests
 {
+    static readonly string Child = Path.Combine(
+        AppContext.BaseDirectory, "testchild", OperatingSystem.IsWindows() ? "Isotope.TestChild.exe" : "Isotope.TestChild");
+
     static Target T(string name, params Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
 
     static async Task<(int Code, string Output, string Error)> Run(string[] args, params Target[] targets) =>
@@ -11,9 +16,26 @@ public class BuildTests
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
-        var code = await Build.Run(args, output, error, ct, targets);
+        var code = await Build.Run(args, output, error, annotate: false, ct, targets);
         return (code, output.ToString(), error.ToString());
     }
+
+    // What a run on GitHub Actions adds after the same run's usual output.
+    static async Task<string> Annotations(params Target[] targets)
+    {
+        using var output = new StringWriter { NewLine = "\n" };
+        using var error = new StringWriter { NewLine = "\n" };
+        using var summary = new StringWriter { NewLine = "\n" };
+        var args = targets.Select(target => target.Name).ToArray();
+        var code = await Build.Run(args, output, error, annotate: true, CancellationToken.None, targets);
+        var plain = await Build.Run(args, summary, error, annotate: false, CancellationToken.None, targets);
+        await Assert.That(code).IsEqualTo(plain);
+        await Assert.That(Shape(output.ToString())).StartsWith(Shape(summary.ToString()));
+        var added = output.ToString().Split('\n').Skip(summary.ToString().Split('\n').Length - 1);
+        return string.Join("\n", added).TrimEnd('\n');
+    }
+
+    static Target Returns(string name, Step step) => new(name, _ => Task.FromResult(step));
 
     // Durations vary: keep each line up to its duration.
     static string Shape(string output) =>
@@ -175,5 +197,67 @@ public class BuildTests
         await Assert.That(code).IsEqualTo(1);
         await Assert.That(output).IsEqualTo("FAIL   stamp: missing parameter 'version'\n");
         await Assert.That(error).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task Run_on_GitHub_Actions_annotates_each_kind_of_failure_after_the_summary()
+    {
+        await Assert.That(await Annotations(Returns("test", new ToolFailed("dotnet", 1, "last line"))))
+            .IsEqualTo("::error title=test::FAIL   test: dotnet exited with code 1");
+        await Assert.That(await Annotations(Returns("test", new ToolTimedOut("dotnet", TimeSpan.FromSeconds(90)))))
+            .IsEqualTo("::error title=test::FAIL   test: dotnet timed out after 90 s");
+        await Assert.That(await Annotations(Returns("pack", new ToolNotFound("nuget"))))
+            .IsEqualTo("::error title=pack::FAIL   pack: nuget not found");
+        await Assert.That(await Annotations(Returns("push", new MissingParameter("api-key"))))
+            .IsEqualTo("::error title=push::FAIL   push: missing parameter 'api-key'");
+        await Assert.That(await Annotations(Returns("coverage", new CheckFailed("below 95"))))
+            .IsEqualTo("::error title=coverage::FAIL   coverage: below 95");
+        await Assert.That(await Annotations(new Target("test", _ => throw new InvalidOperationException("boom"))))
+            .IsEqualTo("::error title=test::CRASH  test: InvalidOperationException: boom");
+    }
+
+    // GitHub shows 10 errors per step: a skipped or cancelled target would take the place of a cause.
+    [Test]
+    public async Task Run_on_GitHub_Actions_annotates_no_target_that_succeeded_was_skipped_or_cancelled()
+    {
+        var failing = Returns("compile", new CheckFailed("no"));
+
+        await Assert.That(await Annotations(T("restore"))).IsEqualTo("");
+        await Assert.That(await Annotations(Returns("test", new Cancelled()))).IsEqualTo("");
+        await Assert.That(await Annotations(failing, T("test", failing), T("lint")))
+            .IsEqualTo("::error title=compile::FAIL   compile: no");
+    }
+
+    [Test]
+    public async Task Run_on_GitHub_Actions_annotates_every_failure_in_report_order() =>
+        await Assert.That(await Annotations(Returns("b", new CheckFailed("1")), Returns("a", new CheckFailed("2"))))
+            .IsEqualTo("::error title=b::FAIL   b: 1\n::error title=a::FAIL   a: 2");
+
+    [Test]
+    public async Task Run_on_GitHub_Actions_escapes_the_title_and_the_message() =>
+        await Assert.That(await Annotations(Returns("a:b,c%", new ToolNotFound("x,y:z 100%\r\n::warning::injected"))))
+            .IsEqualTo("::error title=a%3Ab%2Cc%25::FAIL   a:b,c%25: x,y:z 100%25%0D%0A::warning::injected not found");
+
+    // The commands a tool printed stay in the indented tail: none is copied into an annotation.
+    [Test]
+    public async Task Run_on_GitHub_Actions_leaves_the_output_tail_out_of_the_annotation() =>
+        await Assert.That(await Annotations(Returns("test", new ToolFailed("dotnet", 1, "::error::from the tool\n::stop-commands::x"))))
+            .IsEqualTo("::error title=test::FAIL   test: dotnet exited with code 1");
+
+    // A real process: the environment is read by the public entry point, which a build class also uses.
+    [Test]
+    [Arguments("true", "FAIL   fails: no\n::error title=fails::FAIL   fails: no")]
+    [Arguments("false", "FAIL   fails: no")]
+    [Arguments("", "FAIL   fails: no")]
+    public async Task Run_of_a_build_class_annotates_only_when_GITHUB_ACTIONS_is_true(string variable, string expected)
+    {
+        var start = new ProcessStartInfo(Child, ["build", "fails"]) { RedirectStandardOutput = true };
+        start.Environment["GITHUB_ACTIONS"] = variable;
+        using var child = Process.Start(start)!;
+        var output = await child.StandardOutput.ReadToEndAsync();
+        await child.WaitForExitAsync();
+
+        await Assert.That(output.ReplaceLineEndings("\n").TrimEnd('\n')).IsEqualTo(expected);
+        await Assert.That(child.ExitCode).IsEqualTo(1);
     }
 }

@@ -145,7 +145,7 @@ public class IsotopeBuildTests
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
-        var code = await Build.Run([.. build.Args], output, error, ct, [.. build.Targets]);
+        var code = await Build.Run([.. build.Args], output, error, annotate: false, ct, [.. build.Targets]);
         // Durations vary: keep each line up to its duration.
         return (code, error.ToString() + string.Join("\n", output.ToString().TrimEnd('\n').Split('\n').Select(line => line.Split(" (")[0])));
     }
