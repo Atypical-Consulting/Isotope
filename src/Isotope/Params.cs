@@ -10,7 +10,8 @@ namespace Isotope;
 /// </remarks>
 public sealed class Params
 {
-    readonly Dictionary<string, string> options = new(StringComparer.OrdinalIgnoreCase);
+    // A null value is a bare flag: Get reads it as "true", Require as missing.
+    readonly Dictionary<string, string?> options = new(StringComparer.OrdinalIgnoreCase);
     readonly Func<string, string?> environment;
 
     /// <summary>Parses <paramref name="args"/>.</summary>
@@ -44,7 +45,7 @@ public sealed class Params
             else if (i + 1 < args.Count && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
                 options[name] = args[++i];
             else
-                options[name] = "true";
+                options[name] = null;
         }
 
         Targets = targets;
@@ -61,7 +62,7 @@ public sealed class Params
     {
         ArgumentNullException.ThrowIfNull(name);
         if (options.TryGetValue(name, out var value))
-            return value;
+            return value ?? "true";
 
         var fromEnvironment = environment("ISOTOPE_" + name.ToUpperInvariant().Replace('-', '_'));
         return string.IsNullOrEmpty(fromEnvironment) ? null : fromEnvironment;
@@ -69,4 +70,18 @@ public sealed class Params
 
     /// <summary>Like <see cref="Get(string)"/>, returning <paramref name="fallback"/> when there is no value.</summary>
     public string Get(string name, string fallback) => Get(name) ?? fallback;
+
+    /// <summary>
+    /// Reads a required option into <paramref name="value"/> and returns <see langword="null"/>, or returns the
+    /// <see cref="MissingParameter"/> step when there is no value. It looks where <see cref="Get(string)"/> looks, but
+    /// a bare <c>--name</c> or an empty value is missing, even when the environment variable is set.
+    /// </summary>
+    /// <param name="name">The option's name, without <c>--</c>.</param>
+    /// <param name="value">The value, or an empty string when it is missing.</param>
+    public MissingParameter? Require(string name, out string value)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        value = (options.TryGetValue(name, out var given) ? given : Get(name)) ?? "";
+        return value.Length == 0 ? new MissingParameter(name) : null;
+    }
 }

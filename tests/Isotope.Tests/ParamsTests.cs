@@ -94,4 +94,48 @@ public class ParamsTests
         await Assert.That(p.Get("configuration")).IsEqualTo("Debug");
         await Assert.That(p.Get("odd")).IsNull();
     }
+
+    [Test]
+    [Arguments("--configuration Debug", null, "Debug")]
+    [Arguments("--configuration=Debug", "FromEnv", "Debug")]
+    [Arguments("--configuration true", null, "true")]
+    [Arguments("--configuration=true", null, "true")]
+    [Arguments("--configuration --configuration Debug", null, "Debug")]
+    [Arguments("--other", "FromEnv", "FromEnv")]
+    public async Task Require_option_with_a_value_returns_null_and_the_value(string args, string? env, string expected)
+    {
+        var missing = Of(args.Split(' '), env).Require("configuration", out var value);
+
+        await Assert.That(missing).IsNull();
+        await Assert.That(value).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments("--other", null, null)] // absent
+    [Arguments("--other", "", null)] // absent, empty variable
+    [Arguments("--configuration", null, "true")] // bare, last
+    [Arguments("--configuration --other", null, "true")] // bare, before another option
+    [Arguments("--configuration -- test", null, "true")] // bare, before the end of options
+    [Arguments("--configuration", "FromEnv", "true")] // bare: no fallback to the variable
+    [Arguments("--configuration Debug --configuration", null, "true")] // the last one wins
+    [Arguments("--configuration=", null, "")] // empty
+    [Arguments("--configuration ", null, "")] // empty, as its own argument ("--configuration", "")
+    [Arguments("--configuration=", "FromEnv", "")] // empty: no fallback to the variable
+    public async Task Require_option_without_a_value_returns_MissingParameter(string args, string? env, string? get)
+    {
+        var p = Of(args.Split(' '), env);
+
+        var missing = p.Require("configuration", out var value);
+
+        await Assert.That(missing).IsEqualTo(new MissingParameter("configuration"));
+        await Assert.That(value).IsEqualTo("");
+        await Assert.That(p.Get("configuration")).IsEqualTo(get); // Get is unchanged
+    }
+
+    [Test]
+    public async Task Require_missing_names_the_option_as_passed()
+    {
+        await Assert.That(Of([]).Require("NuGet-Api-Key", out _)).IsEqualTo(new MissingParameter("NuGet-Api-Key"));
+        await Assert.That(() => Of([]).Require(null!, out _)).Throws<ArgumentNullException>();
+    }
 }
