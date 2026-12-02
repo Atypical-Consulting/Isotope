@@ -39,6 +39,59 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  # Puts the new version in the docs of the release PR (#72), so merging that PR changes the docs and
+  # publishes the packages together. release-please rebuilds its branch from main on every push
+  # (`always-update` in its config, so a pin added by a hidden `chore:` commit is there too) and
+  # force-pushes it, which drops this commit: the job runs after every release-please run. It looks the
+  # branch up by name in this repository, so no action output and no fork branch can steer it.
+  docs-pins:
+    needs: release-please
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push one commit to the release PR branch
+    env:
+      BRANCH: release-please--branches--main--components--isotope
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false # only the last step gets the token
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Rewrite the pins and regenerate the docs
+        id: bump
+        run: |
+          remote=$(git ls-remote origin "refs/heads/$BRANCH")
+          if [ -z "$remote" ]; then
+            echo "No release PR branch: nothing to update."
+            exit 0
+          fi
+          git fetch --depth 1 origin "refs/heads/$BRANCH"
+          git switch --detach FETCH_HEAD
+          base=$(git rev-parse HEAD)
+          scripts/docs-pins.sh --write
+          dotnet run scripts/gen-llms.cs
+          if git diff --quiet; then
+            echo "The pins are already up to date."
+            exit 0
+          fi
+          # Same author as the release-please commit below it. `chore` stays out of the changelog.
+          git config user.name "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          git commit -am "chore: pin the docs to the new version"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      # The lease refuses the push when the branch moved or was deleted (the PR was merged) meanwhile.
+      # This push starts no CI by itself: like each release-please push, its runs wait for approval.
+      - name: Push to the release PR branch
+        if: ${{ steps.bump.outputs.base != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ steps.bump.outputs.base }}
+        run: |
+          gh auth setup-git
+          git push --force-with-lease="refs/heads/$BRANCH:$BASE" origin "HEAD:refs/heads/$BRANCH"
+
   # Packs the released commit (Isotope and Isotope.Mcp), publishes both to nuget.org and attaches them to the
   # GitHub Release.
   publish:
