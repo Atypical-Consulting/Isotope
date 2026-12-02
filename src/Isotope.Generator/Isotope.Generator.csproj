@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The compiler host decides the runtime (.NET Framework in Visual Studio), so netstandard2.0. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <IsAotCompatible>false</IsAotCompatible>
+    <!-- Not a package of its own: Isotope.csproj packs the DLL under analyzers/dotnet/cs. -->
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <!-- RS2008 wants an analyzer release log per diagnostic id. The changelog is that log here. -->
+    <NoWarn>$(NoWarn);RS2008</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Stays at 5.0.0: a generator built against a newer Roslyn than the user's compiler is not
+         loaded (CS9057). renovate.json disables its updates. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- One naming rule for target names (here) and option names (IsotopeBuild.Option). -->
+    <Compile Include="../Isotope/Kebab.cs" Link="Kebab.cs" />
+  </ItemGroup>
+</Project>

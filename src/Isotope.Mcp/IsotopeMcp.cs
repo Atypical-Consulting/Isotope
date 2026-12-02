@@ -20,7 +20,7 @@ public static class IsotopeMcp
     /// <c>--mcp</c> is read as <see cref="Params"/> reads options (any case, <c>--mcp=...</c>; not after
     /// a bare <c>--</c>), without the environment fallback. In that mode standard output carries the
     /// protocol, so <see cref="Console.Out"/> is redirected to standard error until <c>Run</c> returns:
-    /// a target or <see cref="Sh.Run"/> printing through it cannot corrupt the stream. Anything printed
+    /// a target or <see cref="Sh.Run(string, IReadOnlyList{string}, CancellationToken, TimeSpan?, string?, TextWriter?)"/> printing through it cannot corrupt the stream. Anything printed
     /// to standard output before calling <c>Run</c> still can. Two targets with the same name write an
     /// <c>error:</c> line to standard error and return <c>2</c> before serving.
     /// </remarks>

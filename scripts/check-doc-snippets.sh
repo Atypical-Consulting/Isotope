@@ -29,6 +29,19 @@ if [ $# -eq 0 ]; then cd "$repo" && set -- README.md src/Isotope.Mcp/README.md d
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# `#:project` does not bring the generator that a build class needs, so MSBuild adds it here (#81). A
+# build class keeps targets that could be static (CA1822).
+cat > "$work/Directory.Build.targets" <<XML
+<Project>
+  <PropertyGroup Condition="'\$(FileBasedProgram)' == 'true'">
+    <NoWarn>\$(NoWarn);CA1822</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'\$(FileBasedProgram)' == 'true'">
+    <ProjectReference Include="$repo/src/Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>
+XML
+
 # One directory per snippet: <n>/snippet.cs plus <n>/origin (file:line) or <n>/fragment.
 for file in "$@"; do
   awk -v file="$file" -v work="$work" -v start="$(find "$work" -mindepth 1 -maxdepth 1 | wc -l)" '
