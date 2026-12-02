@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.3.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **process:** on Windows, a relative path to a .cmd or .bat means the current folder, never workingDirectory. Such a script is refused when the current folder's name holds ^ % !. A script named in full is refused in a folder that starts with \\, as npm already was.
+* **process:** on Windows, a .cmd or .bat in the current folder needs a folder part: write ./gradlew.bat, not gradlew.bat.
+
+### Added
+
+* **cli:** annotate failed targets on GitHub Actions ([#46](https://github.com/Atypical-Consulting/Isotope/issues/46)) ([#91](https://github.com/Atypical-Consulting/Isotope/issues/91)) ([86e9354](https://github.com/Atypical-Consulting/Isotope/commit/86e93548dd825aab5c4e0a0c9f2d85d492574292))
+* **core:** accept synchronous target work ([#75](https://github.com/Atypical-Consulting/Isotope/issues/75)) ([#95](https://github.com/Atypical-Consulting/Isotope/issues/95)) ([ebabd7c](https://github.com/Atypical-Consulting/Isotope/commit/ebabd7c80818d5bc19f8488912d8fdc7954d894f))
+* **core:** report build class mistakes as compile errors ([#82](https://github.com/Atypical-Consulting/Isotope/issues/82)) ([#89](https://github.com/Atypical-Consulting/Isotope/issues/89)) ([324fdaa](https://github.com/Atypical-Consulting/Isotope/commit/324fdaac79e84c62cf94b0a62e11a16f33a98e16))
+* **core:** write builds as a class ([#81](https://github.com/Atypical-Consulting/Isotope/issues/81)) ([#86](https://github.com/Atypical-Consulting/Isotope/issues/86)) ([6cbb8ef](https://github.com/Atypical-Consulting/Isotope/commit/6cbb8ef155706a09d50c9ee46e789d7c854ad2eb))
+* **dotnet:** add Isotope.DotNet, six dotnet commands ([#83](https://github.com/Atypical-Consulting/Isotope/issues/83)) ([#90](https://github.com/Atypical-Consulting/Isotope/issues/90)) ([b90a353](https://github.com/Atypical-Consulting/Isotope/commit/b90a35335d6422396c94dae526485e64155b67ea))
+* **mcp:** serve a build class and build Isotope with one ([#84](https://github.com/Atypical-Consulting/Isotope/issues/84)) ([#92](https://github.com/Atypical-Consulting/Isotope/issues/92)) ([8459469](https://github.com/Atypical-Consulting/Isotope/commit/84594696fd902f1accd19913a9a7ec3ec2771997))
+* **process:** start .cmd tools by bare name on Windows, safely ([#43](https://github.com/Atypical-Consulting/Isotope/issues/43)) ([#94](https://github.com/Atypical-Consulting/Isotope/issues/94)) ([9a269c4](https://github.com/Atypical-Consulting/Isotope/commit/9a269c4f52cd00ad2426600d0af4b154df816231))
+
+
+### Fixed
+
+* **cli:** obey a tool's GitHub orders once ([#93](https://github.com/Atypical-Consulting/Isotope/issues/93)) ([#96](https://github.com/Atypical-Consulting/Isotope/issues/96)) ([ac9a255](https://github.com/Atypical-Consulting/Isotope/commit/ac9a25503852dd7d3de6d4f519ecd82d504f0a76))
+* **process:** run the npm.cmd on PATH, never a copy in the current folder ([#97](https://github.com/Atypical-Consulting/Isotope/issues/97)) ([#98](https://github.com/Atypical-Consulting/Isotope/issues/98)) ([3ac8f9a](https://github.com/Atypical-Consulting/Isotope/commit/3ac8f9a62b523fdfd696de935b3e2f66208a9841))
+* **process:** run the script a relative path means, never a copy in workingDirectory ([#99](https://github.com/Atypical-Consulting/Isotope/issues/99)) ([#102](https://github.com/Atypical-Consulting/Isotope/issues/102)) ([da888df](https://github.com/Atypical-Consulting/Isotope/commit/da888df5b2de6c90b6dcffea5b464b47d498082b))
+
+
+### Changed
+
+* keep the docs package pins in step with each release ([#72](https://github.com/Atypical-Consulting/Isotope/issues/72)) ([#87](https://github.com/Atypical-Consulting/Isotope/issues/87)) ([f8c27fa](https://github.com/Atypical-Consulting/Isotope/commit/f8c27faed200f36159b40d3b716808d5e524f81c))
+* stop a CI job that runs longer than 15 minutes ([#100](https://github.com/Atypical-Consulting/Isotope/issues/100)) ([#101](https://github.com/Atypical-Consulting/Isotope/issues/101)) ([1da6c3e](https://github.com/Atypical-Consulting/Isotope/commit/1da6c3eb8fb7fa7fba0db73ad8cc4696efb063c3))
+
+
+### Documentation
+
+* pin the docs to Isotope 0.2.0 ([#72](https://github.com/Atypical-Consulting/Isotope/issues/72)) ([#78](https://github.com/Atypical-Consulting/Isotope/issues/78)) ([0bc8a2e](https://github.com/Atypical-Consulting/Isotope/commit/0bc8a2ec484279ab5206aff1d380dad7c7eeebaf))
+* say what the .NET 11 SDK requirement means for older projects ([#76](https://github.com/Atypical-Consulting/Isotope/issues/76)) ([#88](https://github.com/Atypical-Consulting/Isotope/issues/88)) ([cde9aa0](https://github.com/Atypical-Consulting/Isotope/commit/cde9aa02705dea9906d5a63dc05862295568885c))
+
 ## [0.2.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 

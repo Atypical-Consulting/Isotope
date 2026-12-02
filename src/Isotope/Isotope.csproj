@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Isotope</PackageId>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Description>A small, AOT-friendly build automation library for C#: targets as code, failures as values.</Description>
     <Authors>Atypical Consulting</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

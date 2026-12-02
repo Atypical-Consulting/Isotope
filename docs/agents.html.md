@@ -9,8 +9,8 @@ An agent that runs `dotnet run build.cs -- test` gets a log back and has to gues
 Add the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) and `using Isotope.Mcp;`, then return [`IsotopeMcp.Run(new MyBuild(args))`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `new MyBuild(args).Run()`. The class does not change:
 
 ```csharp title="build.cs"
-#:package Isotope.Mcp@0.2.0
-#:package Isotope.DotNet@0.2.0
+#:package Isotope.Mcp@0.3.0
+#:package Isotope.DotNet@0.3.0
 using Isotope;
 using Isotope.Mcp;
 
@@ -45,7 +45,7 @@ Without `--mcp` nothing changes: same output, same exit codes, so CI keeps runni
 A build made of `Target` values returns `IsotopeMcp.Run` instead of `Build.Run`, with the same arguments:
 
 ```csharp title="build.cs"
-#:package Isotope.Mcp@0.2.0
+#:package Isotope.Mcp@0.3.0
 using Isotope;
 using Isotope.Mcp;
 

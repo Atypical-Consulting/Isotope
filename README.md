@@ -28,7 +28,7 @@ Documentation: [atypical-consulting.github.io/Isotope](https://atypical-consulti
 [without a class](#without-a-class) instead, which works with 0.2.0.
 
 ```csharp
-#:package Isotope.DotNet@0.2.0
+#:package Isotope.DotNet@0.3.0
 using Isotope;
 
 return await new MyBuild(args).Run();
@@ -77,7 +77,7 @@ options: every argument after it is a target name. Reference:
 The same build with `Target` values, on the `Isotope` package alone:
 
 ```csharp
-#:package Isotope@0.2.0
+#:package Isotope@0.3.0
 using Isotope;
 
 var p = new Params(args);
