@@ -265,7 +265,7 @@ public static partial class Sh
     // an argument's position, never its text: it may be a secret, and reasons reach logs and annotations.
     static CheckFailed? RefuseScript(string tool, IReadOnlyList<string> args, bool namedInFull)
     {
-        if (args.Count >= 0 || !ScriptName().IsMatch(tool))
+        if (!ScriptName().IsMatch(tool))
         {
             return null;
         }

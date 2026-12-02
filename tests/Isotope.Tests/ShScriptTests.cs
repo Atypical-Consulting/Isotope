@@ -186,7 +186,8 @@ public class ShScriptTests
 
         var step = await Sh.Run(tool, ["ok", "s3cret&"], output: TextWriter.Null);
 
-        await Assert.That(step.Value is CheckFailed c ? c.Reason : Describe(step))
+        // PATHEXT spells the extension .CMD.
+        await Assert.That(step.Value is CheckFailed c ? c.Reason.Replace(".CMD", ".cmd", StringComparison.Ordinal) : Describe(step))
             .IsEqualTo($"'{tool}.cmd' was not started: cmd.exe could misread argument 2 (character U+0026)");
     });
 
@@ -334,25 +335,6 @@ public class ShScriptTests
 
         var step = await Sh.Run(tool, [], timeout: TimeSpan.FromSeconds(1), output: TextWriter.Null);
 
-        // Its folder can only be deleted afterwards if cmd.exe is gone.
         await Assert.That(step is ToolTimedOut).IsTrue();
-    });
-
-    [Test]
-    [NotInParallel("PATH")]
-    public Task PROBE_which_file_does_a_bare_cmd_name_run() => InFolder(async folder =>
-    {
-        var name = $"isotope-{Guid.NewGuid():N}";
-        var real = Directory.CreateDirectory(Path.Combine(folder, "real")).FullName;
-        var work = Directory.CreateDirectory(Path.Combine(folder, "work")).FullName;
-        await Script(real, name + ".cmd", "@echo REAL %CMDCMDLINE%\r\n@exit /b 7\r\n");
-        await Script(work, name + ".cmd", "@echo WORK %CMDCMDLINE%\r\n@exit /b 8\r\n");
-        using var output = new StringWriter();
-        await WithPath(real, async () =>
-        {
-            await Sh.Run(name + ".cmd", ["a"], workingDirectory: work, output: output);
-            await Sh.Run(name, ["a b"], workingDirectory: work, output: output);
-        });
-        await Assert.That(Lines(output)).IsEqualTo("PROBE");
     });
 }
