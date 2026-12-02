@@ -19,6 +19,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # A normal run takes 1 to 5 minutes. The macOS runner sometimes goes silent mid-run (#100) and would
+    # hold its machine for the default 6 hours: this frees it, it does not fix the hang.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
