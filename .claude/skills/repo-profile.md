@@ -25,7 +25,7 @@
 
 ## CI gates (the exact commands CI fails on — satisfy these locally before ready/merge)
 - `dotnet run build.cs -- test test-aot pack` (restore, `dotnet build -c Release`, `dotnet test`, the Native AOT
-  test binary, `dotnet pack src/Isotope` to `artifacts/pkg`)
+  test binary, `dotnet pack` of `src/Isotope`, `src/Isotope.DotNet` and `src/Isotope.Mcp` to `artifacts/pkg`)
 - `dotnet run build.cs -- no-such-target` exits `2`, prints nothing on stdout and the `error:` line on stderr
 - All on ubuntu-latest, windows-latest and macos-latest.
 
@@ -37,7 +37,7 @@
   `deps` → Dependencies; `chore`/`style`/`test` are hidden and cut no release. Derive the type from the issue label
   (`bug`→`fix`, `enhancement`→`feat`); title ends in `(#issue)`; squash appends `(#PR)`
 - **Releases:** release-please (`.github/workflows/release-please.yml`) keeps a release PR open on `main`; merging it tags
-  `vX.Y.Z`, writes `CHANGELOG.md` and `<Version>` in `src/Isotope/Isotope.csproj`, publishes the `.nupkg` to nuget.org (Trusted Publishing via OIDC, `NUGET_USER` secret) and attaches it to the Release.
+  `vX.Y.Z`, writes `CHANGELOG.md` and `<Version>` in `src/Isotope`, `src/Isotope.DotNet` and `src/Isotope.Mcp`, publishes the three `.nupkg` files to nuget.org (Trusted Publishing via OIDC, `NUGET_USER` secret) and attaches them to the Release.
   Never edit `<Version>` or `CHANGELOG.md` by hand.
 - **Branch naming:** `feat/<issue>-<slug>` · `fix/<issue>-<slug>`
 
@@ -84,7 +84,7 @@
 - No mutable static state; pass context explicitly.
 - Expected failures are C# 15 `union` values; unions stay flat (no nesting, never `default(...)`).
 - Processes only via `ProcessStartInfo.ArgumentList` — never a command string.
-- No tool wrappers in the core library.
+- No tool wrappers in the core library. `Isotope.DotNet` is the only exception, six `dotnet` commands (CLAUDE.md).
 - Docs ship with the feature: every plan ends with a task updating `docs/` (GitHub Pages) for any public API or behaviour change; a PR without it states `Docs: none (…)`.
 
 ## Worktree home

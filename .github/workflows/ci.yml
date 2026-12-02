@@ -42,17 +42,19 @@ jobs:
           test "$code" -eq 2
           test ! -s "$RUNNER_TEMP/out.log"
           grep -q "^error: unknown target 'no-such-target'" "$RUNNER_TEMP/err.log"
-      # Isotope and Isotope.Mcp ship together at one version (#59): pack wrote both, and the
-      # Isotope.Mcp <Version> that release-please bumps through its second extra-file matches the core's.
-      - name: Both packages, one version
+      # The three packages ship together at one version (#59, #83): pack wrote them all, and the <Version>
+      # of Isotope.DotNet and Isotope.Mcp, which release-please bumps through extra-files, matches the core's.
+      - name: Three packages, one version
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Isotope/Isotope.csproj)
           test -f "artifacts/pkg/Isotope.$version.nupkg"
+          test -f "artifacts/pkg/Isotope.DotNet.$version.nupkg"
           test -f "artifacts/pkg/Isotope.Mcp.$version.nupkg"
       # A class-based app outside the repo, on the nupkg just packed, as JIT and Native AOT (#81): the
-      # generator is in the package, and its targets run real commands.
+      # generator is in the package, and its targets run real commands. Then one on Isotope.DotNet alone,
+      # whose six commands run for real (#83).
       - name: A build class on the packed Isotope
         if: matrix.os == 'ubuntu-latest'
         shell: bash
