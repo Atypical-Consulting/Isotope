@@ -150,6 +150,94 @@ public class ShScriptTests
     });
 
     [Test]
+    public Task Run_script_refuses_each_dangerous_character_on_its_own() => InFolder(async folder =>
+    {
+        var bare = await Script(folder, "script.cmd", EchoAll);
+        await Script(folder, "other.bat", EchoAll);
+        var other = Path.Combine(folder, "other");
+        foreach (var c in "\"&|<>^%!()\u007f\u0080\u0085\u009f".Concat(Enumerable.Range(0, 32).Select(i => (char)i)))
+        {
+            foreach (var tool in (string[])[bare, bare + ".cmd", other, other + ".bat"])
+            {
+                foreach (var arg in (string[])[$"a{c}b", $"a {c}b", $"{c}"])
+                {
+                    var step = await Sh.Run(tool, ["first", arg], output: TextWriter.Null);
+                    await Assert.That($"U+{(int)c:X4} {Describe(step)}").IsEqualTo($"U+{(int)c:X4} refused");
+                }
+            }
+        }
+    });
+
+    [Test]
+    public Task Run_script_name_cmd_could_misread_is_refused_without_any_argument() => InFolder(async folder =>
+    {
+        var script = await Script(folder, "script.cmd", EchoAll) + ".cmd";
+        foreach (var tool in (string[])[$"\"{script}\"", $"{script}\" \"x", $"{script}\" & type nul>pwned & \"", script + "\0.exe", script + "\n", "\""])
+        {
+            await Assert.That(Describe(await Sh.Run(tool, [], workingDirectory: folder, output: TextWriter.Null))).IsEqualTo("refused");
+        }
+    });
+
+    // However Windows would resolve the name, the arguments are checked.
+    [Test]
+    [Arguments(@"script.cmd\.")]
+    [Arguments("script.cmd/.")]
+    [Arguments(@"script.cmd\")]
+    [Arguments(@"script.cmd\sub\..")]
+    [Arguments(@"script.cmd\sub\..\")]
+    [Arguments(@"sub\..\script.cmd\. ")]
+    [Arguments(@"script.cmd::$DATA")]
+    [Arguments(@"script.cmd:x")]
+    public Task Run_script_under_another_spelling_is_refused_too(string name) => InFolder(async folder =>
+    {
+        await Script(folder, "script.cmd", EchoAll);
+        var tool = Path.Combine(folder, name);
+        foreach (var spelling in (string[])[tool, $"\"{tool}\""])
+        {
+            var step = await Sh.Run(spelling, ["x\"&type nul>pwned&\""], workingDirectory: folder, output: TextWriter.Null);
+
+            await Assert.That(Describe(step)).IsEqualTo("refused");
+            await Assert.That(File.Exists(Path.Combine(folder, "pwned"))).IsFalse();
+        }
+    });
+
+    [Test]
+    public Task Run_script_next_to_a_unix_script_of_the_same_name_starts() => InFolder(async folder =>
+    {
+        // As npm does in node_modules/.bin, and Gradle with gradlew and gradlew.bat.
+        var tool = await Script(folder, "script.cmd", EchoAll);
+        await File.WriteAllTextAsync(tool, "#!/bin/sh\necho unix\n");
+        using var output = new StringWriter();
+
+        await Assert.That(Describe(await Sh.Run(tool, ["a b"], output: output))).IsEqualTo("failed 7");
+        await Assert.That(Lines(output)).IsEqualTo("[a b]\n");
+        await Assert.That(Describe(await Sh.Run(tool, ["a&b"], output: TextWriter.Null))).IsEqualTo("refused");
+    });
+
+    [Test]
+    public Task Run_script_in_a_network_folder_is_refused() => InFolder(async folder =>
+    {
+        // cmd.exe would run it in C:\Windows.
+        var tool = await Script(folder, "script.cmd", EchoAll);
+
+        await Assert.That(Describe(await Sh.Run(tool, [], workingDirectory: @"\\?\" + folder, output: TextWriter.Null))).IsEqualTo("refused");
+    });
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_found_on_the_path_is_checked_too() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        await Script(folder, name, EchoAll);
+
+        await WithPath(folder, async () =>
+        {
+            await Assert.That(Describe(await Sh.Run(name, ["a=b"], output: TextWriter.Null))).IsEqualTo("failed 7");
+            await Assert.That(Describe(await Sh.Run(name, ["a&b"], output: TextWriter.Null))).IsEqualTo("refused");
+        });
+    });
+
+    [Test]
     [Arguments("")]
     [Arguments(@"C:\dir\")]
     [Arguments(@"a b\")]

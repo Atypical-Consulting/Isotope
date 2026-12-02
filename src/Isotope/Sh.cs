@@ -21,6 +21,9 @@ public static partial class Sh
     const int FileNotFound = 2;
     const int PathNotFound = 3;
 
+    // Windows: the file exists but is not a program, such as the Unix `gradlew` next to `gradlew.bat`.
+    const int BadExeFormat = 193;
+
     // Windows runs a .cmd or .bat through cmd.exe, which reads the whole command line again with its own
     // rules. ProcessStartInfo.ArgumentList quotes for the C runtime only, so it protects nothing there.
     // Plain is all that a script picked by its bare name may receive: no character cmd.exe, or a script
@@ -28,17 +31,17 @@ public static partial class Sh
     static readonly SearchValues<char> Plain =
         SearchValues.Create(" +-./0123456789:@ABCDEFGHIJKLMNOPQRSTUVWXYZ\\_abcdefghijklmnopqrstuvwxyz~");
 
-    // What cmd.exe could run or expand (control characters too: a line break ends the command, a NUL cuts
-    // it short). A script named in full receives the rest as it always did, so `gradlew.bat -Pa=b` works.
-    static readonly SearchValues<char> Dangerous =
-        SearchValues.Create([.. "\"&|<>^%!()\u007f", .. Enumerable.Range(0, 32).Select(i => (char)i)]);
+    // A line break ends the command, a NUL cuts it short; no script needs the others.
+    static readonly char[] Controls = [.. Enumerable.Range(0, 0xA0).Select(i => (char)i).Where(char.IsControl)];
+
+    // What cmd.exe could run or expand. A script named in full receives the rest as it always did, so `gradlew.bat -Pa=b` works.
+    static readonly SearchValues<char> Dangerous = SearchValues.Create([.. "\"&|<>^%!()", .. Controls]);
 
     // Quoted in the path, & and () are plain text to cmd.exe; these are not.
-    static readonly SearchValues<char> DangerousInPath =
-        SearchValues.Create([.. "\"^%!\u007f", .. Enumerable.Range(0, 32).Select(i => (char)i)]);
+    static readonly SearchValues<char> DangerousInPath = SearchValues.Create([.. "\"^%!", .. Controls]);
 
-    // Windows drops trailing dots and spaces, so `x.cmd. ` starts x.cmd; a quote or a NUL ends the name.
-    [GeneratedRegex("""\.(cmd|bat)[\s.\p{Cc}]*($|[":\0])""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // Windows drops trailing dots and spaces, so `x.cmd. ` starts x.cmd. Refusing too much is fine here.
+    [GeneratedRegex("""\.(cmd|bat)[\s.\p{Cc}\\/]*($|:)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ScriptName();
 
     /// <summary>
@@ -57,7 +60,7 @@ public static partial class Sh
     /// a path or in the <c>PATH</c> folders, never in the current one: <c>npm</c> finds <c>npm.cmd</c>.
     /// A script runs through <c>cmd.exe</c>, which reads its arguments again, so one it could run or expand
     /// (<c>" &amp; | &lt; &gt; ^ % ! ( )</c> or a control character) starts nothing and returns
-    /// <see cref="CheckFailed"/>. A script found by its bare name takes only ASCII letters, digits, spaces
+    /// <see cref="CheckFailed"/>. A script named without its extension takes only ASCII letters, digits, spaces
     /// and <c>+ - . / : @ \ _ ~</c>, not an empty argument or one ending with <c>\</c>.
     /// </remarks>
     [SuppressMessage("Design", "CA1068:CancellationToken parameters must come last",
@@ -90,7 +93,7 @@ public static partial class Sh
             stop.CancelAfter(limit);
         }
 
-        if (OperatingSystem.IsWindows() && RefuseScript(tool, args, namedInFull: true) is { } unsafeScript)
+        if (OperatingSystem.IsWindows() && RefuseScript(tool, args, workingDirectory, namedInFull: true) is { } unsafeScript)
         {
             return unsafeScript;
         }
@@ -151,7 +154,8 @@ public static partial class Sh
             {
                 return process.Start();
             }
-            catch (Win32Exception e) when (e.NativeErrorCode is FileNotFound or PathNotFound)
+            catch (Win32Exception e) when (e.NativeErrorCode is FileNotFound or PathNotFound
+                || (e.NativeErrorCode == BadExeFormat && OperatingSystem.IsWindows() && FindWithPathExt(fileName) is not null))
             {
                 return false;
             }
@@ -160,7 +164,7 @@ public static partial class Sh
         if (!Started(tool))
         {
             var found = OperatingSystem.IsWindows() ? FindWithPathExt(tool) : null;
-            if (found is not null && RefuseScript(found, args, namedInFull: false) is { } unsafeFound)
+            if (found is not null && RefuseScript(found, args, workingDirectory, namedInFull: false) is { } unsafeFound)
             {
                 return unsafeFound;
             }
@@ -261,11 +265,17 @@ public static partial class Sh
         return commands.Count == 0 ? new CheckFailed("no command to run") : new Ok();
     }
 
+    // Whether Windows could start a .cmd or .bat for this name. A quote or a NUL ends the name, and Windows
+    // resolves it first, so `x.cmd\sub\..` starts x.cmd. A lone quote lets the next argument be the name.
+    static bool IsScript(string tool) =>
+        tool.Trim() == "\"" || tool.Split('"', '\0').Any(part =>
+            ScriptName().IsMatch(part) || (part.Trim() is { Length: > 0 } name && ScriptName().IsMatch(Path.GetFullPath(name))));
+
     // Null when tool is not a script, or when cmd.exe cannot misread its path or arguments. The reason gives
     // an argument's position, never its text: it may be a secret, and reasons reach logs and annotations.
-    static CheckFailed? RefuseScript(string tool, IReadOnlyList<string> args, bool namedInFull)
+    static CheckFailed? RefuseScript(string tool, IReadOnlyList<string> args, string? workingDirectory, bool namedInFull)
     {
-        if (!ScriptName().IsMatch(tool))
+        if (!IsScript(tool))
         {
             return null;
         }
@@ -276,6 +286,12 @@ public static partial class Sh
         if (tool.AsSpan().IndexOfAny(DangerousInPath) is >= 0 and var inPath)
         {
             return Refused("its path", Code(tool[inPath]));
+        }
+
+        // cmd.exe cannot start in a network folder: it warns, then runs the script in C:\Windows instead.
+        if (!namedInFull && Path.GetFullPath(workingDirectory ?? Environment.CurrentDirectory).StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            return new($"'{tool}' was not started: cmd.exe cannot run it in a folder that starts with \\\\");
         }
 
         for (var i = 0; i < args.Count; i++)
