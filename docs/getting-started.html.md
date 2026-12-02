@@ -17,11 +17,11 @@ File-based apps (`dotnet run file.cs` and the `#:` directives) ship with the SDK
 
 ### Projects on an older .NET
 
-Only `build.cs` needs .NET 11. Your projects keep their own target framework, such as `net10.0` or `net8.0`: you change nothing in them. Three things to know before you start:
+Only `build.cs` needs .NET 11. Your projects keep their target framework, such as `net10.0` or `net8.0`, and you do not edit your project files. Know three things before you start:
 
-- **SDK 11 builds your projects too.** When `build.cs` calls `dotnet build`, `dotnet test` or `dotnet pack`, the same SDK runs. Tests still run on the older runtime, so CI installs that one as well.
-- **`global.json` must not select an older SDK.** With SDK 10, `build.cs` does not compile (`NU1202: Package Isotope … is not compatible with net10.0`). Set the version to `11.0.100` or later. If you keep a 10.0 version, set `"rollForward": "latestMajor"`: the other values stay on SDK 10 when it is installed.
-- **The output can differ slightly from an SDK 10 build.** The compiler is newer, so the `.dll` and `.pdb` bytes change, `deps.json` gains `localPath` entries, and some metadata inside the `.nupkg` changes. This matters only if you compare release files byte for byte.
+- **SDK 11 also builds your projects.** When `build.cs` calls `dotnet build`, `dotnet test` or `dotnet pack`, it uses that same SDK. Your tests still run on the older .NET runtime, so CI must install that too.
+- **`global.json` must not choose an older SDK.** With SDK 10, `build.cs` does not build (`NU1202: Package Isotope … is not compatible with net10.0`). Ask for `11.0.100` or later. To keep a 10.0 version in the file, set `"rollForward": "latestMajor"`. With any other `rollForward` value, SDK 10 is used if it is installed.
+- **Built files can differ a little from an SDK 10 build.** The newer compiler changes the bytes of the `.dll` and `.pdb` files. `deps.json` can gain `localPath` entries, and some metadata in the `.nupkg` changes. This matters only if you compare release files byte for byte.
 
 On GitHub Actions, for projects and tests on `net10.0`:
 
