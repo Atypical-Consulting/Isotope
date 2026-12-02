@@ -135,6 +135,15 @@ public class ReporterTests
     }
 
     [Test]
+    public async Task Annotate_default_outcome_is_an_error()
+    {
+        using var output = new StringWriter { NewLine = "\n" };
+        Reporter.Annotate([Report("test", default)], output, runCancelled: false);
+
+        await Assert.That(output.ToString()).IsEqualTo("::error title=test::CRASH  test: no outcome\n");
+    }
+
+    [Test]
     public async Task Write_no_reports_prints_nothing_and_returns_0()
     {
         var (code, output) = Write();

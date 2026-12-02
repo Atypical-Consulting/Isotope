@@ -217,6 +217,7 @@ OK     publish (0.3 s)</code></pre>
   run: dotnet build build.cs
 - name: Build
   run: dotnet run build.cs -- test pack</code></pre>
+    <p>When a target fails on GitHub Actions, the run's page and the pull request's checks show an error with the target's name and its <code>FAIL</code> or <code>CRASH</code> line, so you do not have to open the log to see which one it was. There is nothing to turn on. It needs a version newer than 0.2.0.</p>
     <div class="table-wrap">
       <table>
         <caption class="sr-only">Exit codes</caption>

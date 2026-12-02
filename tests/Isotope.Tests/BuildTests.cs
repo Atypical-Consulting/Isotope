@@ -1,7 +1,12 @@
+using System.Diagnostics;
+
 namespace Isotope.Tests;
 
 public class BuildTests
 {
+    static readonly string Child = Path.Combine(
+        AppContext.BaseDirectory, "testchild", OperatingSystem.IsWindows() ? "Isotope.TestChild.exe" : "Isotope.TestChild");
+
     static Target T(string name, params Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
 
     static async Task<(int Code, string Output, string Error)> Run(string[] args, params Target[] targets) =>
@@ -11,9 +16,26 @@ public class BuildTests
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
-        var code = await Build.Run(args, output, error, ct, targets);
+        var code = await Build.Run(args, output, error, annotate: false, ct, targets);
         return (code, output.ToString(), error.ToString());
     }
+
+    // What a run on GitHub Actions adds after the same run's usual output.
+    static async Task<string> Annotations(params Target[] targets)
+    {
+        using var output = new StringWriter { NewLine = "\n" };
+        using var error = new StringWriter { NewLine = "\n" };
+        using var summary = new StringWriter { NewLine = "\n" };
+        var args = targets.Select(target => target.Name).ToArray();
+        var code = await Build.Run(args, output, error, annotate: true, CancellationToken.None, targets);
+        var plain = await Build.Run(args, summary, error, annotate: false, CancellationToken.None, targets);
+        await Assert.That(code).IsEqualTo(plain);
+        await Assert.That(Shape(output.ToString())).StartsWith(Shape(summary.ToString()));
+        var added = output.ToString().Split('\n').Skip(summary.ToString().Split('\n').Length - 1);
+        return string.Join("\n", added).TrimEnd('\n');
+    }
+
+    static Target Returns(string name, Step step) => new(name, _ => Task.FromResult(step));
 
     // Durations vary: keep each line up to its duration.
     static string Shape(string output) =>
@@ -175,5 +197,110 @@ public class BuildTests
         await Assert.That(code).IsEqualTo(1);
         await Assert.That(output).IsEqualTo("FAIL   stamp: missing parameter 'version'\n");
         await Assert.That(error).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task Run_on_GitHub_Actions_annotates_each_kind_of_failure_after_the_summary()
+    {
+        await Assert.That(await Annotations(Returns("test", new ToolFailed("dotnet", 1, "last line"))))
+            .IsEqualTo("::error title=test::FAIL   test: dotnet exited with code 1");
+        await Assert.That(await Annotations(Returns("test", new ToolTimedOut("dotnet", TimeSpan.FromSeconds(90)))))
+            .IsEqualTo("::error title=test::FAIL   test: dotnet timed out after 90 s");
+        await Assert.That(await Annotations(Returns("pack", new ToolNotFound("nuget"))))
+            .IsEqualTo("::error title=pack::FAIL   pack: nuget not found");
+        await Assert.That(await Annotations(Returns("push", new MissingParameter("api-key"))))
+            .IsEqualTo("::error title=push::FAIL   push: missing parameter 'api-key'");
+        await Assert.That(await Annotations(Returns("coverage", new CheckFailed("below 95"))))
+            .IsEqualTo("::error title=coverage::FAIL   coverage: below 95");
+        await Assert.That(await Annotations(new Target("test", _ => throw new InvalidOperationException("boom"))))
+            .IsEqualTo("::error title=test::CRASH  test: InvalidOperationException: boom");
+    }
+
+    // GitHub shows 10 errors per step: a skipped target would take the place of a cause.
+    [Test]
+    public async Task Run_on_GitHub_Actions_annotates_no_target_that_succeeded_or_was_skipped()
+    {
+        var failing = Returns("compile", new CheckFailed("no"));
+
+        await Assert.That(await Annotations(T("restore"))).IsEqualTo("");
+        await Assert.That(await Annotations(failing, T("test", failing), T("lint")))
+            .IsEqualTo("::error title=compile::FAIL   compile: no");
+    }
+
+    [Test]
+    public async Task Run_on_GitHub_Actions_annotates_every_failure_in_report_order() =>
+        await Assert.That(await Annotations(Returns("b", new CheckFailed("1")), Returns("a", new CheckFailed("2"))))
+            .IsEqualTo("::error title=b::FAIL   b: 1\n::error title=a::FAIL   a: 2");
+
+    [Test]
+    public async Task Run_on_GitHub_Actions_escapes_the_title_and_the_message() =>
+        await Assert.That(await Annotations(Returns("a:b,c%", new ToolNotFound("x,y:z 100%\r\n::warning::injected"))))
+            .IsEqualTo("::error title=a%3Ab%2Cc%25::FAIL   a:b,c%25: x,y:z 100%25%0D%0A::warning::injected not found");
+
+    // Its own token expired, say: the run was not cancelled, so this target is the cause.
+    [Test]
+    public async Task Run_on_GitHub_Actions_annotates_a_target_that_cancelled_itself() =>
+        await Assert.That(await Annotations(Returns("test", new Cancelled()))).IsEqualTo("::error title=test::CANCEL test");
+
+    [Test]
+    public async Task Run_on_GitHub_Actions_annotates_no_target_of_a_cancelled_run()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        using var output = new StringWriter { NewLine = "\n" };
+        using var error = new StringWriter { NewLine = "\n" };
+
+        await Build.Run(["test"], output, error, annotate: true, cts.Token, T("test"));
+
+        await Assert.That(output.ToString()).IsEqualTo("CANCEL test\n");
+    }
+
+    // A tool that is itself a build: GitHub read its line live, and ignores the indent of the tail.
+    [Test]
+    public async Task Run_on_GitHub_Actions_does_not_repeat_the_annotation_of_a_nested_build()
+    {
+        using var output = new StringWriter { NewLine = "\n" };
+        using var error = new StringWriter { NewLine = "\n" };
+        var tool = Returns("test", new ToolFailed("dotnet", 1, "FAIL   inner: no\n::error title=inner::FAIL   inner: no\n  ::error title=x::y"));
+
+        await Build.Run(["test"], output, error, annotate: true, CancellationToken.None, tool);
+
+        await Assert.That(output.ToString()).IsEqualTo(
+            "FAIL   test: dotnet exited with code 1\n    FAIL   inner: no\n    | ::error title=inner::FAIL   inner: no\n    |   ::error title=x::y\n"
+            + "::error title=test::FAIL   test: dotnet exited with code 1\n");
+    }
+
+    // The commands a tool printed are not copied into an annotation.
+    [Test]
+    public async Task Run_on_GitHub_Actions_leaves_the_output_tail_out_of_the_annotation() =>
+        await Assert.That(await Annotations(Returns("test", new ToolFailed("dotnet", 1, "::error::from the tool"))))
+            .IsEqualTo("::error title=test::FAIL   test: dotnet exited with code 1");
+
+    // A real process: the environment is read by the public entry point, which a build class also uses.
+    [Test]
+    [Arguments("true", "FAIL   fails: no\n::error title=fails::FAIL   fails: no")]
+    [Arguments("false", "FAIL   fails: no")]
+    [Arguments("", "FAIL   fails: no")]
+    [Arguments(null, "FAIL   fails: no")]
+    public async Task Run_of_a_build_class_annotates_only_when_GITHUB_ACTIONS_is_true(string? variable, string expected)
+    {
+        var start = new ProcessStartInfo(Child, ["build", "fails"]) { RedirectStandardOutput = true };
+        start.Environment.Remove("GITHUB_ACTIONS");
+        if (variable is not null)
+            start.Environment["GITHUB_ACTIONS"] = variable;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var child = Process.Start(start)!;
+        try
+        {
+            var output = await child.StandardOutput.ReadToEndAsync(timeout.Token);
+            await child.WaitForExitAsync(timeout.Token);
+
+            await Assert.That(output.ReplaceLineEndings("\n").TrimEnd('\n')).IsEqualTo(expected);
+            await Assert.That(child.ExitCode).IsEqualTo(1);
+        }
+        finally
+        {
+            child.Kill(); // does nothing once it exited
+        }
     }
 }
