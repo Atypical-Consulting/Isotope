@@ -22,7 +22,8 @@ partial class DotNetBuild(string[] args) : IsotopeBuild(args)
     [Target, After(nameof(Compile))]
     Cmd Pack() => DotNet.Pack("src/Lib", "Release", noBuild: true, output: "pkg", extra: ["-p:Version=1.2.3"]);
 
-    [Target, After(nameof(Compile))]
+    // After Pack: without --no-build, publish builds again, and Pack reads those files.
+    [Target, After(nameof(Pack))]
     Cmd Publish() => DotNet.Publish("src/Lib", "Release", noRestore: true, output: "pub", extra: ["-p:Version=1.2.3"]);
 
     [Target, After(nameof(Pack))]

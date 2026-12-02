@@ -115,7 +115,8 @@ for target in restore compile test pack publish push; do expect "^OK     $target
 expect 'succeeded: 1'
 [ -f pub/Lib.dll ] || fail "publish wrote no pub/Lib.dll"
 [ -f feed/Lib.1.2.3.nupkg ] || fail "pack and push left no feed/Lib.1.2.3.nupkg"
-# Without global.json the same command goes to VSTest, which takes other options but the same path.
+# Without global.json the same command goes to VSTest. The library has no tests: this only proves that VSTest
+# accepts the arguments (it refuses --project, for one).
 rm global.json
-run 0 "Isotope.DotNet alone runs dotnet test under VSTest" dotnet run build.cs -- test --tests src/Lib
+run 0 "VSTest accepts the arguments of DotNet.Test" dotnet run build.cs -- test --tests src/Lib
 echo "OK     Isotope.DotNet alone"

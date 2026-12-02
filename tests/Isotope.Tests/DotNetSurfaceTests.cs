@@ -10,12 +10,12 @@ public class DotNetSurfaceTests
         + "`extra`, and an issue (see CLAUDE.md).";
 
     [Test]
-    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods, typeof(DotNet))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(DotNet))]
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Trimming can only hide a type: the JIT run sees them all.")]
     public async Task DotNet_public_surface_is_six_commands()
     {
-        var surface = typeof(DotNet).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
-            .Select(m => $"{m.Name}({string.Join(", ", m.GetParameters().Select(p => p.Name))})")
+        var surface = typeof(DotNet).GetMembers(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
+            .Select(m => m is MethodInfo method ? $"{m.Name}({string.Join(", ", method.GetParameters().Select(p => p.Name))})" : m.Name)
             .Order(StringComparer.Ordinal);
 
         await Assert.That(string.Join('\n', surface)).IsEqualTo("""

@@ -1,7 +1,10 @@
 # Isotope.DotNet
 
-Short `dotnet` calls for an [Isotope](https://www.nuget.org/packages/Isotope) build. The first version is
-0.3.0. It brings `Isotope` in, so one `#:package` line is enough:
+Short `dotnet` calls for an [Isotope](https://www.nuget.org/packages/Isotope) build. The package brings
+`Isotope` in, so one `#:package` line is enough.
+
+**It needs version 0.3.0 or later.** If 0.3.0 is not on
+[NuGet](https://www.nuget.org/packages/Isotope.DotNet) yet, the line below does not work.
 
 ```csharp
 #:package Isotope.DotNet@0.2.0

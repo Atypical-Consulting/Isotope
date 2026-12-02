@@ -52,7 +52,7 @@ for file in "$@"; do
       return s
     }
     function open_block(kind) { n++; lines = 0; at = FNR; mode = kind }
-    function is_reference(line) { return line ~ /^#:(package Isotope(\.(DotNet|Mcp))?@|project )/ }
+    function is_reference(line) { return line ~ /^#:(package Isotope(\.(DotNet|Mcp))?@|project .*Isotope(\.(DotNet|Mcp))?\.csproj)/ }
     function project(name) { return "#:project " repo "/src/" name "/" name ".csproj" }
     function project_of(line) {
       return project(line ~ /Isotope\.Mcp/ ? "Isotope.Mcp" : line ~ /Isotope\.DotNet/ ? "Isotope.DotNet" : "Isotope")
