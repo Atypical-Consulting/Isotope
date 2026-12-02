@@ -20,7 +20,7 @@ File-based apps (`dotnet run file.cs` and the `#:` directives) ship with the SDK
 Isotope is the [Isotope package on NuGet](https://www.nuget.org/packages/Isotope). Your build file references it with one directive on its first line, and the first `dotnet run` restores it from nuget.org:
 
 ```csharp title="build.cs"
-#:package Isotope@0.1.0
+#:package Isotope@0.2.0
 ```
 
 Working from a clone of Isotope, to try a change before it is released? Replace that line with `#:project <clone>/src/Isotope/Isotope.csproj`.
@@ -40,7 +40,7 @@ my-app/
 Each target is a `Target` record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest.
 
 ```csharp title="build.cs"
-#:package Isotope@0.1.0
+#:package Isotope@0.2.0
 using Isotope;
 
 var p = new Params(args);

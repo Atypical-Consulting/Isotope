@@ -5,7 +5,7 @@ Serves an [Isotope](https://www.nuget.org/packages/Isotope) build's targets to a
 `IsotopeMcp.Run` in `build.cs`:
 
 ```csharp
-#:package Isotope.Mcp@0.1.0
+#:package Isotope.Mcp@0.2.0
 using Isotope;
 using Isotope.Mcp;
 

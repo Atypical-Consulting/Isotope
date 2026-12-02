@@ -120,7 +120,7 @@
 
     <h2 id="reference">Reference Isotope</h2>
     <p>Isotope is the <a href="https://www.nuget.org/packages/Isotope">Isotope package on NuGet</a>. Your build file references it with one directive on its first line, and the first <code>dotnet run</code> restores it from nuget.org:</p>
-<pre data-label="build.cs"><code>#:package Isotope@0.1.0</code></pre>
+<pre data-label="build.cs"><code>#:package Isotope@0.2.0</code></pre>
     <p>Working from a clone of Isotope, to try a change before it is released? Replace that line with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code>.</p>
 
     <h2 id="write">Write build.cs</h2>
@@ -131,7 +131,7 @@
   src/Hello/Hello.csproj
   tests/Hello.Tests/Hello.Tests.csproj</code></pre>
     <p>Each target is a <code>Target</code> record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one. <code>Params</code> reads options from the command line, and <code>Build.Run</code> does the rest.</p>
-<pre data-label="build.cs"><code>#:package Isotope@0.1.0
+<pre data-label="build.cs"><code>#:package Isotope@0.2.0
 using Isotope;
 
 var p = new Params(args);

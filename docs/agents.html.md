@@ -9,7 +9,7 @@ An agent that runs `dotnet run build.cs -- test` gets a log back and has to gues
 Reference the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) instead of `Isotope` (it ships with `Isotope`, at the same version, and brings it in), and return [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `Build.Run`. The targets do not change.
 
 ```csharp title="build.cs"
-#:package Isotope.Mcp@0.1.0
+#:package Isotope.Mcp@0.2.0
 using Isotope;
 using Isotope.Mcp;
 
