@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** Step and TargetOutcome gain the case CheckFailed. A switch over either union without a discard arm must handle it (CS8509).
+
+### Added
+
+* **cli:** add Params.Require for required options ([#74](https://github.com/Atypical-Consulting/Isotope/issues/74)) ([#77](https://github.com/Atypical-Consulting/Isotope/issues/77)) ([662ed6e](https://github.com/Atypical-Consulting/Isotope/commit/662ed6ea2152e61ab0471d801843d9c2bc367606))
+* **core:** add CheckFailed for a failed check that is not a tool ([#70](https://github.com/Atypical-Consulting/Isotope/issues/70)) ([#73](https://github.com/Atypical-Consulting/Isotope/issues/73)) ([02b4a8b](https://github.com/Atypical-Consulting/Isotope/commit/02b4a8b3c60cfe73788590d77748f0bbf1d952f6))
+
+
+### Documentation
+
+* install Isotope from NuGet in getting started and the docs ([#26](https://github.com/Atypical-Consulting/Isotope/issues/26)) ([#69](https://github.com/Atypical-Consulting/Isotope/issues/69)) ([792e1c9](https://github.com/Atypical-Consulting/Isotope/commit/792e1c96c533bb29d75c2a59da3e3bd0c2840357))
+
 ## 0.1.0 (2026-11-30)
 
 
