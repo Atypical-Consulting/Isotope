@@ -138,7 +138,7 @@
 
     <h2 id="reference">Reference Isotope</h2>
     <p>Your build file names the package it uses on its first line, and the first <code>dotnet run</code> downloads it from nuget.org. <a href="https://www.nuget.org/packages/Isotope.DotNet"><code>Isotope.DotNet</code></a> is Isotope plus short <code>dotnet</code> calls:</p>
-<pre data-label="build.cs"><code>#:package Isotope.DotNet@0.2.0</code></pre>
+<pre data-label="build.cs"><code>#:package Isotope.DotNet@0.3.0</code></pre>
     <p><strong>This line needs version 0.3.0 or later.</strong> If <a href="https://www.nuget.org/packages/Isotope.DotNet">0.3.0 is not on NuGet yet</a>, the line does not work: start <a href="#without-class">without a class</a> instead, which works with 0.2.0.</p>
     <p>Working from a clone of Isotope, to try a change before it is released? Replace that line with <code>#:project &lt;clone&gt;/src/Isotope.DotNet/Isotope.DotNet.csproj</code>, and add <a href="api.html#isotopebuild-project">one more file</a> for the class.</p>
 
@@ -150,7 +150,7 @@
   src/Hello/Hello.csproj
   tests/Hello.Tests/Hello.Tests.csproj</code></pre>
     <p>Each method marked <code>[Target]</code> is a target, and <code>[After]</code> names what must succeed before it. The method returns a <code>Cmd</code>: a command to run, not started yet. <code>Option</code> reads <code>--configuration</code> from the command line, and <code>Run</code> does the rest. The class must be <code>partial</code>, because Isotope adds the list of targets to it while your build compiles.</p>
-<pre data-label="build.cs"><code>#:package Isotope.DotNet@0.2.0
+<pre data-label="build.cs"><code>#:package Isotope.DotNet@0.3.0
 using Isotope;
 
 return await new MyBuild(args).Run();
@@ -180,7 +180,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
     <h3 id="without-class">Without a class</h3>
     <p>The same build can be written with <code>Target</code> values, on the <a href="https://www.nuget.org/packages/Isotope"><code>Isotope</code> package</a> alone. Each target is a record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one. <code>Params</code> reads options from the command line, and <code>Build.Run</code> does the rest, as <code>Run</code> does above.</p>
-<pre data-label="build.cs"><code>#:package Isotope@0.2.0
+<pre data-label="build.cs"><code>#:package Isotope@0.3.0
 using Isotope;
 
 var p = new Params(args);

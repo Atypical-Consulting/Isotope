@@ -2,7 +2,7 @@
 
 # API reference
 
-Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run). [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet) and `IsotopeMcp` each ship in a package of their own. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.2.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.2.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says; for `DotNet`, `#:package Isotope.DotNet@0.2.0`, as [its section](https://atypical-consulting.github.io/Isotope/api.html#dotnet) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj` (for `DotNet`, `src/Isotope.DotNet/Isotope.DotNet.csproj`). A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
+Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run). [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet) and `IsotopeMcp` each ship in a package of their own. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.3.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.3.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says; for `DotNet`, `#:package Isotope.DotNet@0.3.0`, as [its section](https://atypical-consulting.github.io/Isotope/api.html#dotnet) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj` (for `DotNet`, `src/Isotope.DotNet/Isotope.DotNet.csproj`). A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
 
 ## `Target`
 
@@ -846,7 +846,7 @@ public static class DotNet
 
 The six `dotnet` commands a build uses most. Each returns a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd): nothing starts until a target returns it, or [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd) runs it. It is in the `Isotope` namespace, so one `using Isotope;` is enough.
 
-The package `Isotope.DotNet` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.DotNet@0.2.0` above the examples. **That line needs version 0.3.0 or later**, the first one of this package. If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.DotNet), the line does not work.
+The package `Isotope.DotNet` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.DotNet@0.3.0` above the examples. **That line needs version 0.3.0 or later**, the first one of this package. If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.DotNet), the line does not work.
 
 | Method | Runs | When `configuration` is left out |
 | --- | --- | --- |
@@ -954,7 +954,7 @@ Serves a build’s targets to an agent over the [Model Context Protocol](https:/
 - **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
 - **Tools**: the three tools below, each with an `outputSchema`: two read-only ones and `isotope_run`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
 
-`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.2.0` above the examples, and `#:package Isotope.DotNet@0.2.0` above the first one. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
+`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.3.0` above the examples, and `#:package Isotope.DotNet@0.3.0` above the first one. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
 ```csharp title="Example: a build class"
 using Isotope;

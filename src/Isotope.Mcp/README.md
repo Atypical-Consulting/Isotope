@@ -5,8 +5,8 @@ Serves an [Isotope](https://www.nuget.org/packages/Isotope) build's targets to a
 `IsotopeMcp.Run` in `build.cs`:
 
 ```csharp
-#:package Isotope.Mcp@0.2.0
-#:package Isotope.DotNet@0.2.0
+#:package Isotope.Mcp@0.3.0
+#:package Isotope.DotNet@0.3.0
 using Isotope;
 using Isotope.Mcp;
 
@@ -31,7 +31,7 @@ Both packages bring `Isotope` in. **This file needs version 0.3.0 or later.** If
 [NuGet](https://www.nuget.org/packages/Isotope.Mcp) yet, use `Target` values, which work with 0.2.0:
 
 ```csharp
-#:package Isotope.Mcp@0.2.0
+#:package Isotope.Mcp@0.3.0
 using Isotope;
 using Isotope.Mcp;
 

@@ -115,8 +115,8 @@
 
     <h2 id="build">Change build.cs</h2>
     <p>Add the <a href="https://www.nuget.org/packages/Isotope.Mcp"><code>Isotope.Mcp</code> package</a> and <code>using Isotope.Mcp;</code>, then return <a href="api.html#isotopemcp-run"><code>IsotopeMcp.Run(new MyBuild(args))</code></a> instead of <code>new MyBuild(args).Run()</code>. The class does not change:</p>
-<pre data-label="build.cs"><code>#:package Isotope.Mcp@0.2.0
-#:package Isotope.DotNet@0.2.0
+<pre data-label="build.cs"><code>#:package Isotope.Mcp@0.3.0
+#:package Isotope.DotNet@0.3.0
 using Isotope;
 using Isotope.Mcp;
 
@@ -143,7 +143,7 @@ dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio</
 
     <h3 id="without-class">Without a class</h3>
     <p>A build made of <code>Target</code> values returns <code>IsotopeMcp.Run</code> instead of <code>Build.Run</code>, with the same arguments:</p>
-<pre data-label="build.cs"><code>#:package Isotope.Mcp@0.2.0
+<pre data-label="build.cs"><code>#:package Isotope.Mcp@0.3.0
 using Isotope;
 using Isotope.Mcp;
 
