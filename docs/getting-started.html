@@ -192,7 +192,7 @@ Target pack    = new("pack",    ct =&gt; Sh.Run("dotnet", ["pack", "--no-build",
 Target publish = new("publish", ct =&gt; Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", config], ct), test, pack);
 
 return await Build.Run(args, restore, compile, test, pack, publish);</code></pre>
-    <p>For a real one, read <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its <code>test-aot</code> target runs two tools in a row: the AOT publish, then the test binary it produced.</p>
+    <p>For a real build class, read <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its <code>TestAot</code> method runs two tools in a row: the AOT publish, then the test binary it produced.</p>
 
     <h2 id="run">Run it</h2>
     <p>With no target name, the build lists its targets and exits with <code>0</code>:</p>

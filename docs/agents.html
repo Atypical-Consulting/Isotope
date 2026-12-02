@@ -94,7 +94,7 @@
   <aside class="toc" aria-label="On this page">
     <h2>On this page</h2>
     <ol>
-      <li><a href="#build">Change one line in build.cs</a></li>
+      <li><a href="#build">Change build.cs</a></li>
       <li><a href="#claude-code">Connect Claude Code</a></li>
       <li><a href="#timeout">Long builds and the tool timeout</a></li>
       <li><a href="#other-clients">Other clients</a></li>
@@ -113,8 +113,36 @@
     <h1>Use Isotope from an agent</h1>
     <p class="lede">An agent that runs <code>dotnet run build.cs -- test</code> gets a log back and has to guess from the text what failed. With <code>Isotope.Mcp</code>, the same build answers over the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>: each target comes back as a typed outcome, with the tool that failed, its exit code, the tail of its output, and the targets skipped because of it.</p>
 
-    <h2 id="build">Change one line in build.cs</h2>
-    <p>Reference the <a href="https://www.nuget.org/packages/Isotope.Mcp"><code>Isotope.Mcp</code> package</a> instead of <code>Isotope</code> (it ships with <code>Isotope</code>, at the same version, and brings it in), and return <a href="api.html#isotopemcp-run"><code>IsotopeMcp.Run</code></a> instead of <code>Build.Run</code>. The targets do not change.</p>
+    <h2 id="build">Change build.cs</h2>
+    <p>Add the <a href="https://www.nuget.org/packages/Isotope.Mcp"><code>Isotope.Mcp</code> package</a> and <code>using Isotope.Mcp;</code>, then return <a href="api.html#isotopemcp-run"><code>IsotopeMcp.Run(new MyBuild(args))</code></a> instead of <code>new MyBuild(args).Run()</code>. The class does not change:</p>
+<pre data-label="build.cs"><code>#:package Isotope.Mcp@0.2.0
+#:package Isotope.DotNet@0.2.0
+using Isotope;
+using Isotope.Mcp;
+
+return await IsotopeMcp.Run(new MyBuild(args));
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration =&gt; Option("Release");   <span class="c">// --configuration</span>
+
+    [Target]
+    Cmd Restore() =&gt; DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() =&gt; DotNet.Build(configuration: Configuration, noRestore: true);
+
+    [Target, After(nameof(Compile))]
+    Cmd Test() =&gt; DotNet.Test(configuration: Configuration, noBuild: true);
+}</code></pre>
+    <p>Both packages bring <code>Isotope</code> in. Give them the same version. <strong>This file needs version 0.3.0 or later.</strong> If <a href="https://www.nuget.org/packages/Isotope.Mcp">0.3.0 is not on NuGet yet</a>, use the form below, which works with 0.2.0.</p>
+
+<pre data-label="Shell"><code>dotnet run build.cs -- test     <span class="c"># runs the build as usual</span>
+dotnet run build.cs -- --mcp    <span class="c"># serves the targets to an MCP client on stdio</span></code></pre>
+    <p>Without <code>--mcp</code> nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope&rsquo;s own <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> is a class served this way.</p>
+
+    <h3 id="without-class">Without a class</h3>
+    <p>A build made of <code>Target</code> values returns <code>IsotopeMcp.Run</code> instead of <code>Build.Run</code>, with the same arguments:</p>
 <pre data-label="build.cs"><code>#:package Isotope.Mcp@0.2.0
 using Isotope;
 using Isotope.Mcp;
@@ -126,9 +154,6 @@ Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "-c", config
 Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build", "-c", config], ct), compile);
 
 return await IsotopeMcp.Run(args, restore, compile, test);</code></pre>
-<pre data-label="Shell"><code>dotnet run build.cs -- test     <span class="c"># runs the build, as Build.Run does</span>
-dotnet run build.cs -- --mcp    <span class="c"># serves the targets to an MCP client on stdio</span></code></pre>
-    <p>Without <code>--mcp</code> nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope&rsquo;s own <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> is built this way.</p>
 
     <h2 id="claude-code">Connect Claude Code</h2>
     <p>Add <code>.mcp.json</code> at the root of the repository, next to <code>build.cs</code>, and commit it: everyone who opens the repository in Claude Code gets the server.</p>
