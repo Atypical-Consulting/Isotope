@@ -7,8 +7,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Isotope.Generator;
 
 /// <summary>
-/// Writes <c>IsotopeBuild.Declare()</c> for every class with <c>[Target]</c> methods. A class it cannot
-/// read (bad shape, unknown target, cycle, ...) gets nothing, and the compiler reports CS0534 for it.
+/// Writes IsotopeBuild.Declare() for every class with [Target] methods. A class with a mistake gets an empty
+/// one and the errors of <see cref="Diagnostics"/>, so that the compiler does not report CS0534 too.
 /// </summary>
 [Generator]
 public sealed class BuildGenerator : IIncrementalGenerator
@@ -21,164 +21,381 @@ public sealed class BuildGenerator : IIncrementalGenerator
     static readonly SymbolDisplayFormat Plain = new(
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
 
+    const string BaseClass = "Isotope.IsotopeBuild";
+
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // Only plain values travel from here on, never symbols: editing the body of a target gives an
-        // equal TargetMethod, so nothing after this step runs again while the user types.
-        var methods = context.SyntaxProvider.ForAttributeWithMetadataName(
+        var targets = context.SyntaxProvider.ForAttributeWithMetadataName(
             "Isotope.TargetAttribute",
             static (_, _) => true,
-            static (found, _) => found.TargetSymbol is IMethodSymbol method ? Read(method, found.TargetNode) : null)
-            .Where(static target => target is not null)
-            .Select(static (target, _) => target!);
+            static (found, cancel) => found.TargetSymbol is IMethodSymbol method ? Read(method, found, isTarget: true, cancel) : null);
 
-        context.RegisterSourceOutput(methods.Collect(), static (output, all) =>
+        // A method with [After] only: without this it would be left out of the build silently.
+        var others = context.SyntaxProvider.ForAttributeWithMetadataName(
+            "Isotope.AfterAttribute",
+            static (_, _) => true,
+            static (found, cancel) => found.TargetSymbol is IMethodSymbol method && Attribute(method, "Isotope.TargetAttribute") is null
+                ? Read(method, found, isTarget: false, cancel)
+                : null);
+
+        // Places move while the user types in a method above, so this step runs again; its outputs hold a
+        // place only when there is a mistake, so they stay equal and nothing after it runs.
+        var classes = targets.Collect().Combine(others.Collect())
+            .SelectMany(static (found, _) => Check([.. found.Left.Concat(found.Right).OfType<Method>()]))
+            .WithTrackingName("Classes");
+
+        context.RegisterSourceOutput(classes, static (context, output) =>
         {
-            var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var targets in all.GroupBy(target => (target.Namespace, target.Class)))
-            {
-                if (Order([.. targets]) is not { } ordered)
-                    continue;
-
-                var (ns, name) = targets.Key;
-                var file = new string([.. $"{ns}.{name}".TrimStart('.').Select(c => char.IsLetterOrDigit(c) || c == '.' ? c : '_')]);
-                // File names ignore case, class names do not; a name taken twice would throw.
-                while (!files.Add(file))
-                    file += "_";
-                output.AddSource(file + ".g.cs", Write(ns, name, ordered));
-            }
+            foreach (var problem in output.Problems.Items)
+                context.ReportDiagnostic(Diagnostic.Create(problem.Rule, problem.Place.ToLocation(), problem.Message));
+            if (output.Source is not null)
+                context.AddSource(output.File, output.Source);
         });
     }
 
-    // Null when the type cannot be a build class: its methods must not be mixed with those of a build
-    // class of the same short name.
-    static TargetMethod? Read(IMethodSymbol method, SyntaxNode syntax)
+    static Method Read(IMethodSymbol method, GeneratorAttributeSyntaxContext found, bool isTarget, CancellationToken cancel)
     {
-        var type = method.ContainingType;
-        if (!IsBuildClass(type, syntax))
-            return null;
+        var problems = ImmutableArray.CreateBuilder<Problem>();
+        var type = ReadClass(found.TargetNode, found.SemanticModel, cancel);
 
-        var ns = type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString(Plain);
-        var after = After(method);
-        // [Target] also compiles on an accessor, an operator, a local function or a lambda.
-        var call = syntax is MethodDeclarationSyntax && after is not null ? Call(method) : null;
-        return new TargetMethod(ns, type.Name, method.Name, call, after ?? []);
+        // Both attributes also compile on an accessor, an operator, a local function or a lambda.
+        if (found.TargetNode is not MethodDeclarationSyntax declaration)
+        {
+            SyntaxNodeOrToken where = found.TargetNode is LocalFunctionStatementSyntax function
+                ? function.Identifier
+                : found.Attributes[0].ApplicationSyntaxReference!.GetSyntax(cancel);
+            problems.Add(new(Diagnostics.WrongMethod, Place.Of(where), $"[{(isTarget ? "Target" : "After")}] cannot be used here; write the target as a method of the build class"));
+            return new Method(type, null, Place.Of(where), isTarget, null, default, new(problems.ToImmutable()), Refused: false);
+        }
+
+        var place = Place.Of(declaration.Identifier);
+        var after = ImmutableArray.CreateBuilder<Dependency>();
+        var refused = false;
+        string? call = null;
+        if (isTarget)
+            call = Call(method, place, problems, ref refused);
+        else
+            problems.Add(new(Diagnostics.WrongMethod, place, $"'{method.Name}' has [After] but is not a target; add [Target], or remove [After]"));
+
+        if (Attribute(method, "Isotope.AfterAttribute") is { } attribute)
+            ReadAfter(attribute, method, found.SemanticModel, after, problems, ref refused, cancel);
+
+        return new Method(type, method.Name, place, isTarget, call, new(after.ToImmutable()), new(problems.ToImmutable()), refused);
     }
 
-    // What the generated half can extend: nothing can be added to a class that is not partial, and
-    // nested, generic, abstract and file-local classes are not supported.
-    static bool IsBuildClass(INamedTypeSymbol type, SyntaxNode syntax) =>
-        syntax.FirstAncestorOrSelf<TypeDeclarationSyntax>() is ClassDeclarationSyntax declaration
-        && declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
-        && type is { ContainingType: null, IsGenericType: false, IsAbstract: false, IsFileLocal: false }
-        && type.BaseType?.ToDisplayString(Plain) == "Isotope.IsotopeBuild";
+    static AttributeData? Attribute(IMethodSymbol method, string name) =>
+        method.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString(Plain) == name);
 
-    // The names in [After(...)], none without it, or null when one is not a string. Read while the user
-    // types, so any argument may be missing or wrong.
-    static ImmutableArray<string>? After(IMethodSymbol method)
+    // Null for a method outside any type: a local function of the top-level statements.
+    static BuildClass? ReadClass(SyntaxNode syntax, SemanticModel model, CancellationToken cancel)
     {
-        var attribute = method.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString(Plain) == "Isotope.AfterAttribute");
-        if (attribute is null)
-            return ImmutableArray<string>.Empty;
-        if (attribute.ConstructorArguments is not { Length: 1 } arguments || arguments[0] is not { Kind: TypedConstantKind.Array, IsNull: false })
+        var parts = syntax.Ancestors().OfType<TypeDeclarationSyntax>().Where(part => part is not ExtensionBlockDeclarationSyntax).Reverse().ToList();
+        if (parts.Count == 0 || model.GetDeclaredSymbol(parts[parts.Count - 1], cancel) is not { } type)
             return null;
 
-        var names = arguments[0].Values.Select(value => value.Kind == TypedConstantKind.Primitive ? value.Value as string : null).ToList();
-        return names.Contains(null) ? null : [.. names.Distinct().Select(name => name!)];
+        var declaration = parts[parts.Count - 1];
+        var derives = type.BaseType?.ToDisplayString(Plain) == BaseClass;
+        var refused = type.BaseType is { TypeKind: TypeKind.Error };
+
+        List<string> wrong = [];
+        if (declaration is not ClassDeclarationSyntax)
+            wrong.Add("must be a class");
+        if (!declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+            wrong.Add("must be partial");
+        if (parts.Count > 1)
+            wrong.Add("must not be nested");
+        if (type.Arity > 0)
+            wrong.Add("must not be generic");
+        if (type is { TypeKind: TypeKind.Class, IsAbstract: true, IsStatic: false })
+            wrong.Add("must not be abstract");
+        if (type.IsFileLocal)
+            wrong.Add("must not be file-local");
+        if (!derives && !refused)
+            wrong.Add("must derive directly from IsotopeBuild");
+
+        // Nothing can be added to a type of which a container is not partial, or is seen in its own file only.
+        var open = parts.All(part => !part.Modifiers.Any(SyntaxKind.FileKeyword) && !part.Identifier.IsMissing)
+            && parts.Take(parts.Count - 1).All(part => part.Modifiers.Any(SyntaxKind.PartialKeyword));
+        var key = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        return new BuildClass(
+            type.IsFileLocal ? key + " in " + declaration.SyntaxTree.FilePath : key,
+            type.BaseType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString(Plain),
+            type.Name,
+            open ? string.Join("\n", parts.Select(Header)) : null,
+            NeedsDeclare(type),
+            wrong.Count == 0 ? null : new(Diagnostics.WrongClass, Place.Of(declaration.Identifier), $"Build class '{type.Name}' {string.Join("; ", wrong)}"),
+            refused);
+    }
+
+    static string Header(TypeDeclarationSyntax part) =>
+        "partial " + part.Keyword.Text
+        + (part is RecordDeclarationSyntax record ? " " + record.ClassOrStructKeyword.Text : "")
+        + " " + part.Identifier.Text
+        + (part.TypeParameterList is { } list ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.Text))}>" : "");
+
+    // A class the compiler reports CS0534 for: it derives from IsotopeBuild, and neither it nor a class
+    // between them has a Declare().
+    static bool NeedsDeclare(INamedTypeSymbol type)
+    {
+        if (type.IsAbstract)
+            return false;
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current.ToDisplayString(Plain) == BaseClass)
+                return true;
+            if (current.GetMembers("Declare").OfType<IMethodSymbol>().Any(member => member.IsOverride && !member.IsAbstract))
+                return false;
+        }
+
+        return false;
+    }
+
+    // The names in [After(...)]. Read while the user types, so any argument may be missing or wrong.
+    static void ReadAfter(
+        AttributeData attribute, IMethodSymbol method, SemanticModel model, ImmutableArray<Dependency>.Builder after,
+        ImmutableArray<Problem>.Builder problems, ref bool refused, CancellationToken cancel)
+    {
+        if (attribute.AttributeConstructor is null
+            || attribute.ConstructorArguments is not { Length: 1 } arguments || arguments[0].Kind != TypedConstantKind.Array
+            || attribute.ApplicationSyntaxReference?.GetSyntax(cancel) is not AttributeSyntax syntax)
+        {
+            refused = true;
+            return;
+        }
+
+        // The attribute may be on another part of a partial method.
+        if (syntax.SyntaxTree != model.SyntaxTree)
+            model = model.Compilation.GetSemanticModel(syntax.SyntaxTree);
+
+        var names = arguments[0].IsNull ? [] : arguments[0].Values;
+        var written = Written(syntax);
+        if (names.IsEmpty)
+            problems.Add(NoTarget(written.Count == 1 && arguments[0].IsNull ? written[0] : syntax));
+
+        for (var i = 0; i < names.Length; i++)
+        {
+            SyntaxNode where = written.Count == names.Length ? written[i] : syntax;
+            if (names[i].Kind == TypedConstantKind.Error)
+                refused = true;
+            else if (names[i].Value is not string name)
+                problems.Add(NoTarget(where));
+            else if (where is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" }, ArgumentList.Arguments: { Count: 1 } operands })
+                ReadNameOf(operands[0].Expression, name, where, ref refused);
+            else
+                after.Add(new(name, Place.Of(where)));
+        }
+
+        Problem NoTarget(SyntaxNode where) => new(
+            Diagnostics.UnknownTarget, Place.Of(where),
+            $"[After] names no target; write nameof with a [Target] method of '{method.ContainingType.Name}', or remove [After]");
+
+        void ReadNameOf(ExpressionSyntax operand, string name, SyntaxNode where, ref bool refused)
+        {
+            var info = model.GetSymbolInfo(operand, cancel);
+            var symbols = info.Symbol is { } symbol ? [symbol] : info.CandidateSymbols;
+            if (symbols.IsEmpty)
+                refused = true;
+            // `nameof(Other.Restore)` is the text "Restore", but it is not a target of this class.
+            else if (symbols.Any(s => SymbolEqualityComparer.Default.Equals(s.ContainingType, method.ContainingType)))
+                after.Add(new(name, Place.Of(where)));
+            else
+                after.Add(new(operand.ToString(), Place.Of(where)));
+        }
+    }
+
+    // One expression per name, when it is written that way.
+    static List<ExpressionSyntax> Written(AttributeSyntax attribute)
+    {
+        var arguments = attribute.ArgumentList?.Arguments.Select(argument => argument.Expression).ToList() ?? [];
+        return arguments.Count != 1 ? arguments : arguments[0] switch
+        {
+            ArrayCreationExpressionSyntax { Initializer: { } items } => [.. items.Expressions],
+            ImplicitArrayCreationExpressionSyntax array => [.. array.Initializer.Expressions],
+            CollectionExpressionSyntax list => [.. list.Elements.OfType<ExpressionElementSyntax>().Select(element => element.Expression)],
+            _ => arguments,
+        };
     }
 
     // The Task<Step> expression of the target's lambda, or null when the method has a wrong shape.
-    static string? Call(IMethodSymbol method)
+    static string? Call(IMethodSymbol method, Place place, ImmutableArray<Problem>.Builder problems, ref bool refused)
     {
-        if (method is not { MethodKind: MethodKind.Ordinary, IsGenericMethod: false, RefKind: RefKind.None })
-            return null;
-
-        if (method.Parameters.Length > 1
-            || method.Parameters.Any(p => p.RefKind != RefKind.None || p.Type.ToDisplayString(Qualified) != "global::System.Threading.CancellationToken"))
-        {
-            return null;
-        }
-
         // Through `this` or the class, so a target named `ct` or `t0` is not taken for the generated names.
         var owner = method.IsStatic ? method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : "this";
         var call = $"{owner}.@{method.Name}({(method.Parameters.Length == 0 ? "" : "ct")})";
-        return method.ReturnType.ToDisplayString(Qualified) switch
+        var run = method.ReturnType.ToDisplayString(Qualified) switch
         {
             "global::Isotope.Cmd" or "global::Isotope.Cmd[]" => $"global::Isotope.Sh.Run({call}, ct)",
             "global::Isotope.Step" => $"global::System.Threading.Tasks.Task.FromResult<global::Isotope.Step>({call})",
             "global::System.Threading.Tasks.Task<global::Isotope.Step>" => call,
             _ => null,
         };
-    }
 
-    // Declaration order, dependencies first, or null when the class cannot be written: a method with a
-    // wrong shape, two with one name, a name no target has, or a cycle.
-    static List<TargetMethod>? Order(List<TargetMethod> targets)
-    {
-        if (targets.Any(target => target.Call is null)
-            || targets.Select(target => Kebab.From(target.Name)).Distinct().Count() != targets.Count)
+        // The compiler already reports a type it does not know.
+        if (method.ReturnType.TypeKind == TypeKind.Error || method.Parameters.Any(p => p.Type.TypeKind == TypeKind.Error))
+            refused = true;
+
+        var before = problems.Count;
+        if (method.MethodKind != MethodKind.Ordinary)
+            Wrong("it implements an interface explicitly; write an ordinary method");
+        if (method.IsGenericMethod)
+            Wrong("it is generic; remove its type parameters");
+        if (method.RefKind != RefKind.None)
+            Wrong("it returns a reference; remove 'ref'");
+        else if (run is null && method.ReturnType.TypeKind != TypeKind.Error)
+            Wrong($"it returns '{method.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)}'; return Cmd, Cmd[], Step or Task<Step>");
+        if (method.IsVararg || method.Parameters.Length > 1
+            || method.Parameters.Any(p => p.RefKind != RefKind.None || (p.Type.TypeKind != TypeKind.Error && p.Type.ToDisplayString(Qualified) != "global::System.Threading.CancellationToken")))
         {
-            return null;
+            Wrong("its parameters are not allowed; take nothing or one CancellationToken");
         }
 
+        return problems.Count == before && !refused ? run : null;
+
+        void Wrong(string reason) => problems.Add(new(Diagnostics.WrongMethod, place, $"'{method.Name}' cannot be a target: {reason}"));
+    }
+
+    // What to report and to add, class by class.
+    static List<Output> Check(List<Method> methods)
+    {
+        var outputs = new List<Output>();
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var bases = new HashSet<string?>(methods.Select(method => method.Class?.BaseKey));
+        foreach (var group in methods.GroupBy(method => method.Class?.Key))
+        {
+            var problems = group.SelectMany(method => method.Problems.Items).ToList();
+            if (group.Select(method => method.Class?.Wrong).FirstOrDefault(wrong => wrong is not null) is { } wrongClass)
+                problems.Add(wrongClass);
+
+            var type = group.First().Class;
+            var targets = group.Where(method => method is { IsTarget: true, Name: not null }).ToList();
+            problems.AddRange(SameNames(targets));
+            problems.AddRange(UnknownTargets([.. group], targets));
+            problems.AddRange(Loops(targets));
+
+            var file = new string([.. (type?.Key ?? "").Replace("global::", "").Select(c => char.IsLetterOrDigit(c) || c == '.' ? c : '_')]);
+            // File names ignore case, class names do not; a name taken twice would throw.
+            while (!files.Add(file))
+                file += "_";
+
+            // With a mistake, an empty list: CS0534 would hide the message that helps.
+            var wrong = problems.Count > 0 || group.Any(method => method.Refused || method.Class is { Refused: true });
+            var source = type?.Header is null || (wrong && !type.NeedsDeclare) ? null : Write(type, wrong ? [] : Order(targets), isSealed: !bases.Contains(type.Key));
+            outputs.Add(new Output(file + ".g.cs", source, new([.. problems])));
+        }
+
+        return outputs;
+    }
+
+    static IEnumerable<Problem> SameNames(List<Method> targets)
+    {
+        var first = new Dictionary<string, string>();
+        foreach (var target in targets)
+        {
+            var name = Kebab.From(target.Name!);
+            if (!first.TryGetValue(name, out var other))
+                first.Add(name, target.Name!);
+            else if (other == target.Name)
+                yield return new(Diagnostics.SameName, target.Place, $"'{target.Name}' is already a target; give this method another name");
+            else
+                yield return new(Diagnostics.SameName, target.Place, $"'{target.Name}' and '{other}' are both the target '{name}'; rename one of them");
+        }
+    }
+
+    // A method with [After] only is reported on its own, not again by what runs after it.
+    static IEnumerable<Problem> UnknownTargets(List<Method> methods, List<Method> targets)
+    {
+        var known = new HashSet<string?>(methods.Select(method => method.Name));
+        foreach (var method in methods)
+        {
+            foreach (var dependency in method.After.Items.Where(dependency => !known.Contains(dependency.Name)))
+            {
+                var others = string.Join(", ", targets.Select(target => target.Name).Where(name => name != method.Name).Distinct());
+                yield return new(Diagnostics.UnknownTarget, dependency.Place,
+                    $"'{dependency.Name}' is not a [Target] method of '{method.Class?.Name}'; "
+                    + (others.Length == 0 ? "it has no other target" : "the other targets are: " + others));
+            }
+        }
+    }
+
+    // Each [After] name that closes a loop, met in declaration order.
+    // ponytail: recursive, one stack frame per dependency, as the Planner.
+    static List<Problem> Loops(List<Method> targets)
+    {
+        var problems = new List<Problem>();
+        var done = new HashSet<string>();
+        var path = new List<string>();
+        foreach (var target in targets)
+            Visit(target);
+        return problems;
+
+        void Visit(Method target)
+        {
+            if (!done.Add(target.Name!))
+                return;
+
+            path.Add(target.Name!);
+            foreach (var dependency in target.After.Items)
+            {
+                var start = path.IndexOf(dependency.Name);
+                if (start >= 0)
+                {
+                    var loop = string.Join(" -> ", path.Skip(start).Append(dependency.Name));
+                    problems.Add(new(Diagnostics.Loop, dependency.Place, $"Targets wait for each other: {loop}; remove one of these [After] names"));
+                }
+                else if (targets.Find(other => other.Name == dependency.Name) is { } next)
+                {
+                    Visit(next);
+                }
+            }
+
+            path.RemoveAt(path.Count - 1);
+        }
+    }
+
+    // Declaration order, dependencies first. Only for targets without a mistake: in a loop, it would not end.
+    static List<Method> Order(List<Method> targets)
+    {
         // ponytail: quadratic, fine for the tens of targets a build has
-        var ordered = new List<TargetMethod>();
+        var ordered = new List<Method>();
         var done = new HashSet<string>();
         while (targets.Count > 0)
         {
-            var next = targets.FindIndex(target => target.After.All(done.Contains));
-            if (next < 0)
-                return null;
-
+            var next = targets.FindIndex(target => target.After.Items.All(dependency => done.Contains(dependency.Name)));
             ordered.Add(targets[next]);
-            done.Add(targets[next].Name);
+            done.Add(targets[next].Name!);
             targets.RemoveAt(next);
         }
 
         return ordered;
     }
 
-    static string Write(string ns, string name, List<TargetMethod> targets)
+    static string Write(BuildClass type, List<Method> targets, bool isSealed)
     {
         var source = new StringBuilder("// <auto-generated/>\n#nullable enable\n#pragma warning disable\n\n");
         // `@` before every user name: any of them may be a keyword.
-        if (ns.Length > 0)
-            source.Append("namespace @").Append(ns.Replace(".", ".@")).Append(";\n\n");
-        // Sealed: a class deriving from a build class would keep the list written here, without its own targets.
-        source.Append("sealed partial class @").Append(name).Append("\n{\n")
-            .Append("    protected override global::System.Collections.Generic.IReadOnlyList<global::Isotope.Target> Declare()\n    {\n");
+        if (type.Namespace.Length > 0)
+            source.Append("namespace @").Append(type.Namespace.Replace(".", ".@")).Append(";\n\n");
+
+        // Sealed, as analyzers ask (CA1852). Not when a class with targets derives from it: that one is an
+        // ISO005, and the compiler's own errors about a sealed base would bury it.
+        var parts = type.Header!.Split('\n');
+        for (var i = 0; i < parts.Length; i++)
+            source.Append(isSealed && i == parts.Length - 1 ? "sealed " : "").Append(parts[i]).Append("\n{\n");
+        source.Append("    protected override global::System.Collections.Generic.IReadOnlyList<global::Isotope.Target> Declare()\n    {\n");
 
         for (var i = 0; i < targets.Count; i++)
         {
-            source.Append($"        var t{i} = new global::Isotope.Target({SymbolDisplay.FormatLiteral(Kebab.From(targets[i].Name), quote: true)}, ct => {targets[i].Call}");
-            foreach (var dependency in targets[i].After)
+            source.Append($"        var t{i} = new global::Isotope.Target({SymbolDisplay.FormatLiteral(Kebab.From(targets[i].Name!), quote: true)}, ct => {targets[i].Call}");
+            foreach (var dependency in targets[i].After.Items.Select(dependency => dependency.Name).Distinct())
                 source.Append($", t{targets.FindIndex(target => target.Name == dependency)}");
             source.Append(");\n");
         }
 
         return source
-            .Append("        return [").Append(string.Join(", ", targets.Select((_, i) => $"t{i}"))).Append("];\n    }\n}\n")
+            .Append("        return [").Append(string.Join(", ", targets.Select((_, i) => $"t{i}"))).Append("];\n    }\n")
+            .Append(string.Concat(parts.Select(_ => "}\n")))
             .ToString();
-    }
-
-    // Call is null when the method cannot be a target. ImmutableArray compares by reference, so the
-    // equality the pipeline caches on is written out.
-    sealed class TargetMethod(string ns, string type, string name, string? call, ImmutableArray<string> after) : IEquatable<TargetMethod>
-    {
-        public string Namespace => ns;
-        public string Class => type;
-        public string Name => name;
-        public string? Call => call;
-        public ImmutableArray<string> After => after;
-
-        public bool Equals(TargetMethod? other) =>
-            other is not null
-            && (Namespace, Class, Name, Call) == (other.Namespace, other.Class, other.Name, other.Call)
-            && After.SequenceEqual(other.After);
-
-        public override bool Equals(object? obj) => Equals(obj as TargetMethod);
-
-        public override int GetHashCode() => (Namespace, Class, Name, Call, After.Length).GetHashCode();
     }
 }

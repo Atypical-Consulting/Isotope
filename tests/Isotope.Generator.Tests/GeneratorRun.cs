@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Isotope.Generator.Tests;
 
 /// <summary>Compiles a small source with the generator, as the user's compiler does.</summary>
-static class GeneratorRun
+static partial class GeneratorRun
 {
     const string Usings = "global using System; global using System.Threading; global using System.Threading.Tasks;";
 
@@ -25,27 +27,60 @@ static class GeneratorRun
         driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
 
     /// <summary>
-    /// Every error, and every warning of the generator driver (CS8785: the generator threw), as
-    /// <c>ISO001 (6,20) message</c>, in the order of the source.
+    /// What the user's compiler shows for <paramref name="sources"/>: every error, and any CS8785 (the
+    /// generator threw). A missing entry point is not one: most sources here are only a class.
     /// </summary>
-    public static string[] Errors(params string[] sources)
+    public static List<Diagnostic> Errors(params string[] sources)
     {
         Driver().RunGeneratorsAndUpdateCompilation(Compile(sources), out var output, out var reported);
         return
         [
-            .. reported.Concat(output.GetDiagnostics())
-                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error || diagnostic.Id.StartsWith("CS87", StringComparison.Ordinal))
-                .OrderBy(diagnostic => diagnostic.Location.GetLineSpan().Path, StringComparer.Ordinal)
-                .ThenBy(diagnostic => diagnostic.Location.GetLineSpan().StartLinePosition)
-                .ThenBy(diagnostic => diagnostic.Id, StringComparer.Ordinal)
-                .Select(diagnostic =>
-                {
-                    var start = diagnostic.Location.GetLineSpan().StartLinePosition;
-                    return $"{diagnostic.Id} ({start.Line + 1},{start.Character + 1}) {diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}";
-                }),
+            .. reported.Concat(output.GetDiagnostics()).Where(diagnostic =>
+                diagnostic.Id == "CS8785" || (diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Id != "CS5001")),
         ];
     }
 
-    /// <summary><see cref="Errors"/> without the messages.</summary>
-    public static string[] Places(params string[] sources) => [.. Errors(sources).Select(error => error[..(error.IndexOf(')') + 1)])];
+    /// <summary>The message of the only error, or of every error, one per line.</summary>
+    public static string Message(string source) =>
+        string.Join('\n', Errors(source).Select(error => error.GetMessage(System.Globalization.CultureInfo.InvariantCulture)));
+
+    /// <summary>
+    /// Fails unless the errors of <paramref name="marked"/> are exactly its marks, such as
+    /// <c>{|ISO001:nameof(Nope)|}</c>: an id, and the exact text it is reported on.
+    /// </summary>
+    public static async Task Reports(string marked)
+    {
+        List<string> expected = [];
+        Stack<(string Id, int Start)> open = [];
+        var source = "";
+        for (var i = 0; i < marked.Length;)
+        {
+            if (Mark().Match(marked, i) is { Success: true } mark)
+            {
+                open.Push((mark.Groups["id"].Value, source.Length));
+                i += mark.Length;
+            }
+            else if (marked.AsSpan(i).StartsWith("|}"))
+            {
+                var (id, start) = open.Pop();
+                expected.Add(Show(id, start, source[start..]));
+                i += 2;
+            }
+            else
+            {
+                source += marked[i++];
+            }
+        }
+
+        var text = SourceText.From(source);
+        var actual = Errors(source).Select(error => error.Location.GetLineSpan() is { Path: "build.cs" } place
+            ? Show(error.Id, text.Lines.GetPosition(place.StartLinePosition), text.ToString(text.Lines.GetTextSpan(place.Span)))
+            : $"{error.Id} generated: {error.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}");
+        await Assert.That(string.Join('\n', actual.Order(StringComparer.Ordinal))).IsEqualTo(string.Join('\n', expected.Order(StringComparer.Ordinal)));
+    }
+
+    static string Show(string id, int start, string text) => $"{id} at {start}: {text}";
+
+    [GeneratedRegex(@"\G\{\|(?<id>[A-Z]+[0-9]+):")]
+    private static partial Regex Mark();
 }
