@@ -337,4 +337,22 @@ public class ShScriptTests
         // Its folder can only be deleted afterwards if cmd.exe is gone.
         await Assert.That(step is ToolTimedOut).IsTrue();
     });
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task PROBE_which_file_does_a_bare_cmd_name_run() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}";
+        var real = Directory.CreateDirectory(Path.Combine(folder, "real")).FullName;
+        var work = Directory.CreateDirectory(Path.Combine(folder, "work")).FullName;
+        await Script(real, name + ".cmd", "@echo REAL %CMDCMDLINE%\r\n@exit /b 7\r\n");
+        await Script(work, name + ".cmd", "@echo WORK %CMDCMDLINE%\r\n@exit /b 8\r\n");
+        using var output = new StringWriter();
+        await WithPath(real, async () =>
+        {
+            await Sh.Run(name + ".cmd", ["a"], workingDirectory: work, output: output);
+            await Sh.Run(name, ["a b"], workingDirectory: work, output: output);
+        });
+        await Assert.That(Lines(output)).IsEqualTo("PROBE");
+    });
 }
