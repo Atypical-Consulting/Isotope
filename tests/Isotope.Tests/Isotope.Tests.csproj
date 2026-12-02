@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Isotope/Isotope.csproj" />
+    <ProjectReference Include="../../src/Isotope.DotNet/Isotope.DotNet.csproj" />
     <ProjectReference Include="../../src/Isotope.Mcp/Isotope.Mcp.csproj" />
     <!-- Writes Declare() for the build classes in IsotopeBuildTests. -->
     <ProjectReference Include="../../src/Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
