@@ -327,4 +327,59 @@ public class ShTests
             onLine(value ?? "");
         }
     }
+
+    [Test]
+    public async Task Run_cmd_passes_arguments_verbatim()
+    {
+        // The child names its mode on stderr and exits 64: the tail shows the argument as received.
+        var step = await Sh.Run(new Cmd(Child, "two words \"quoted\" $HOME %PATH%", "ignored"));
+
+        await Assert.That(step.Value is ToolFailed f ? f.OutputTail : Describe(step)).IsEqualTo("unknown mode two words \"quoted\" $HOME %PATH%");
+    }
+
+    [Test]
+    public async Task Run_cmds_stops_at_first_failure()
+    {
+        var first = Path.Combine(AppContext.BaseDirectory, $"touch-{Guid.NewGuid():N}");
+        var third = Path.Combine(AppContext.BaseDirectory, $"touch-{Guid.NewGuid():N}");
+        try
+        {
+            var step = await Sh.Run([new Cmd(Child, "touch", first), new Cmd(Child, "exit", "3"), new Cmd(Child, "touch", third)]);
+
+            await Assert.That(Describe(step)).IsEqualTo("failed 3");
+            await Assert.That(File.Exists(first)).IsTrue();
+            await Assert.That(File.Exists(third)).IsFalse();
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(third);
+        }
+    }
+
+    [Test]
+    public async Task Run_cmds_all_succeed_returns_Ok()
+    {
+        var step = await Sh.Run([new Cmd(Child, "exit", "0"), new Cmd(Child, "exit", "0")]);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+    }
+
+    [Test]
+    public async Task Run_no_cmd_is_a_failed_check()
+    {
+        var step = await Sh.Run([]);
+
+        await Assert.That(step.Value is CheckFailed check ? check.Reason : Describe(step)).IsEqualTo("no command to run");
+    }
+
+    [Test]
+    public async Task Run_cmd_and_cmds_receive_the_token()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Assert.That(Describe(await Sh.Run(new Cmd(Child, "exit", "0"), cts.Token))).IsEqualTo("cancelled");
+        await Assert.That(Describe(await Sh.Run([new Cmd(Child, "exit", "0")], cts.Token))).IsEqualTo("cancelled");
+    }
 }

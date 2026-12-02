@@ -186,6 +186,36 @@ public static class Sh
         }
     }
 
+    /// <summary>
+    /// Runs <paramref name="command"/> as <see cref="Run(string, IReadOnlyList{string}, CancellationToken, TimeSpan?, string?, TextWriter?)"/>
+    /// does, with its default options.
+    /// </summary>
+    public static Task<Step> Run(Cmd command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return Run(command.Tool, command.Args, ct);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="commands"/> one after the other and stops at the first that is not
+    /// <see cref="Ok"/>, returning its step. An empty list is a <see cref="CheckFailed"/>: a file pattern
+    /// that matched nothing must not pass for success.
+    /// </summary>
+    public static async Task<Step> Run(IReadOnlyList<Cmd> commands, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(commands);
+        foreach (var command in commands)
+        {
+            var step = await Run(command, ct).ConfigureAwait(false);
+            if (step is not Ok)
+            {
+                return step;
+            }
+        }
+
+        return commands.Count == 0 ? new CheckFailed("no command to run") : new Ok();
+    }
+
     // CreateProcess appends .exe only to a bare name with no dot (Isotope.Tests has one) and never tries .com.
     // Asked only once the tool is not found as given, so a tool that starts today keeps its search order.
     // .bat and .cmd are left out on purpose: they run through cmd.exe, which re-reads the arguments, so
