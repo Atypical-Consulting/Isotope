@@ -20,7 +20,7 @@ var index = new StringBuilder("""
     > Isotope is a build automation library for .NET 11 and C# 15. A build is one `build.cs` file run with `dotnet run build.cs`: targets are plain C# records, expected failures are C# 15 `union` values the compiler makes you handle, and the library uses no reflection, so it runs under Native AOT. It ships no tool wrappers: `Sh.Run(tool, args)` starts any tool with an argument list.
 
     - Install: put `#:package Isotope@0.2.0` on the first line of `build.cs`; `dotnet run build.cs` restores it from nuget.org. Pre-1.0, a breaking change bumps the minor version.
-    - Everything is in the `Isotope` namespace: `Target`, `Step`, `Sh.Run`, `Planner.Plan`, `Executor.Run`, `Reporter.Write`, `Params`, `Build.Run` and their result types.
+    - Everything is in the `Isotope` namespace: `Target`, `Step`, `Sh.Run`, `Planner.Plan`, `Executor.Run`, `Reporter.Write`, `Params`, `Build.Run` and their result types, plus `IsotopeBuild`, `[Target]`, `[After]` and `Cmd` to write the build as a class.
     - `Build.Run` exits with 0 when every target succeeded or no target was named (it then lists the targets), 1 when one failed, was skipped, cancelled or crashed, and 2 on a usage error.
     - `Isotope.Mcp`, released with `Isotope` at the same version, serves a build to agents over MCP: return `IsotopeMcp.Run` instead of `Build.Run` and start `dotnet run build.cs -- --mcp`.
     - Isotope builds itself with the `build.cs` at the root of its repository.

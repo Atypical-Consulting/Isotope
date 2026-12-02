@@ -95,6 +95,7 @@
     <h2>On this page</h2>
     <ol>
       <li><a href="#targets">Targets and dependencies</a></li>
+      <li><a href="#class">A build as a class</a></li>
       <li><a href="#levels">Plan levels and parallelism</a></li>
       <li><a href="#failures">Failures are values</a></li>
       <li><a href="#aot">No reflection, Native AOT</a></li>
@@ -117,10 +118,30 @@
     <h2 id="targets">Targets and dependencies</h2>
     <p>A target is a plain C# record. It has a name, a function that does the work and returns a <code>Step</code>, and the targets it depends on:</p>
 <pre data-label="C#"><code>public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn);</code></pre>
-    <p>Dependencies are references to other <code>Target</code> values, not strings. A typo is a compile error, and renaming a target is an ordinary refactoring. The target keeps its own read-only copy of them, so a target can only depend on targets that already exist: a dependency cycle cannot be built. There is no base class to inherit, no attribute to discover and no registry: the targets you pass to the planner, and everything they depend on, are the build.</p>
+    <p>Dependencies are references to other <code>Target</code> values, not strings. A typo is a compile error, and renaming a target is an ordinary refactoring. The target keeps its own read-only copy of them, so a target can only depend on targets that already exist: a dependency cycle cannot be built. There is no registry and nothing is discovered while the build runs: the targets you pass to the planner, and everything they depend on, are the build.</p>
 <pre data-label="C#"><code>Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
 Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore"], ct), restore);</code></pre>
     <p>Target names must be unique, ignoring case, because they are what you type on the command line. A target reached through several paths (a diamond) is still planned once, by reference.</p>
+
+    <h2 id="class">A build as a class</h2>
+    <p>The same targets can be written as methods of a class. This is the shorter form: each name is written once, and no target needs a lambda.</p>
+<pre data-label="Example: build.cs"><code>return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration =&gt; Option("Release");   <span class="c">// --configuration</span>
+
+    [Target]
+    Cmd Restore() =&gt; new("dotnet", "restore");
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() =&gt; new("dotnet", "build", "--no-restore", "-c", Configuration);
+
+    [Target, After(nameof(Compile))]
+    Cmd Test() =&gt; new("dotnet", "test", "--no-build", "-c", Configuration);
+}</code></pre>
+    <p>While this compiles, a source generator in the <code>Isotope</code> package reads the attributes and writes the ordinary <code>Target</code> list shown above, as C# code added to your class. So the planner, the executor and the rules on this page are the same for both forms. Because it happens at compile time, there is still no reflection, and the build still works as a Native AOT binary.</p>
+    <p>A target method returns a <code>Cmd</code> (a command to run), several in a <code>Cmd[]</code>, or the result itself as a <code>Step</code> or a <code>Task&lt;Step&gt;</code>. Dependencies are names in <code>[After(nameof(...))]</code>, so a typo or a loop stops the build from compiling. The details are in the reference: <a href="api.html#isotopebuild"><code>IsotopeBuild</code></a>, <a href="api.html#target-attribute"><code>[Target]</code></a>, <a href="api.html#after-attribute"><code>[After]</code></a> and <a href="api.html#cmd"><code>Cmd</code></a>.</p>
 
     <h2 id="levels">Plan levels and parallelism</h2>
     <p><code>Planner.Plan</code> walks the requested targets and their dependencies and groups them into <strong>levels</strong>. A target with no dependencies is on level 0. Any other target is one level above its deepest dependency. Two targets on the same level never depend on each other, so a whole level can run at once.</p>
@@ -164,7 +185,7 @@ publish: skipped, dependency 'test' did not succeed</code></pre>
 
     <h2 id="aot">No reflection, Native AOT</h2>
     <p>Isotope uses no reflection and no runtime code generation. The library is marked <code>IsAotCompatible</code>, a trim or AOT warning fails its build, and its test suite runs in CI both under the JIT and as a Native AOT binary, on Linux, macOS and Windows.</p>
-    <p>That rules out the convenient tricks: no attribute scanning to find targets, no injection of <code>[Parameter]</code> fields. You pass values where they are used. The payoff is a build you can read top to bottom, that starts fast, and that cannot break when a trimmer removes something reflection needed.</p>
+    <p>That rules out the convenient tricks: nothing scans attributes while the build runs, and no <code>[Parameter]</code> field is injected. The attributes of a <a href="#class">build class</a> are read by the compiler, which turns them into plain C# before anything runs. The payoff is a build you can read top to bottom, that starts fast, and that cannot break when a trimmer removes something reflection needed.</p>
     <p>There is no mutable static state either. Context such as the cancellation token is passed explicitly, so two builds in one process, or two tests, cannot step on each other.</p>
 
     <h2 id="wrappers">No tool wrappers</h2>
@@ -187,8 +208,8 @@ publish: skipped, dependency 'test' did not succeed</code></pre>
         <tbody>
           <tr><th scope="row">Size</th><td>139k lines, 99k of them generated tool wrappers</td><td>A small core: targets, planner, process runner</td></tr>
           <tr><th scope="row">Tools</th><td>Generated typed wrappers for 62 tools</td><td>No wrappers: <code>Sh.Run(tool, args)</code> with an argument list</td></tr>
-          <tr><th scope="row">Targets</th><td>Properties on a build class, discovered by reflection</td><td>Plain <code>Target</code> records you pass in</td></tr>
-          <tr><th scope="row">Parameters</th><td>Attributes injected through reflection</td><td>Read explicitly where used, with <code>Params</code></td></tr>
+          <tr><th scope="row">Targets</th><td>Properties on a build class, discovered by reflection</td><td>Methods of a build class, turned into plain <code>Target</code> records at compile time, or those records written by hand</td></tr>
+          <tr><th scope="row">Parameters</th><td>Attributes injected through reflection</td><td>Read explicitly where used, with <code>Option</code> or <code>Params</code></td></tr>
           <tr><th scope="row">Failures</th><td>Exceptions</td><td><code>union</code> values the compiler makes you handle</td></tr>
           <tr><th scope="row">State</th><td>Static state</td><td>No mutable static state</td></tr>
           <tr><th scope="row">Native AOT</th><td>Relies on reflection, so no Native AOT</td><td>AOT-compatible; tests run as an AOT binary in CI</td></tr>

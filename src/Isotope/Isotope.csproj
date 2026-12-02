@@ -18,4 +18,10 @@
     <None Include="../../README.md" Pack="true" PackagePath="/"/>
     <InternalsVisibleTo Include="Isotope.Tests"/>
   </ItemGroup>
+  <ItemGroup>
+    <!-- Built first, so that pack finds it. The generator travels inside this package, where NuGet hands
+         it to the compiler, so one #:package line is enough. It is not a dependency of the library. -->
+    <ProjectReference Include="../Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all"/>
+    <None Include="../Isotope.Generator/bin/$(Configuration)/netstandard2.0/Isotope.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
+  </ItemGroup>
 </Project>

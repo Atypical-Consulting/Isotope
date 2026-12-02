@@ -12,6 +12,7 @@ using Isotope.Mcp;
 //   spawn-and-exit      start a grandchild (sleep 60000) that inherits stdout/stderr, print its PID, exit 0
 //   read-stdin          read stdin to EOF, print "eof"
 //   cwd                 print the current directory
+//   touch <path>        create an empty file
 //   mcp                 serve targets a <- b over MCP stdio (IsotopeMcp.Run) while spamming Console.Out (McpTests)
 static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
@@ -54,6 +55,9 @@ switch (args[0])
         return 0;
     case "cwd":
         Console.WriteLine(Environment.CurrentDirectory);
+        return 0;
+    case "touch":
+        File.WriteAllText(args[1], "");
         return 0;
     case "mcp":
         return Mcp().GetAwaiter().GetResult();
