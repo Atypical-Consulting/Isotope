@@ -1035,7 +1035,7 @@ In a project that also uses TUnit, which has an `After` attribute of its own, wr
 
 ## Build class errors
 
-A mistake in a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild) stops the compilation, with an error at the place to fix. All the mistakes of a class are reported at once.
+A mistake in a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild) stops the compilation, with an error at the place to fix. All the mistakes of a class are reported at once, and `NoWarn` does not hide them.
 
 | Error | What is wrong | Where it is shown |
 | --- | --- | --- |

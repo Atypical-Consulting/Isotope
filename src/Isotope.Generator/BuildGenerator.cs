@@ -26,16 +26,17 @@ public sealed class BuildGenerator : IIncrementalGenerator
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
+        // Not on a constructor: the compiler already refuses it there (CS0592).
         var targets = context.SyntaxProvider.ForAttributeWithMetadataName(
             "Isotope.TargetAttribute",
             static (_, _) => true,
-            static (found, cancel) => found.TargetSymbol is IMethodSymbol method ? Read(method, found, isTarget: true, cancel) : null);
+            static (found, cancel) => found.TargetSymbol is IMethodSymbol { MethodKind: not (MethodKind.Constructor or MethodKind.StaticConstructor) } method ? Read(method, found, isTarget: true, cancel) : null);
 
         // A method with [After] only: without this it would be left out of the build silently.
         var others = context.SyntaxProvider.ForAttributeWithMetadataName(
             "Isotope.AfterAttribute",
             static (_, _) => true,
-            static (found, cancel) => found.TargetSymbol is IMethodSymbol method && Attribute(method, "Isotope.TargetAttribute") is null
+            static (found, cancel) => found.TargetSymbol is IMethodSymbol { MethodKind: not (MethodKind.Constructor or MethodKind.StaticConstructor) } method && Attribute(method, "Isotope.TargetAttribute") is null
                 ? Read(method, found, isTarget: false, cancel)
                 : null);
 
@@ -81,7 +82,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
         if (Attribute(method, "Isotope.AfterAttribute") is { } attribute)
             ReadAfter(attribute, method, found.SemanticModel, after, problems, ref refused, cancel);
 
-        return new Method(type, method.Name, place, isTarget, call, new(after.ToImmutable()), new(problems.ToImmutable()), refused);
+        return new Method(type, method.MethodKind == MethodKind.Ordinary ? method.Name : null, place, isTarget, call, new(after.ToImmutable()), new(problems.ToImmutable()), refused);
     }
 
     static AttributeData? Attribute(IMethodSymbol method, string name) =>
@@ -109,21 +110,23 @@ public sealed class BuildGenerator : IIncrementalGenerator
             wrong.Add("must not be generic");
         if (type is { TypeKind: TypeKind.Class, IsAbstract: true, IsStatic: false })
             wrong.Add("must not be abstract");
-        if (type.IsFileLocal)
+        var fileLocal = parts.Any(part => part.Modifiers.Any(SyntaxKind.FileKeyword));
+        if (fileLocal)
             wrong.Add("must not be file-local");
         if (!derives && !refused)
             wrong.Add("must derive directly from IsotopeBuild");
 
         // Nothing can be added to a type of which a container is not partial, or is seen in its own file only.
-        var open = parts.All(part => !part.Modifiers.Any(SyntaxKind.FileKeyword) && !part.Identifier.IsMissing)
+        var open = !fileLocal && parts.All(part => !part.Identifier.IsMissing)
             && parts.Take(parts.Count - 1).All(part => part.Modifiers.Any(SyntaxKind.PartialKeyword));
         var key = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         return new BuildClass(
-            type.IsFileLocal ? key + " in " + declaration.SyntaxTree.FilePath : key,
-            type.BaseType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            fileLocal ? key + " in " + declaration.SyntaxTree.FilePath : key,
+            type.BaseType?.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString(Plain),
             type.Name,
             open ? string.Join("\n", parts.Select(Header)) : null,
+            type.IsAbstract,
             NeedsDeclare(type),
             wrong.Count == 0 ? null : new(Diagnostics.WrongClass, Place.Of(declaration.Identifier), $"Build class '{type.Name}' {string.Join("; ", wrong)}"),
             refused);
@@ -135,17 +138,15 @@ public sealed class BuildGenerator : IIncrementalGenerator
         + " " + part.Identifier.Text
         + (part.TypeParameterList is { } list ? $"<{string.Join(", ", list.Parameters.Select(parameter => parameter.Identifier.Text))}>" : "");
 
-    // A class the compiler reports CS0534 for: it derives from IsotopeBuild, and neither it nor a class
-    // between them has a Declare().
+    // A class that derives from IsotopeBuild, when neither it nor a class between them has a Declare(). An
+    // abstract one too, for the classes deriving from it.
     static bool NeedsDeclare(INamedTypeSymbol type)
     {
-        if (type.IsAbstract)
-            return false;
         for (var current = type; current is not null; current = current.BaseType)
         {
             if (current.ToDisplayString(Plain) == BaseClass)
                 return true;
-            if (current.GetMembers("Declare").OfType<IMethodSymbol>().Any(member => member.IsOverride && !member.IsAbstract))
+            if (current.GetMembers("Declare").OfType<IMethodSymbol>().Any(member => member.IsOverride && (!member.IsAbstract || SymbolEqualityComparer.Default.Equals(current, type))))
                 return false;
         }
 
@@ -177,6 +178,8 @@ public sealed class BuildGenerator : IIncrementalGenerator
         for (var i = 0; i < names.Length; i++)
         {
             SyntaxNode where = written.Count == names.Length ? written[i] : syntax;
+            while (where is ParenthesizedExpressionSyntax parentheses)
+                where = parentheses.Expression;
             if (names[i].Kind == TypedConstantKind.Error)
                 refused = true;
             else if (names[i].Value is not string name)
@@ -233,7 +236,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
         };
 
         // The compiler already reports a type it does not know.
-        if (method.ReturnType.TypeKind == TypeKind.Error || method.Parameters.Any(p => p.Type.TypeKind == TypeKind.Error))
+        if (IsUnknown(method.ReturnType) || method.Parameters.Any(p => IsUnknown(p.Type)))
             refused = true;
 
         var before = problems.Count;
@@ -243,10 +246,10 @@ public sealed class BuildGenerator : IIncrementalGenerator
             Wrong("it is generic; remove its type parameters");
         if (method.RefKind != RefKind.None)
             Wrong("it returns a reference; remove 'ref'");
-        else if (run is null && method.ReturnType.TypeKind != TypeKind.Error)
+        else if (run is null && !IsUnknown(method.ReturnType))
             Wrong($"it returns '{method.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)}'; return Cmd, Cmd[], Step or Task<Step>");
         if (method.IsVararg || method.Parameters.Length > 1
-            || method.Parameters.Any(p => p.RefKind != RefKind.None || (p.Type.TypeKind != TypeKind.Error && p.Type.ToDisplayString(Qualified) != "global::System.Threading.CancellationToken")))
+            || method.Parameters.Any(p => p.RefKind != RefKind.None || (!IsUnknown(p.Type) && p.Type.ToDisplayString(Qualified) != "global::System.Threading.CancellationToken")))
         {
             Wrong("its parameters are not allowed; take nothing or one CancellationToken");
         }
@@ -255,6 +258,14 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
         void Wrong(string reason) => problems.Add(new(Diagnostics.WrongMethod, place, $"'{method.Name}' cannot be a target: {reason}"));
     }
+
+    // Also inside `Cmmd[]` and `Task<Stp>`.
+    static bool IsUnknown(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => IsUnknown(array.ElementType),
+        INamedTypeSymbol named => named.TypeKind == TypeKind.Error || named.TypeArguments.Any(IsUnknown),
+        _ => type.TypeKind == TypeKind.Error,
+    };
 
     // What to report and to add, class by class.
     static List<Output> Check(List<Method> methods)
@@ -281,7 +292,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
             // With a mistake, an empty list: CS0534 would hide the message that helps.
             var wrong = problems.Count > 0 || group.Any(method => method.Refused || method.Class is { Refused: true });
-            var source = type?.Header is null || (wrong && !type.NeedsDeclare) ? null : Write(type, wrong ? [] : Order(targets), isSealed: !bases.Contains(type.Key));
+            var source = type?.Header is null || (wrong && !type.NeedsDeclare) ? null : Write(type, wrong ? [] : Order(targets), isSealed: !type.IsAbstract && !bases.Contains(type.Key));
             outputs.Add(new Output(file + ".g.cs", source, new([.. problems])));
         }
 
@@ -324,7 +335,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
     static List<Problem> Loops(List<Method> targets)
     {
         var problems = new List<Problem>();
-        var done = new HashSet<string>();
+        var done = new HashSet<Method>();
         var path = new List<string>();
         foreach (var target in targets)
             Visit(target);
@@ -332,7 +343,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
         void Visit(Method target)
         {
-            if (!done.Add(target.Name!))
+            if (!done.Add(target))
                 return;
 
             path.Add(target.Name!);
@@ -344,9 +355,11 @@ public sealed class BuildGenerator : IIncrementalGenerator
                     var loop = string.Join(" -> ", path.Skip(start).Append(dependency.Name));
                     problems.Add(new(Diagnostics.Loop, dependency.Place, $"Targets wait for each other: {loop}; remove one of these [After] names"));
                 }
-                else if (targets.Find(other => other.Name == dependency.Name) is { } next)
+                else
                 {
-                    Visit(next);
+                    // Several with one name: an ISO004, and any of them may close a loop.
+                    foreach (var next in targets.Where(other => other.Name == dependency.Name))
+                        Visit(next);
                 }
             }
 

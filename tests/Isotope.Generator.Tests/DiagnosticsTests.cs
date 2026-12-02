@@ -49,7 +49,10 @@ public class DiagnosticsTests
                 }
             }
             """,
-            "partial class GlobalBuild { [Isotope.Target, Isotope.After(nameof(Pack))] Isotope.Cmd Last() => new(\"dotnet\"); }"))
+            "partial class GlobalBuild { [Isotope.Target, Isotope.After(nameof(Pack))] Isotope.Cmd Last() => new(\"dotnet\"); }",
+            // The halves of a partial method may be in two files.
+            "using Isotope; partial class TwoFiles(string[] args) : IsotopeBuild(args) { [Target] private partial Cmd One(); [Target] Cmd Two() => new(\"dotnet\"); }",
+            "using Isotope; partial class TwoFiles { [After(nameof(Two))] private partial Cmd One() => new(\"dotnet\"); }"))
             .IsEmpty();
     }
 
@@ -61,6 +64,7 @@ public class DiagnosticsTests
     [Arguments("{|ISO001:nameof(Helper)|}")]
     [Arguments("{|ISO001:nameof(Console)|}")]
     [Arguments("{|ISO001:nameof(Other.Restore)|}")]
+    [Arguments("({|ISO001:nameof(Other.Restore)|})")]
     [Arguments("""{|ISO001:""|}""")]
     [Arguments("{|ISO001:null|}")]
     [Arguments("{|ISO001:default|}")]
@@ -118,8 +122,9 @@ public class DiagnosticsTests
                 [Target] Cmd Restore() => new("dotnet");
                 [Target] Cmd Format() => new("dotnet");
                 [Target, After("Restor")] Cmd Compile() => new("dotnet");
+                [Target] Cmd Missing() => new("dotnet");
             }
-            """)).IsEqualTo("'Restor' is not a [Target] method of 'MyBuild'; the other targets are: Restore, Format");
+            """)).IsEqualTo("'Restor' is not a [Target] method of 'MyBuild'; the other targets are: Restore, Format, Missing");
         await Assert.That(GeneratorRun.Message("""
             using Isotope;
             partial class MyBuild(string[] args) : IsotopeBuild(args)
@@ -164,6 +169,18 @@ public class DiagnosticsTests
             [Target, After({|ISO002:nameof(A)|})] Cmd B() => new("dotnet");
             [Target, After(nameof(D))] Cmd C() => new("dotnet");
             [Target, After({|ISO002:nameof(C)|})] Cmd D() => new("dotnet");
+        }
+        """);
+
+    // The name Compile is one mistake, the loop another: both are reported at once.
+    [Test]
+    public async Task Cycle_through_an_overload_is_iso002() => await GeneratorRun.Reports("""
+        using Isotope;
+        partial class MyBuild(string[] args) : IsotopeBuild(args)
+        {
+            [Target] Cmd Compile() => new("dotnet");
+            [Target, After(nameof(Test))] Cmd {|ISO004:Compile|}(CancellationToken ct) => new("dotnet");
+            [Target, After({|ISO002:nameof(Compile)|})] Cmd Test() => new("dotnet");
         }
         """);
 
@@ -215,6 +232,8 @@ public class DiagnosticsTests
     [Arguments("int Bad { [{|ISO003:Target|}] get => 0; }")]
     [Arguments("[{|ISO003:Target|}] public static MyBuild operator +(MyBuild one) => one;")]
     [Arguments("[{|ISO003:Target|}] ~MyBuild() { }")]
+    [Arguments("[{|CS0592:Target|}] MyBuild() : this([]) { }")]
+    [Arguments("void Outer() { [After(\"Good\")] Cmd {|ISO003:Bad|}() => null!; Bad(); }")]
     [Arguments("void Outer() { [Target] Cmd {|ISO003:Bad|}() => null!; Bad(); }")]
     [Arguments("Func<Cmd> bad = [{|ISO003:Target|}] () => null!;")]
     public async Task Not_an_ordinary_method_is_iso003(string member) => await GeneratorRun.Reports($$"""
@@ -259,6 +278,9 @@ public class DiagnosticsTests
     // The compiler already says what is wrong.
     [Test]
     [Arguments("{|CS0246:Cmmd|} Bad() => null!;")]
+    [Arguments("{|CS0246:Cmmd|}[] Bad() => null!;")]
+    [Arguments("Task<{|CS0246:Stp|}> Bad() => null!;")]
+    [Arguments("Cmd Bad({|CS0246:CancelationToken|}? ct) => null!;")]
     [Arguments("Cmd Bad({|CS0246:CancelationToken|} ct) => null!;")]
     public async Task Unknown_type_adds_no_error(string method) => await GeneratorRun.Reports($$"""
         using Isotope;
@@ -357,6 +379,63 @@ public class DiagnosticsTests
         }
         """);
 
+    [Test]
+    public async Task Class_deriving_from_a_generic_build_class_adds_no_error() => await GeneratorRun.Reports("""
+        using Isotope;
+        partial class {|ISO005:MyBuild|}<T>(string[] args) : IsotopeBuild(args)
+        {
+            [Target] Cmd Compile() => new("dotnet");
+        }
+        partial class {|ISO005:Nightly|}(string[] args) : MyBuild<int>(args)
+        {
+            [Target] Cmd Extra() => new("dotnet");
+        }
+        """);
+
+    [Test]
+    public async Task Class_without_targets_deriving_from_an_abstract_one_adds_no_error() => await GeneratorRun.Reports("""
+        using Isotope;
+        abstract partial class {|ISO005:Common|}(string[] args) : IsotopeBuild(args)
+        {
+            [Target] Cmd Compile() => new("dotnet");
+        }
+        class MyBuild(string[] args) : Common(args);
+        """);
+
+    // Its targets would be those of the base class, so the base class is sealed.
+    [Test]
+    public async Task Build_class_cannot_be_derived_from() => await GeneratorRun.Reports("""
+        using Isotope;
+        partial class MyBuild(string[] args) : IsotopeBuild(args)
+        {
+            [Target] Cmd Compile() => new("dotnet");
+        }
+        class Nightly(string[] args) : {|CS0509:MyBuild|}{|CS1729:(args)|};
+        """);
+
+    // Two files, one name each: they are two classes, not two halves of one.
+    [Test]
+    [Arguments("file partial class MyBuild(string[] args) : IsotopeBuild(args) { $ }", 2)]
+    [Arguments("file partial class Outer { partial class MyBuild(string[] args) : IsotopeBuild(args) { $ } }", 2)]
+    public async Task File_local_classes_are_not_mixed(string text, int classes)
+    {
+        var source = "using Isotope; " + text.Replace("$", "[Target] Cmd Test() => new(\"dotnet\");", StringComparison.Ordinal);
+        var errors = GeneratorRun.Errors(source, source).Where(error => error.Id.StartsWith("ISO", StringComparison.Ordinal)).ToList();
+
+        await Assert.That(errors.Count).IsEqualTo(classes);
+        await Assert.That(errors.All(error => error.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("must not be file-local", StringComparison.Ordinal))).IsTrue();
+    }
+
+    [Test]
+    public async Task Hand_written_declare_gets_no_second_one() => await GeneratorRun.Reports("""
+        using Isotope;
+        partial class MyBuild(string[] args) : IsotopeBuild(args)
+        {
+            [Target, After({|ISO001:"Restor"|})] Cmd Compile() => new("dotnet");
+            protected override System.Collections.Generic.IReadOnlyList<Target> Declare() => [];
+        }
+        """);
+
     // The compiler already says what is wrong.
     [Test]
     public async Task Unknown_base_class_adds_no_error() => await GeneratorRun.Reports("""
@@ -409,6 +488,23 @@ public class DiagnosticsTests
             await Assert.That(error.Descriptor.HelpLinkUri).IsEqualTo($"https://atypical-consulting.github.io/Isotope/api.html#{error.Id.ToLowerInvariant()}");
     }
 
+    // Else the build would compile, with no target at all.
+    [Test]
+    public async Task Errors_cannot_be_turned_off()
+    {
+        var compilation = GeneratorRun.Compile("""
+            using Isotope;
+            partial class MyBuild(string[] args) : IsotopeBuild(args)
+            {
+                [Target, After("Restor")] Cmd Compile() => new("dotnet");
+            }
+            """);
+        compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions([new("ISO001", Microsoft.CodeAnalysis.ReportDiagnostic.Suppress)]));
+        GeneratorRun.Driver().RunGeneratorsAndUpdateCompilation(compilation, out _, out var reported);
+
+        await Assert.That(reported.Select(diagnostic => diagnostic.Id)).IsEquivalentTo(["ISO001"]);
+    }
+
     // One build class per prefix of a valid source: what the generator sees while the user types.
     [Test]
     public async Task Unfinished_source_never_throws()
@@ -416,10 +512,11 @@ public class DiagnosticsTests
         const string source = """
             using Isotope;
             namespace N;
-            partial class MyBuild<T>(string[] args) : IsotopeBuild(args)
+            partial class MyBuild(string[] args) : IsotopeBuild(args)
             {
-                [Target, After(nameof(Test), null, "Test")] Cmd[] Compile(CancellationToken ct) => new("dotnet");
-                [After(new[] { nameof(Compile), "x" })] [Target] Task<Step> Test() => throw null!;
+                [Target, After(nameof(Test), "Restore")] Cmd[] Compile(CancellationToken ct) => [new("dotnet")];
+                [After(new[] { nameof(Restore), "Restore" })] [Target] Task<Step> Test() => throw null!;
+                [Target] Cmd Restore() => new("dotnet");
             }
             """;
         for (var length = 0; length <= source.Length; length++)

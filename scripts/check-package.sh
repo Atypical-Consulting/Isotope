@@ -98,4 +98,7 @@ for expected in '11,20\): error ISO001' '14,20\): error ISO002' '15,9\): error I
   expect "wrong\.cs\($expected"
 done
 [ "$(grep -oE 'error [A-Z]+[0-9]+' "$work/log" | sort -u | grep -v ISO)" = "" ] || fail "an error that is not an ISO one"
+for id in iso001 iso002 iso003 iso004 iso005; do
+  grep -q "id=\"$id\"" "$repo/docs/api.html" || fail "the help link of $id leads nowhere"
+done
 echo "OK     mistakes are compile errors"

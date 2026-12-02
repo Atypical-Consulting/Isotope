@@ -36,14 +36,15 @@ namespace Isotope.Generator
     /// <param name="Namespace">Empty for the global namespace.</param>
     /// <param name="Name">Its short name.</param>
     /// <param name="Header">One line per type to open before the generated method, or null when nothing can be added to it.</param>
-    /// <param name="NeedsDeclare">True when the compiler would report CS0534 without a Declare().</param>
+    /// <param name="IsAbstract">True when it cannot be sealed.</param>
+    /// <param name="NeedsDeclare">True when the compiler would report CS0534, on it or on a class deriving from it, without a Declare().</param>
     /// <param name="Wrong">Why it cannot be a build (ISO005), or null.</param>
     /// <param name="Refused">True when the compiler itself reports an error on its base class.</param>
-    sealed record BuildClass(string Key, string? BaseKey, string Namespace, string Name, string? Header, bool NeedsDeclare, Problem? Wrong, bool Refused);
+    sealed record BuildClass(string Key, string? BaseKey, string Namespace, string Name, string? Header, bool IsAbstract, bool NeedsDeclare, Problem? Wrong, bool Refused);
 
     /// <summary>A method with [Target], or with [After] only.</summary>
     /// <param name="Class">Null outside any type.</param>
-    /// <param name="Name">Null when it is not an ordinary method.</param>
+    /// <param name="Name">Null when it is not an ordinary method, so cannot be named.</param>
     /// <param name="Place">Where its name is.</param>
     /// <param name="IsTarget">False when it has only [After].</param>
     /// <param name="Call">The Task&lt;Step&gt; expression of the target's lambda, or null when it cannot be called.</param>
