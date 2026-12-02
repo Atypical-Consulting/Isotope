@@ -57,7 +57,7 @@ return await Build.Run(args, restore, compile, test, pack, publish);
 
 `Build.Run` reads the target names from `args`, plans them with their dependencies, runs them level by level (here `restore`, then `compile`, then `test` and `pack` together, then `publish`), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.
 
-The same build can be a class whose methods are the targets, with no lambdas and each name written once. It is on `main` and comes with the release after 0.2.0: see [A build as a class](https://atypical-consulting.github.io/Isotope/concepts.html#class).
+The same build can be a class whose methods are the targets, with no lambdas and each name written once. It needs a version newer than 0.2.0: see [A build as a class](https://atypical-consulting.github.io/Isotope/concepts.html#class).
 
 For a real one, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `test-aot` target runs two tools in a row: the AOT publish, then the test binary it produced.
 

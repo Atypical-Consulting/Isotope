@@ -40,8 +40,8 @@ return await Build.Run(args, restore, compile, test);
 dotnet run build.cs -- test --configuration Debug
 ```
 
-The same build can be written as a class whose methods are the targets (on `main`, in the release after
-0.2.0): [A build as a class](https://atypical-consulting.github.io/Isotope/concepts.html#class).
+The same build can be written as a class whose methods are the targets (it needs a version newer
+than 0.2.0): [A build as a class](https://atypical-consulting.github.io/Isotope/concepts.html#class).
 
 Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
 one did not, and `2` for a usage error (no or unknown target name) or a broken graph. Usage errors
