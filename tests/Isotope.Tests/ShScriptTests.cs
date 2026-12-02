@@ -523,4 +523,17 @@ public class ShScriptTests
         await WithPath(folder, async () =>
             await Assert.That(Describe(await Sh.Run(name, [], output: TextWriter.Null))).IsEqualTo("refused"));
     }, "a%OS%b");
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_takes_the_first_one_on_the_path_even_in_a_quoted_folder() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        var later = Directory.CreateDirectory(Path.Combine(folder, "later")).FullName;
+        await Script(folder, name, EchoAll);
+        await Script(later, name, "@exit /b 9\r\n");
+
+        await WithPath($"\"{folder}\";{later}", async () =>
+            await Assert.That(Describe(await Sh.Run(name, [], output: TextWriter.Null))).IsEqualTo("failed 7"));
+    });
 }
