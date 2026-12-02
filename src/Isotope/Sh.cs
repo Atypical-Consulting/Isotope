@@ -58,7 +58,8 @@ public static partial class Sh
     /// path when it has a folder part, otherwise in the current folder, then in each <c>PATH</c> folder.
     /// So <c>artifacts/bin/app</c> finds <c>app.exe</c>. Only then <c>.bat</c> and <c>.cmd</c> are tried, as
     /// a path or in the <c>PATH</c> folders, never in the current one: <c>npm</c> finds <c>npm.cmd</c>.
-    /// The name <c>npm.cmd</c> is looked up there too; write <c>./x.cmd</c> for one in the current folder.
+    /// <c>npm.cmd</c> in full is also looked up in the absolute <c>PATH</c> folders only. Write <c>./x.cmd</c> for a
+    /// script in the current folder, and a full path when you set <paramref name="workingDirectory"/>.
     /// A script runs through <c>cmd.exe</c>, which reads its arguments again, so one it could run or expand
     /// (<c>" &amp; | &lt; &gt; ^ % ! ( )</c> or a control character) starts nothing and returns
     /// <see cref="CheckFailed"/>. A script named without its extension takes only ASCII letters, digits, spaces
