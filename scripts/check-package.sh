@@ -85,7 +85,7 @@ check "Native AOT" ./out/build
 # Isotope says exclude="Analyzers", yet the SDK loads the generator: this fails the day it stops.
 [ -f "$feed/Isotope.Mcp.$version.nupkg" ] || fail "no Isotope.Mcp.$version.nupkg in $feed"
 sed -e 's/^#:package Isotope@/#:package Isotope.Mcp@/' -e 's/^using Isotope;/using Isotope; using Isotope.Mcp;/' \
-  -e 's/^return .*/var build = new PackageBuild(args); return await IsotopeMcp.Run(args, [.. build.Targets]);/' \
+  -e 's/^return .*/return await IsotopeMcp.Run(new PackageBuild(args));/' \
   build.cs > mcp.cs
 run 0 "dotnet build with Isotope.Mcp alone" dotnet build mcp.cs
 check "Isotope.Mcp alone" dotnet run mcp.cs --
