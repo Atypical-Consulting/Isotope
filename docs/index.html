@@ -187,7 +187,7 @@
       <h2 id="h-rules" class="copy__title">Four rules keep it small.</h2>
       <ul class="rules">
         <li><b>No reflection.</b> Native AOT ready; the tests also run as an AOT binary in CI.</li>
-        <li><b>No tool wrappers.</b> <code>Sh.Run(tool, args)</code> starts any CLI with an argument list.</li>
+        <li><b>No tool wrappers.</b> <code>Sh.Run(tool, args)</code> starts any CLI with an argument list. Only <code>dotnet</code> gets short calls.</li>
         <li><b>Parallel by plan.</b> Independent targets share a level and run together.</li>
         <li><b>One file.</b> No bootstrap scripts. <code>dotnet run build.cs</code>.</li>
       </ul>

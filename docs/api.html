@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>API reference · Isotope</title>
-<meta name="description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd and IsotopeBuild.">
+<meta name="description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd, IsotopeBuild and DotNet.">
 <meta name="theme-color" content="#0b0c0e">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Isotope">
 <meta property="og:title" content="API reference · Isotope">
-<meta property="og:description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd and IsotopeBuild.">
+<meta property="og:description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd, IsotopeBuild and DotNet.">
 <meta property="og:url" content="https://atypical-consulting.github.io/Isotope/api.html">
 <meta property="og:image" content="https://atypical-consulting.github.io/Isotope/assets/og.png">
 <meta property="og:image:width" content="1280">
@@ -24,7 +24,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="API reference · Isotope">
-<meta name="twitter:description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd and IsotopeBuild.">
+<meta name="twitter:description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd, IsotopeBuild and DotNet.">
 <meta name="twitter:image" content="https://atypical-consulting.github.io/Isotope/assets/og.png">
 <meta name="twitter:image:alt" content="Isotope drawing sheet: a build.cs file, its target graph and the TargetOutcome union">
 <script type="application/ld+json">
@@ -34,7 +34,7 @@
   {
    "@type": "TechArticle",
    "headline": "API reference",
-   "description": "Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd and IsotopeBuild.",
+   "description": "Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd, IsotopeBuild and DotNet.",
    "url": "https://atypical-consulting.github.io/Isotope/api.html",
    "inLanguage": "en",
    "about": {
@@ -143,6 +143,12 @@
       </li>
       <li><a href="#target-attribute">[Target]</a></li>
       <li><a href="#after-attribute">[After]</a></li>
+      <li><a href="#dotnet">DotNet</a>
+        <ul>
+          <li><a href="#dotnet-test">Which tests run</a></li>
+          <li><a href="#dotnet-push">Push to nuget.org</a></li>
+        </ul>
+      </li>
       <li><a href="#isotopemcp-run">IsotopeMcp.Run</a>
         <ul>
           <li><a href="#isotope-targets">isotope_targets</a></li>
@@ -161,7 +167,7 @@
 
   <main id="main" class="prose">
     <h1>API reference</h1>
-    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>, which ships in its own package. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:package Isotope@0.2.0</code> above it as in <a href="getting-started.html#reference">Get started</a> (for <code>IsotopeMcp</code>, <code>#:package Isotope.Mcp@0.2.0</code> instead, as <a href="#isotopemcp-run">its section</a> says). A member added on <code>main</code> since the latest release is not in that package yet: until the next one, reference a clone with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code>. A build class needs <a href="#isotopebuild-project">one more file</a> then.</p>
+    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>. <a href="#dotnet"><code>DotNet</code></a> and <code>IsotopeMcp</code> each ship in a package of their own. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:package Isotope@0.2.0</code> above it as in <a href="getting-started.html#reference">Get started</a> (for <code>IsotopeMcp</code>, <code>#:package Isotope.Mcp@0.2.0</code> instead, as <a href="#isotopemcp-run">its section</a> says; for <code>DotNet</code>, <a href="#dotnet">its own line</a> too). A member added on <code>main</code> since the latest release is not in that package yet: until the next one, reference a clone with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code>. A build class needs <a href="#isotopebuild-project">one more file</a> then.</p>
 
     <!-- ============================================================ Target -->
     <h2 id="target"><code>Target</code></h2>
@@ -282,7 +288,7 @@ Console.WriteLine(build.Args.Count); <span class="c">// 3</span></code></pre>
     TimeSpan? timeout = null,
     string? workingDirectory = null,
     TextWriter? output = null);</pre>
-    <p>Starts an external tool and returns a <a href="#step"><code>Step</code></a>. It is the only way Isotope starts processes: there are no tool wrappers and no command string to quote. Member of the static class <code>Sh</code>, with two shorter forms that take a <a href="#sh-run-cmd"><code>Cmd</code></a>.</p>
+    <p>Starts an external tool and returns a <a href="#step"><code>Step</code></a>. It is the only way Isotope starts processes: there is no command string to quote. Only <code>dotnet</code> has shorter calls, in <a href="#dotnet"><code>DotNet</code></a>. Member of the static class <code>Sh</code>, with two shorter forms that take a <a href="#sh-run-cmd"><code>Cmd</code></a>.</p>
     <dl class="members">
       <dt>tool</dt><dd>The executable, looked up on <code>PATH</code>.</dd>
       <dt>args</dt><dd>The arguments, passed verbatim through <code>ProcessStartInfo.ArgumentList</code>.</dd>
@@ -756,6 +762,116 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
     Cmd Publish() =&gt; new("dotnet", "publish");
 }</code></pre>
     <p>In a project that also uses TUnit, which has an <code>After</code> attribute of its own, write <code>[Isotope.After(...)]</code>.</p>
+
+    <!-- ========================================================== DotNet -->
+    <h2 id="dotnet"><code>DotNet</code></h2>
+<pre class="sig">public static class DotNet
+{
+    public static Cmd Restore(string? project = null, IReadOnlyList&lt;string&gt;? extra = null);
+
+    public static Cmd Build(string? project = null, string? configuration = null, bool noRestore = false,
+        IReadOnlyList&lt;string&gt;? extra = null);
+
+    public static Cmd Test(string? project = null, string? configuration = null, bool noBuild = false,
+        IReadOnlyList&lt;string&gt;? extra = null);
+
+    public static Cmd Pack(string? project = null, string? configuration = null, bool noBuild = false,
+        string? output = null, IReadOnlyList&lt;string&gt;? extra = null);
+
+    public static Cmd Publish(string? project = null, string? configuration = null, bool noRestore = false,
+        string? output = null, IReadOnlyList&lt;string&gt;? extra = null);
+
+    public static Cmd NuGetPush(string package, string? source = null, bool skipDuplicate = false,
+        IReadOnlyList&lt;string&gt;? extra = null);
+}</pre>
+    <p>The six <code>dotnet</code> commands a build uses most. Each returns a <a href="#cmd"><code>Cmd</code></a>: nothing starts until a target returns it, or <a href="#sh-run-cmd"><code>Sh.Run</code></a> runs it. It is in the <code>Isotope</code> namespace, so one <code>using Isotope;</code> is enough.</p>
+    <p>The package <code>Isotope.DotNet</code> starts at version 0.3.0. It ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.DotNet@0.2.0</code> above the examples.</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">The six commands</caption>
+        <thead><tr><th scope="col">Method</th><th scope="col">Runs</th><th scope="col">When <code>configuration</code> is left out</th></tr></thead>
+        <tbody>
+          <tr><td><code>Restore</code></td><td><code>dotnet restore</code></td><td>has none</td></tr>
+          <tr><td><code>Build</code></td><td><code>dotnet build</code></td><td><code>Debug</code></td></tr>
+          <tr><td><code>Test</code></td><td><code>dotnet test</code></td><td><code>Debug</code></td></tr>
+          <tr><td><code>Pack</code></td><td><code>dotnet pack</code></td><td><code>Release</code></td></tr>
+          <tr><td><code>Publish</code></td><td><code>dotnet publish</code></td><td><code>Release</code> for a project on .NET 8 or later</td></tr>
+          <tr><td><code>NuGetPush</code></td><td><code>dotnet nuget push</code></td><td>has none</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <dl class="members">
+      <dt>project</dt><dd>The project, solution or folder. Without it, <code>dotnet</code> looks in the current folder.</dd>
+      <dt>configuration</dt><dd><code>Debug</code>, <code>Release</code> or one of your own: <code>-c</code>. Pass the same one to every command: <code>dotnet</code> does not use the same default everywhere, as the table shows.</dd>
+      <dt>noRestore</dt><dd>Skips the restore: <code>--no-restore</code>. Use it after a target that ran <code>Restore</code>.</dd>
+      <dt>noBuild</dt><dd>Skips the restore and the build: <code>--no-build</code>. Use it after a target that ran <code>Build</code> with the same configuration.</dd>
+      <dt>output</dt><dd>The folder for the result: <code>-o</code>.</dd>
+      <dt>package</dt><dd>The <code>.nupkg</code> to send, or a pattern for several, such as <code>artifacts/*.nupkg</code>.</dd>
+      <dt>source</dt><dd>The server to send to: <code>--source</code>. Its address, the full path of a folder (<code>dotnet</code> refuses a relative one), or a source name from <code>nuget.config</code>.</dd>
+      <dt>skipDuplicate</dt><dd>Passes over a version the server already has, instead of failing: <code>--skip-duplicate</code>.</dd>
+      <dt>extra</dt><dd>Every other argument, one string each, added last: <code>extra: ["-p:Version=1.2.3"]</code>.</dd>
+    </dl>
+    <p>There is no seventh command, and few parameters, on purpose: <a href="concepts.html#wrappers">No tool wrappers</a> says why. For any other <code>dotnet</code> command, write the <code>Cmd</code> yourself: <code>new Cmd("dotnet", "format")</code>.</p>
+<pre data-label="Example"><code>return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration =&gt; Option("Release");   <span class="c">// --configuration</span>
+
+    [Target]
+    Cmd Compile() =&gt; DotNet.Build(configuration: Configuration, extra: ["-p:ContinuousIntegrationBuild=true"]);
+
+    [Target, After(nameof(Compile))]
+    Cmd[] Pack() =&gt;
+    [
+        DotNet.Pack("src/Core", Configuration, noBuild: true, output: "artifacts"),
+        DotNet.Pack("src/Extras", Configuration, noBuild: true, output: "artifacts"),
+    ];
+}</code></pre>
+
+    <h3 id="dotnet-test">Which tests run</h3>
+    <p><code>dotnet test</code> has two test runners. VSTest is the default. Microsoft.Testing.Platform is used when <code>global.json</code> has <code>"test": { "runner": "Microsoft.Testing.Platform" }</code>. <code>DotNet.Test</code> writes a command that both accept, but what you add in <code>extra</code> depends on the runner:</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Test runners</caption>
+        <thead><tr><th scope="col">Runner</th><th scope="col">To run only some tests</th><th scope="col">When no test matches</th></tr></thead>
+        <tbody>
+          <tr><td>VSTest</td><td><code>extra: ["--filter", "FullyQualifiedName~Login"]</code></td><td>passes</td></tr>
+          <tr><td>Microsoft.Testing.Platform, with TUnit</td><td><code>extra: ["--treenode-filter", "/*/*/LoginTests/*"]</code></td><td>fails, with exit code 8</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="dotnet-push">Push to nuget.org</h3>
+    <p>Put the API key in the <code>NUGET_API_KEY</code> environment variable before you start the build. <code>dotnet nuget push</code> reads it by itself.</p>
+<pre data-label="Example"><code>return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Pack() =&gt; DotNet.Pack(output: "artifacts");
+
+    <span class="c">// dotnet reads the key from NUGET_API_KEY.</span>
+    [Target, After(nameof(Pack))]
+    Cmd Push() =&gt; DotNet.NuGetPush("artifacts/*.nupkg", source: "https://api.nuget.org/v3/index.json", skipDuplicate: true);
+}</code></pre>
+    <p><code>NuGetPush</code> has no key parameter on purpose. Any program on the machine can read another program&rsquo;s arguments, and they can end up in a log. Do not put the key in <code>extra</code> either. Without a key, <code>dotnet</code> prints a warning and sends the package anyway: a server that needs a key refuses it, and the target fails.</p>
+    <p>On GitHub Actions, you do not need to store a key. <a href="https://learn.microsoft.com/nuget/nuget-org/trusted-publishing">Trusted Publishing</a> gives each run a key that lasts about an hour. Allow your repository on nuget.org once, then:</p>
+<pre data-label="GitHub Actions"><code>permissions:
+  contents: read
+  id-token: write   <span class="c"># lets the job prove to nuget.org which repository it is</span>
+steps:
+  - uses: actions/checkout@v7
+  - uses: actions/setup-dotnet@v6
+    with:
+      dotnet-version: 11.0.x
+  - uses: NuGet/login@v1
+    id: login
+    with:
+      user: your-nuget-user-name
+  - run: dotnet run build.cs -- push
+    env:
+      NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}</code></pre>
 
     <!-- =================================================== IsotopeMcp.Run -->
     <h2 id="isotopemcp-run"><code>IsotopeMcp.Run</code></h2>

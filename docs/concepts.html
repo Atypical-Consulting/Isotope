@@ -193,6 +193,7 @@ publish: skipped, dependency 'test' did not succeed</code></pre>
 <pre data-label="C#"><code>Step step = await Sh.Run("dotnet", ["test", "--no-build", "-c", "Release"], ct);</code></pre>
     <p>The arguments go through <code>ProcessStartInfo.ArgumentList</code>, never through a command string, so spaces, quotes, backslashes and empty strings reach the tool unchanged on every OS. There is nothing to escape and no quoting bug to write. The tool's own documentation is the documentation: the flags you type are the flags it receives.</p>
     <p>Wrappers look friendly, but every one of them has to follow every release of the tool it wraps. NUKE generated wrappers for 62 tools, and they made up 99k of its 139k lines.</p>
+    <p>There is one exception, kept small. Isotope is written for .NET, so the separate package <code>Isotope.DotNet</code> has six short calls for <code>dotnet</code>: restore, build, test, pack, publish and nuget push (<a href="api.html#dotnet"><code>DotNet</code></a>). They are written by hand, take only the common options and pass the rest through <code>extra</code>. A test fails when someone adds a command or a parameter, so the package cannot grow unnoticed.</p>
 
     <h2 id="one-file">One file, no bootstrap</h2>
     <p>A build is a single <code>build.cs</code> run with <code>dotnet run build.cs</code>, using the SDK's file-based apps. There is no <code>build.sh</code>, <code>build.ps1</code> or <code>build.cmd</code> to keep in sync, and no extra build project in your solution. The <code>#:package Isotope@0.2.0</code> directive at the top of the file brings in Isotope from NuGet.</p>
@@ -207,7 +208,7 @@ publish: skipped, dependency 'test' did not succeed</code></pre>
         </thead>
         <tbody>
           <tr><th scope="row">Size</th><td>139k lines, 99k of them generated tool wrappers</td><td>A small core: targets, planner, process runner</td></tr>
-          <tr><th scope="row">Tools</th><td>Generated typed wrappers for 62 tools</td><td>No wrappers: <code>Sh.Run(tool, args)</code> with an argument list</td></tr>
+          <tr><th scope="row">Tools</th><td>Generated typed wrappers for 62 tools</td><td>No wrappers: <code>Sh.Run(tool, args)</code> with an argument list. Six short <code>dotnet</code> calls in a separate package</td></tr>
           <tr><th scope="row">Targets</th><td>Properties on a build class, discovered by reflection</td><td>Methods of a build class, turned into plain <code>Target</code> records at compile time, or those records written by hand</td></tr>
           <tr><th scope="row">Parameters</th><td>Attributes injected through reflection</td><td>Read explicitly where used, with <code>Option</code> or <code>Params</code></td></tr>
           <tr><th scope="row">Failures</th><td>Exceptions</td><td><code>union</code> values the compiler makes you handle</td></tr>
