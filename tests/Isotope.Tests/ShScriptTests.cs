@@ -707,6 +707,6 @@ public class ShScriptTests
             Directory.Delete($@"\\?\{folder}\d.", recursive: true);
             File.Delete($@"\\?\{folder}\t.cmd.");
         }
-        await Assert.That("\n" + string.Join("\n", log)).IsEqualTo("probe");
+        throw new InvalidOperationException("\n" + string.Join("\n", log));
     });
 }
