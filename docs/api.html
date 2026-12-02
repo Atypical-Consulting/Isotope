@@ -143,6 +143,7 @@
       </li>
       <li><a href="#target-attribute">[Target]</a></li>
       <li><a href="#after-attribute">[After]</a></li>
+      <li><a href="#build-errors">Build class errors</a></li>
       <li><a href="#isotopemcp-run">IsotopeMcp.Run</a>
         <ul>
           <li><a href="#isotope-targets">isotope_targets</a></li>
@@ -669,12 +670,12 @@ dotnet run build.cs -- pack --configuration Debug</code></pre>
       <dd>Written by the generator. You neither write nor call it.</dd>
     </dl>
     <ul>
-      <li><strong>The class</strong> derives directly from <code>IsotopeBuild</code> and is <code>partial</code>. It may be in a namespace. It is not nested in another type, generic, abstract or <code>file</code>-local, and no class can derive from it: the generator makes it <code>sealed</code>.</li>
+      <li><strong>The class</strong> derives directly from <code>IsotopeBuild</code> and is <code>partial</code>. It may be in a namespace. It is not nested in another type, generic, abstract or <code>file</code>-local, and no class can derive from it: the generator makes it <code>sealed</code> (a class with targets that tries is an <a href="#iso005">ISO005</a>).</li>
       <li><strong>One build per class.</strong> A program may hold several build classes; each one has its own targets.</li>
       <li><strong>Do not name a target</strong> <code>Run</code>, <code>Targets</code>, <code>Args</code> or <code>Declare</code>: <code>IsotopeBuild</code> already uses these names, and the compiler warns you or refuses.</li>
-      <li><strong>Error CS0534</strong>, <em>does not implement inherited abstract member 'IsotopeBuild.Declare()'</em>, means the generator wrote nothing for the class. Either it did not run (see <a href="#isotopebuild-project">With <code>#:project</code></a>), or it found something it cannot use: the class is not as described above, a method has the wrong <a href="#target-attribute">shape</a>, two methods give the same target name, <code>[After]</code> names something that is not a target of the class, targets depend on each other in a loop, or there is no target at all.</li>
+      <li><strong>A mistake is a compile error</strong> at the place to fix: see <a href="#build-errors">Build class errors</a>.</li>
+      <li><strong>Error CS0534</strong>, <em>does not implement inherited abstract member 'IsotopeBuild.Declare()'</em>, means the generator wrote nothing for the class. Either the class has no target yet, or the generator did not run (see <a href="#isotopebuild-project">With <code>#:project</code></a>). It can also come with <a href="#iso005">ISO005</a>: fix that one first.</li>
       <li><strong>Strict analyzers</strong> (<code>AnalysisLevel</code> set to <code>latest-recommended</code>) may ask to make a target <code>static</code> (CA1822). That works. To keep the short form, silence it with <code>#:property NoWarn=CA1822</code>.</li>
-      <li><strong>A method with <code>[After]</code> but no <code>[Target]</code></strong> is an ordinary method: it is left out of the build without a message. So is <code>[Target]</code> in a class that does not derive from <code>IsotopeBuild</code>.</li>
     </ul>
 
     <h3 id="isotopebuild-required">Required options</h3>
@@ -756,6 +757,69 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
     Cmd Publish() =&gt; new("dotnet", "publish");
 }</code></pre>
     <p>In a project that also uses TUnit, which has an <code>After</code> attribute of its own, write <code>[Isotope.After(...)]</code>.</p>
+
+    <!-- ================================================= Build class errors -->
+    <h2 id="build-errors">Build class errors</h2>
+    <p>A mistake in a <a href="#isotopebuild">build class</a> stops the compilation, with an error at the place to fix. All the mistakes of a class are reported at once, and <code>NoWarn</code> does not hide them.</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Errors in a build class</caption>
+        <thead><tr><th scope="col">Error</th><th scope="col">What is wrong</th><th scope="col">Where it is shown</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#iso001"><code>ISO001</code></a></td><td><code>[After]</code> does not name a target of the class</td><td>the name in <code>[After]</code></td></tr>
+          <tr><td><a href="#iso002"><code>ISO002</code></a></td><td>targets wait for each other</td><td>the name in <code>[After]</code> that closes the loop</td></tr>
+          <tr><td><a href="#iso003"><code>ISO003</code></a></td><td>the method cannot be a target</td><td>the method name</td></tr>
+          <tr><td><a href="#iso004"><code>ISO004</code></a></td><td>two targets have the same name</td><td>the second method name</td></tr>
+          <tr><td><a href="#iso005"><code>ISO005</code></a></td><td>the class cannot be a build</td><td>the class name</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>In <code>dotnet build</code>, an error looks like this, with a link to its section here:</p>
+<pre data-label="Output"><code>build.cs(12,20): error ISO001: 'Restor' is not a [Target] method of 'MyBuild'; the other targets are: Restore, Test</code></pre>
+
+    <h3 id="iso001">ISO001: <code>[After]</code> does not name a target</h3>
+    <p>The name is misspelled, the method has no <code>[Target]</code>, it belongs to another class, or there is no name at all. Use <code>nameof</code> with a target of the same class. A name <code>nameof</code> cannot find is the compiler's own error CS0103.</p>
+<pre data-label="C#"><code>[Target, After("Restor")]           // ISO001: it is Restore
+Cmd Compile() =&gt; new("dotnet", "build");
+
+[Target, After(nameof(Restore))]    // fixed
+Cmd Compile() =&gt; new("dotnet", "build");</code></pre>
+
+    <h3 id="iso002">ISO002: targets wait for each other</h3>
+    <p>Each target must run after the other, so neither can start. The message shows the loop: <code>Compile -&gt; Test -&gt; Compile</code>. Remove one of these names from <code>[After]</code>. A target that names itself is a loop too.</p>
+<pre data-label="C#"><code>[Target, After(nameof(Test))]       // fix: remove this After
+Cmd Compile() =&gt; new("dotnet", "build");
+
+[Target, After(nameof(Compile))]    // ISO002: Compile already waits for Test
+Cmd Test() =&gt; new("dotnet", "test");</code></pre>
+
+    <h3 id="iso003">ISO003: the method cannot be a target</h3>
+    <p>A target is an ordinary method that returns <code>Cmd</code>, <code>Cmd[]</code>, <code>Step</code> or <code>Task&lt;Step&gt;</code>, takes nothing or one <code>CancellationToken</code>, and is not generic. ISO003 is also reported for <code>[After]</code> without <code>[Target]</code>, and for <code>[Target]</code> on something else, such as a local function: move it into the class.</p>
+<pre data-label="C#"><code>[Target]
+int Count() =&gt; 1;                   // ISO003: it returns int
+
+[Target]
+Step Count() =&gt; new Ok();           // fixed
+
+[After(nameof(Compile))]
+Cmd Pack() =&gt; new("dotnet", "pack"); // ISO003: write [Target, After(nameof(Compile))]</code></pre>
+
+    <h3 id="iso004">ISO004: two targets have the same name</h3>
+    <p>Two methods give the same <a href="#target-attribute">target name</a>: two overloads, or two names that differ only in their capitals. Rename one.</p>
+<pre data-label="C#"><code>[Target]
+Cmd TestAot() =&gt; new("dotnet", "test");
+
+[Target]
+Cmd TestAOT() =&gt; new("dotnet", "publish");    // ISO004: both are test-aot
+
+[Target]
+Cmd PublishAot() =&gt; new("dotnet", "publish"); // fixed</code></pre>
+
+    <h3 id="iso005">ISO005: the class cannot be a build</h3>
+    <p>The class is not <code>partial</code>, is nested in another type, generic, abstract or <code>file</code>-local, or does not derive directly from <code>IsotopeBuild</code>. The message says which. When the generator cannot add to the class, the compiler reports an error of its own beside it (CS0260 or CS0534), which goes away with ISO005.</p>
+<pre data-label="C#"><code>class MyBuild(string[] args) : IsotopeBuild(args)            // ISO005: must be partial
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)    // fixed</code></pre>
 
     <!-- =================================================== IsotopeMcp.Run -->
     <h2 id="isotopemcp-run"><code>IsotopeMcp.Run</code></h2>

@@ -932,12 +932,12 @@ Targets:
 - `Require(name, out value)`: Reads an option the target cannot run without, with [the rules of `Params.Require`](https://atypical-consulting.github.io/Isotope/api.html#params-require). Write the name as on the command line. See [Required options](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-required).
 - `Declare()`: Written by the generator. You neither write nor call it.
 
-- **The class** derives directly from `IsotopeBuild` and is `partial`. It may be in a namespace. It is not nested in another type, generic, abstract or `file`-local, and no class can derive from it: the generator makes it `sealed`.
+- **The class** derives directly from `IsotopeBuild` and is `partial`. It may be in a namespace. It is not nested in another type, generic, abstract or `file`-local, and no class can derive from it: the generator makes it `sealed` (a class with targets that tries is an [ISO005](https://atypical-consulting.github.io/Isotope/api.html#iso005)).
 - **One build per class.** A program may hold several build classes; each one has its own targets.
 - **Do not name a target** `Run`, `Targets`, `Args` or `Declare`: `IsotopeBuild` already uses these names, and the compiler warns you or refuses.
-- **Error CS0534**, *does not implement inherited abstract member 'IsotopeBuild.Declare()'*, means the generator wrote nothing for the class. Either it did not run (see [With `#:project`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project)), or it found something it cannot use: the class is not as described above, a method has the wrong [shape](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), two methods give the same target name, `[After]` names something that is not a target of the class, targets depend on each other in a loop, or there is no target at all.
+- **A mistake is a compile error** at the place to fix: see [Build class errors](https://atypical-consulting.github.io/Isotope/api.html#build-errors).
+- **Error CS0534**, *does not implement inherited abstract member 'IsotopeBuild.Declare()'*, means the generator wrote nothing for the class. Either the class has no target yet, or the generator did not run (see [With `#:project`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project)). It can also come with [ISO005](https://atypical-consulting.github.io/Isotope/api.html#iso005): fix that one first.
 - **Strict analyzers** (`AnalysisLevel` set to `latest-recommended`) may ask to make a target `static` (CA1822). That works. To keep the short form, silence it with `#:property NoWarn=CA1822`.
-- **A method with `[After]` but no `[Target]`** is an ordinary method: it is left out of the build without a message. So is `[Target]` in a class that does not derive from `IsotopeBuild`.
 
 ### Required options
 
@@ -1032,6 +1032,88 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 ```
 
 In a project that also uses TUnit, which has an `After` attribute of its own, write `[Isotope.After(...)]`.
+
+## Build class errors
+
+A mistake in a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild) stops the compilation, with an error at the place to fix. All the mistakes of a class are reported at once, and `NoWarn` does not hide them.
+
+| Error | What is wrong | Where it is shown |
+| --- | --- | --- |
+| [`ISO001`](https://atypical-consulting.github.io/Isotope/api.html#iso001) | `[After]` does not name a target of the class | the name in `[After]` |
+| [`ISO002`](https://atypical-consulting.github.io/Isotope/api.html#iso002) | targets wait for each other | the name in `[After]` that closes the loop |
+| [`ISO003`](https://atypical-consulting.github.io/Isotope/api.html#iso003) | the method cannot be a target | the method name |
+| [`ISO004`](https://atypical-consulting.github.io/Isotope/api.html#iso004) | two targets have the same name | the second method name |
+| [`ISO005`](https://atypical-consulting.github.io/Isotope/api.html#iso005) | the class cannot be a build | the class name |
+
+In `dotnet build`, an error looks like this, with a link to its section here:
+
+```text title="Output"
+build.cs(12,20): error ISO001: 'Restor' is not a [Target] method of 'MyBuild'; the other targets are: Restore, Test
+```
+
+### ISO001: `[After]` does not name a target
+
+The name is misspelled, the method has no `[Target]`, it belongs to another class, or there is no name at all. Use `nameof` with a target of the same class. A name `nameof` cannot find is the compiler's own error CS0103.
+
+```csharp title="C#"
+[Target, After("Restor")]           // ISO001: it is Restore
+Cmd Compile() => new("dotnet", "build");
+
+[Target, After(nameof(Restore))]    // fixed
+Cmd Compile() => new("dotnet", "build");
+```
+
+### ISO002: targets wait for each other
+
+Each target must run after the other, so neither can start. The message shows the loop: `Compile -> Test -> Compile`. Remove one of these names from `[After]`. A target that names itself is a loop too.
+
+```csharp title="C#"
+[Target, After(nameof(Test))]       // fix: remove this After
+Cmd Compile() => new("dotnet", "build");
+
+[Target, After(nameof(Compile))]    // ISO002: Compile already waits for Test
+Cmd Test() => new("dotnet", "test");
+```
+
+### ISO003: the method cannot be a target
+
+A target is an ordinary method that returns `Cmd`, `Cmd[]`, `Step` or `Task<Step>`, takes nothing or one `CancellationToken`, and is not generic. ISO003 is also reported for `[After]` without `[Target]`, and for `[Target]` on something else, such as a local function: move it into the class.
+
+```csharp title="C#"
+[Target]
+int Count() => 1;                   // ISO003: it returns int
+
+[Target]
+Step Count() => new Ok();           // fixed
+
+[After(nameof(Compile))]
+Cmd Pack() => new("dotnet", "pack"); // ISO003: write [Target, After(nameof(Compile))]
+```
+
+### ISO004: two targets have the same name
+
+Two methods give the same [target name](https://atypical-consulting.github.io/Isotope/api.html#target-attribute): two overloads, or two names that differ only in their capitals. Rename one.
+
+```csharp title="C#"
+[Target]
+Cmd TestAot() => new("dotnet", "test");
+
+[Target]
+Cmd TestAOT() => new("dotnet", "publish");    // ISO004: both are test-aot
+
+[Target]
+Cmd PublishAot() => new("dotnet", "publish"); // fixed
+```
+
+### ISO005: the class cannot be a build
+
+The class is not `partial`, is nested in another type, generic, abstract or `file`-local, or does not derive directly from `IsotopeBuild`. The message says which. When the generator cannot add to the class, the compiler reports an error of its own beside it (CS0260 or CS0534), which goes away with ISO005.
+
+```csharp title="C#"
+class MyBuild(string[] args) : IsotopeBuild(args)            // ISO005: must be partial
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)    // fixed
+```
 
 ## `IsotopeMcp.Run`
 
