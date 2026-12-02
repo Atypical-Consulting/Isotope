@@ -45,6 +45,18 @@ public static class IsotopeMcp
         }
     }
 
+    /// <summary>
+    /// Runs a build class, or serves it: <see cref="Run(string[], Target[])"/> with the arguments and the
+    /// targets of <paramref name="build"/>. Without <c>--mcp</c>, it does what
+    /// <see cref="IsotopeBuild.Run"/> does.
+    /// </summary>
+    /// <param name="build">The build, made with the program's arguments.</param>
+    public static Task<int> Run(IsotopeBuild build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        return Run([.. build.Args], [.. build.Targets]);
+    }
+
     internal static async Task<int> Serve(Stream input, Stream output, TextWriter error, CancellationToken ct, params Target[] targets)
     {
         var planned = Planner.Plan(targets);

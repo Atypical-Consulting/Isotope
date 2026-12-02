@@ -14,6 +14,8 @@ using Isotope.Mcp;
 //   cwd                 print the current directory
 //   touch <path>        create an empty file
 //   mcp                 serve targets a <- b over MCP stdio (IsotopeMcp.Run) while spamming Console.Out (McpTests)
+//   class <a>...        run ClassBuild with its own Run (McpTests)
+//   mcp-class <a>...    run ClassBuild through IsotopeMcp.Run(IsotopeBuild): --mcp serves it (McpTests)
 static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
 switch (args[0])
@@ -61,12 +63,18 @@ switch (args[0])
         return 0;
     case "mcp":
         return Mcp().GetAwaiter().GetResult();
+    case "class":
+        return new ClassBuild(args[1..]).Run().GetAwaiter().GetResult();
+    case "mcp-class":
+        return McpClass(args[1..]);
     default:
         Console.Error.WriteLine($"unknown mode {args[0]}");
         return 64;
 }
 
-// Its own method, so the other modes stay synchronous and never load the MCP assemblies.
+// Their own methods, so the other modes stay synchronous and never load the MCP assemblies.
+static int McpClass(string[] args) => IsotopeMcp.Run(new ClassBuild(args)).GetAwaiter().GetResult();
+
 static async Task<int> Mcp()
 {
     // Starts once Run has redirected Console.Out, or after 1 s if it never does (the bug McpTests

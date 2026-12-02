@@ -7,5 +7,7 @@
   <ItemGroup>
     <!-- The mcp mode serves through IsotopeMcp.Run over real stdio (McpTests). -->
     <ProjectReference Include="../../src/Isotope.Mcp/Isotope.Mcp.csproj" />
+    <!-- Writes Declare() for ClassBuild. -->
+    <ProjectReference Include="../../src/Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>
