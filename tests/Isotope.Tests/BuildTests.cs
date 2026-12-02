@@ -157,4 +157,23 @@ public class BuildTests
         await Assert.That(error).IsEqualTo("error: no target named (put target names before options, or after --)\n");
         await Assert.That(output).IsEqualTo("Targets:\n  test\n");
     }
+
+    [Test]
+    public async Task Run_target_returning_a_missing_required_option_is_reported_and_returns_1()
+    {
+        string[] args = ["stamp", "--version"];
+        var p = new Params(args, _ => null);
+        Target stamp = new("stamp", async _ =>
+        {
+            if (p.Require("version", out var version) is { } missing) return missing;
+            await Task.Yield();
+            return new CheckFailed($"stamped {version}");
+        });
+
+        var (code, output, error) = await Run(args, stamp);
+
+        await Assert.That(code).IsEqualTo(1);
+        await Assert.That(output).IsEqualTo("FAIL   stamp: missing parameter 'version'\n");
+        await Assert.That(error).IsEqualTo("");
+    }
 }
