@@ -440,4 +440,168 @@ public class ShScriptTests
 
         await Assert.That(step is ToolTimedOut).IsTrue();
     });
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_never_finds_a_script_planted_in_the_current_or_working_folder() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        var planted = Path.Combine(Environment.CurrentDirectory, name);
+        await File.WriteAllTextAsync(planted, "@exit /b 8\r\n");
+        try
+        {
+            await Script(folder, name, "@exit /b 9\r\n");
+            string[] spellings = [name, name.ToUpperInvariant(), $" {name} ", name + ".", name + " . "];
+
+            // A relative PATH entry is the current folder under another name; so is C:name.
+            await WithPath($".;{planted[..2]}", async () =>
+            {
+                foreach (var tool in (string[])[.. spellings, planted[..2] + name])
+                {
+                    foreach (var workingDirectory in (string?[])[folder, null])
+                    {
+                        var step = await Sh.Run(tool, [], workingDirectory: workingDirectory, output: TextWriter.Null);
+                        await Assert.That($"'{tool}' {Describe(step)}").IsEqualTo($"'{tool}' not found");
+                    }
+                }
+            });
+
+            // Once the real one is on PATH it runs, not the planted ones.
+            var real = Directory.CreateDirectory(Path.Combine(folder, "real")).FullName;
+            await Script(real, name, EchoAll);
+            await WithPath(real, async () =>
+            {
+                foreach (var tool in spellings)
+                {
+                    foreach (var workingDirectory in (string?[])[folder, null])
+                    {
+                        using var output = new StringWriter();
+                        var step = await Sh.Run(tool, ["a=b"], workingDirectory: workingDirectory, output: output);
+                        await Assert.That($"'{tool}' {Describe(step)} {Lines(output)}").IsEqualTo($"'{tool}' failed 7 [a=b]\n");
+                    }
+                }
+            });
+        }
+        finally
+        {
+            File.Delete(planted);
+        }
+    });
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_with_a_folder_part_still_starts_a_script_in_the_current_folder() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        var here = Path.Combine(Environment.CurrentDirectory, name);
+        await File.WriteAllTextAsync(here, "@exit /b 8\r\n");
+        try
+        {
+            // The one on PATH must not win over an explicit path.
+            await Script(folder, name, "@exit /b 9\r\n");
+            await WithPath(folder, async () =>
+            {
+                foreach (var tool in (string[])["./" + name, @".\" + name, @"sub\..\" + name, here])
+                {
+                    await Assert.That($"{tool} {Describe(await Sh.Run(tool, [], output: TextWriter.Null))}").IsEqualTo($"{tool} failed 8");
+                }
+            });
+        }
+        finally
+        {
+            File.Delete(here);
+        }
+    });
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_found_in_a_folder_cmd_could_expand_is_refused() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        await Script(folder, name, EchoAll);
+
+        await WithPath(folder, async () =>
+            await Assert.That(Describe(await Sh.Run(name, [], output: TextWriter.Null))).IsEqualTo("refused"));
+    }, "a%OS%b");
+
+    [Test]
+    [NotInParallel("PATH")]
+    public async Task Experiment_which_copy_runs()
+    {
+        var report = new System.Text.StringBuilder($"\ncurrent={Environment.CurrentDirectory}\napp={AppContext.BaseDirectory}\n");
+        var system = Environment.SystemDirectory;
+        foreach (var (extension, tools) in ((string, string[])[])[(".cmd", ["{0}.cmd"]), (".exe", ["{0}", "{0}.exe"]), (".com", ["{0}", "{0}.com"])])
+        {
+            // Where a copy exists: P = on PATH, C = current folder, W = workingDirectory, A = application folder.
+            foreach (var where in (string[])["P", "C", "W", "A", "PC", "PW", "PA", "CW", "PCW"])
+            {
+                await InFolder(async folder =>
+                {
+                    var name = $"isotope-{Guid.NewGuid():N}";
+                    var work = Directory.CreateDirectory(Path.Combine(folder, "work")).FullName;
+                    var onPath = Directory.CreateDirectory(Path.Combine(folder, "path")).FullName;
+                    var made = new List<string>();
+                    foreach (var w in where)
+                    {
+                        var file = Path.Combine(w switch { 'P' => onPath, 'C' => Environment.CurrentDirectory, 'W' => work, _ => AppContext.BaseDirectory }, name + extension);
+                        if (extension == ".cmd")
+                        {
+                            await File.WriteAllTextAsync(file, $"@echo {w}\r\n");
+                        }
+                        else
+                        {
+                            // Different programs: what they print says which one ran.
+                            File.Copy(Path.Combine(system, w switch { 'P' => "hostname.exe", 'C' => "whoami.exe", 'W' => "where.exe", _ => "chcp.com" }), file, overwrite: true);
+                        }
+
+                        made.Add(file);
+                    }
+
+                    await WithPath(onPath, async () =>
+                    {
+                        foreach (var tool in tools)
+                        {
+                            foreach (var wd in (string?[])[null, work])
+                            {
+                                using var output = new StringWriter();
+                                var step = await Sh.Run(string.Format(CultureInfo.InvariantCulture, tool, name), [], workingDirectory: wd, output: output);
+                                var lines = Lines(output).Replace('\n', '~');
+                                report.AppendLine(CultureInfo.InvariantCulture, $"{extension} {tool,-8} copies={where,-4} wd={(wd is null ? "none" : "set"),-5} -> {Describe(step)} | {lines[..Math.Min(50, lines.Length)]}");
+                            }
+                        }
+                    });
+
+                    made.ForEach(File.Delete);
+                });
+            }
+        }
+
+        // A relative path: in the current folder, in workingDirectory, in both.
+        foreach (var where in (string[])["C", "W", "CW"])
+        {
+            await InFolder(async folder =>
+            {
+                var sub = $"isotope-{Guid.NewGuid():N}";
+                foreach (var w in where)
+                {
+                    var dir = Directory.CreateDirectory(Path.Combine(w == 'C' ? Environment.CurrentDirectory : folder, sub)).FullName;
+                    await File.WriteAllTextAsync(Path.Combine(dir, "x.cmd"), $"@echo {w}\r\n");
+                }
+
+                foreach (var tool in (string[])[$@"{sub}\x.cmd", $@".\{sub}\x.cmd", $@"{sub}\x"])
+                {
+                    using var output = new StringWriter();
+                    var step = await Sh.Run(tool, [], workingDirectory: folder, output: output);
+                    report.AppendLine(CultureInfo.InvariantCulture, $"relative {tool.Replace(sub, "sub", StringComparison.Ordinal),-12} copies={where,-3} wd=set -> {Describe(step)} | {Lines(output).Replace('\n', '~')}");
+                }
+
+                if (where.Contains('C', StringComparison.Ordinal))
+                {
+                    Directory.Delete(Path.Combine(Environment.CurrentDirectory, sub), recursive: true);
+                }
+            });
+        }
+
+        throw new InvalidOperationException(report.ToString());
+    }
 }
