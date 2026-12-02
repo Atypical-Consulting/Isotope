@@ -536,4 +536,177 @@ public class ShScriptTests
         await WithPath($"\"{folder}\";{later}", async () =>
             await Assert.That(Describe(await Sh.Run(name, [], output: TextWriter.Null))).IsEqualTo("failed 7"));
     });
+
+    // `sub\x.cmd` means the current folder, as `sub\x` and `sub\x.exe` do, whatever the working directory holds.
+    [Test]
+    [Arguments(".cmd")]
+    [Arguments(".bat")]
+    public Task Run_full_name_with_a_relative_folder_never_starts_a_copy_in_the_working_directory(string extension) => InFolder(async folder =>
+    {
+        var sub = $"isotope-{Guid.NewGuid():N}";
+        var here = Directory.CreateDirectory(Path.Combine(Environment.CurrentDirectory, sub)).FullName;
+        try
+        {
+            var file = "x" + extension;
+            var planted = Directory.CreateDirectory(Path.Combine(folder, sub)).FullName;
+            var rel = Path.Combine(sub, file);
+            var full = Path.Combine(here, file);
+            string[] spellings =
+            [
+                rel, rel.ToUpperInvariant(), $" {rel} ", rel + ".", rel + " . ", rel.Replace('\\', '/'), $@".\{rel}", $"./{sub}/{file}", $@"{sub}\\{file}",
+                $@"{sub}\.\{file}", $@"{sub}\none\..\{file}", $@"..\{Path.GetFileName(Environment.CurrentDirectory)}\{rel}", full[..2] + rel, full[2..], full,
+            ];
+            async Task Expect(string expected)
+            {
+                foreach (var tool in spellings)
+                {
+                    foreach (var workingDirectory in (string?[])[folder, null])
+                    {
+                        var step = await Sh.Run(tool, ["a=b"], workingDirectory: workingDirectory, output: TextWriter.Null);
+                        await Assert.That($"'{tool}' {workingDirectory} {Describe(step)}").IsEqualTo($"'{tool}' {workingDirectory} {expected}");
+                    }
+                }
+            }
+
+            await Script(planted, file, "@exit /b 9\r\n");
+            await Expect("not found");
+            await Script(here, file, "@exit /b 8\r\n");
+            await Expect("failed 8");
+            File.Delete(Path.Combine(planted, file));
+            await Expect("failed 8");
+        }
+        finally
+        {
+            Directory.Delete(here, recursive: true);
+        }
+    });
+
+    [Test]
+    public Task Run_full_name_with_a_relative_folder_still_runs_in_the_working_directory() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        var here = Path.Combine(Environment.CurrentDirectory, name);
+        await File.WriteAllTextAsync(here, $"@\"{Child}\" cwd\r\n");
+        try
+        {
+            using var output = new StringWriter(CultureInfo.InvariantCulture);
+            await Assert.That(Describe(await Sh.Run("./" + name, [], workingDirectory: folder, output: output))).IsEqualTo("ok");
+            await Assert.That(Lines(output)).IsEqualTo($"{folder}\n");
+        }
+        finally
+        {
+            File.Delete(here);
+        }
+    });
+
+    // Alone, with no key: the current folder belongs to the whole process.
+    [Test]
+    [NotInParallel]
+    public Task Run_relative_path_from_a_current_folder_cmd_could_expand_is_refused() => InFolder(async folder =>
+    {
+        await Script(folder, "script.cmd", EchoAll);
+        var before = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = folder;
+        try
+        {
+            foreach (var tool in (string[])["./script.cmd", "./script"])
+            {
+                await Assert.That($"{tool} {Describe(await Sh.Run(tool, [], output: TextWriter.Null))}").IsEqualTo($"{tool} refused");
+            }
+        }
+        finally
+        {
+            Environment.CurrentDirectory = before;
+        }
+    }, "a%OS%b");
+
+    // A real share: cmd.exe warns, then runs the script in C:\Windows.
+    [Test]
+    public Task Run_script_named_in_full_in_a_network_folder_is_refused() => InFolder(async folder =>
+    {
+        var share = $@"\\localhost\{folder[0]}${folder[2..]}";
+        Skip.Unless(Directory.Exists(share) || Environment.GetEnvironmentVariable("CI") is not null, "no administrative share");
+        var tool = await Script(folder, "script.cmd", $"@\"{Child}\" cwd\r\n") + ".cmd";
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+        // A script on the share is fine: only the folder it starts in matters.
+        var onShare = await Sh.Run(Path.Combine(share, "script.cmd"), [], workingDirectory: folder, output: output);
+        await Assert.That($"{Describe(onShare)} {Lines(output)}").IsEqualTo($"ok {folder}\n");
+        var step = await Sh.Run(tool, [], workingDirectory: share, output: output);
+        await Assert.That($"{Describe(step)} {Lines(output)}").IsEqualTo($"refused {folder}\n");
+    });
+
+    [Test]
+    [NotInParallel]
+    public Task Probe99() => InFolder(async folder =>
+    {
+        var log = new List<string>();
+        var f = Path.Combine(folder, "x.cmd");
+        var share = $@"\\localhost\{folder[0]}${folder[2..]}";
+        var echo = "@echo off\r\necho cwd=%CD% 0=%0\r\nexit /b ";
+        await File.WriteAllTextAsync(f, echo + "7\r\n");
+        async Task Put(string path, string code)
+        {
+            try { await File.WriteAllTextAsync(path, echo + code + "\r\n"); }
+            catch (Exception e) { log.Add($"PUT {path}: {e.GetType().Name} {e.Message}"); }
+        }
+        await Put(f + ":y.cmd", "5");
+        Directory.CreateDirectory(Path.Combine(folder, "d"));
+        Directory.CreateDirectory(Path.Combine(folder, "sub"));
+        Directory.CreateDirectory(Path.Combine(folder, "dir.cmd"));
+        Directory.CreateDirectory($@"\\?\{folder}\d.");
+        await Put(Path.Combine(folder, "d", "x.cmd"), "6");
+        await Put($@"\\?\{folder}\d.\x.cmd", "5");
+        await Put(Path.Combine(folder, "t.cmd"), "6");
+        await Put($@"\\?\{folder}\t.cmd.", "5");
+        var app = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, "probe99")).FullName;
+        await Put(Path.Combine(app, "x.cmd"), "4");
+        log.Add($"cwd {Environment.CurrentDirectory} base {AppContext.BaseDirectory} exe {Environment.ProcessPath} folder {folder}");
+        async Task Try(string tool, string? wd = null)
+        {
+            using var output = new StringWriter();
+            string result;
+            try { result = Describe(await Sh.Run(tool, [], workingDirectory: wd, output: output)); }
+            catch (Exception e) { result = $"{e.GetType().Name} {(e as System.ComponentModel.Win32Exception)?.NativeErrorCode} {e.Message}"; }
+            string exists;
+            try { exists = $"{File.Exists(tool.Trim())} {Path.GetFullPath(tool.Trim())}"; }
+            catch (Exception e) { exists = e.GetType().Name; }
+            log.Add($"[{tool}] wd={wd} -> {result} | exists {exists} | {Lines(output).Replace("\n", " / ", StringComparison.Ordinal)}");
+        }
+        try
+        {
+            string[] tools =
+            [
+                f, f + "::$DATA", f + ":y.cmd", f + ":y", f + ":", f + ":y.cmd:$DATA", f + ":z.cmd", f + "\\", f + "/", f + "\\.", f + "/.",
+                $@"\\?\{f}", $@"\\.\{f}", $"//?/{f}", $"//./{f}", $@"\??\{f}", $@"\\?\{folder}/x.cmd", $@"\\?\{folder}\sub\..\x.cmd", $@"\\.\{folder}\sub\..\x.cmd",
+                $@"\\?\{folder}\d.\x.cmd", $@"{folder}\d.\x.cmd", $@"{folder}\d \x.cmd", $@"\\?\{folder}\t.cmd.", $@"\\?\{folder}\t.cmd ", $@"\\?\{folder}\t", $@"{folder}\t.cmd.",
+                Path.Combine(folder, "dir.cmd"), Path.Combine(folder, "nul.cmd"), Path.Combine(folder, "con.cmd"), @".\nul.cmd",
+                Path.Combine(share, "x.cmd"), Path.Combine(share, "x"), $@"\\?\UNC\{share[2..]}\x.cmd", $@"\\.\UNC\{share[2..]}\x.cmd", $"//{share[2..].Replace('\\', '/')}/x.cmd",
+                Path.Combine(folder, "*.cmd"), Path.Combine(folder, "?.cmd"), @"probe99\x.cmd", @"probe99\x", @".\probe99\x.cmd",
+            ];
+            foreach (var tool in tools)
+            {
+                await Try(tool);
+            }
+            foreach (var wd in (string[])[share, $@"\\?\{folder}", $@"\\.\{folder}"])
+            {
+                await Try(f, wd);
+                await Try(@".\x.cmd", wd);
+                await Try("npm.cmd", wd);
+            }
+            var planted = Directory.CreateDirectory(Path.Combine(folder, "wd")).FullName;
+            foreach (var tool in (string[])["a;b", "a,b", "a=b", "a b", "a'b", "a&b", "a(b)", "a@b", "@ab", "a~b", "a`b", "a[b]{c}$#", " a", "é"])
+            {
+                await Put(Path.Combine(folder, tool + ".cmd"), "7");
+                await Try(Path.Combine(folder, tool + ".cmd"), planted);
+            }
+        }
+        finally
+        {
+            Directory.Delete(app, recursive: true);
+            Directory.Delete($@"\\?\{folder}\d.", recursive: true);
+            File.Delete($@"\\?\{folder}\t.cmd.");
+        }
+        await Assert.That("\n" + string.Join("\n", log)).IsEqualTo("probe");
+    });
 }
