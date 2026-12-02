@@ -99,6 +99,9 @@ jobs:
           test "$code" -eq 1
           grep -qx 'docs pins: 3 checked, 3 stale' "$RUNNER_TEMP/pins.log"
           scripts/docs-pins.sh --write "$RUNNER_TEMP/pins.md"
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Isotope/Isotope.csproj)
+          sed -e 's/Isotope\.Mcp@/Isotope.DotNet@/' -e "s/@0\.1\.0/@$version/" scripts/fixtures/doc-snippets/good.md |
+            diff - "$RUNNER_TEMP/pins.md"
       # docs/llms.txt, llms-full.txt and the <page>.html.md companions are generated from the pages
       # (#56): regenerating must change nothing, so a page edited without running the script fails.
       - name: Markdown companions and llms.txt are up to date

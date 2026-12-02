@@ -40,10 +40,10 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   # Puts the new version in the docs of the release PR (#72), so merging that PR changes the docs and
-  # publishes the packages together. release-please rebuilds its branch from main and force-pushes it,
-  # which drops this commit, so the job runs after every release-please run. It looks the branch up by
-  # name in this repository, not through the action's `pr` output: that output is empty when the PR did
-  # not change, and then a rerun could not repair a failed bump.
+  # publishes the packages together. release-please rebuilds its branch from main on every push
+  # (`always-update` in its config, so a pin added by a hidden `chore:` commit is there too) and
+  # force-pushes it, which drops this commit: the job runs after every release-please run. It looks the
+  # branch up by name in this repository, so no action output and no fork branch can steer it.
   docs-pins:
     needs: release-please
     runs-on: ubuntu-latest
