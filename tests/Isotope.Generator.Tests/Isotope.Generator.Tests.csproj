@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- JIT only: Roslyn itself does not run as Native AOT. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <!-- Test method names use underscores (Given_when_then). -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" Version="1.90.0" />
+    <!-- The version the generator is pinned to, the oldest compiler that loads it. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Isotope/Isotope.csproj" />
+    <ProjectReference Include="../../src/Isotope.Generator/Isotope.Generator.csproj" />
+  </ItemGroup>
+</Project>

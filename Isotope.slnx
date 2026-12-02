@@ -6,6 +6,7 @@
     <Project Path="src/Isotope.Mcp/Isotope.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Isotope.Generator.Tests/Isotope.Generator.Tests.csproj" />
     <Project Path="tests/Isotope.TestChild/Isotope.TestChild.csproj" />
     <Project Path="tests/Isotope.Tests/Isotope.Tests.csproj" />
   </Folder>

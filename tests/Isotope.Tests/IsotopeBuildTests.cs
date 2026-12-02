@@ -406,4 +406,18 @@ public class IsotopeBuildTests
         // Only the case differs: the generated files still get two names.
         await Assert.That(Names(new Other.Globalbuild([]))).IsEqualTo("four");
     }
+
+    [Test]
+    [Arguments("plain")]
+    [Arguments("expression")]
+    [Arguments("collection")]
+    [Arguments("array")]
+    [Arguments("named")]
+    [Arguments("repeated")]
+    public async Task After_names_are_kept_however_they_are_written(string target)
+    {
+        var dependencies = new AfterBuild([]).Targets.Single(t => t.Name == target).DependsOn;
+
+        await Assert.That(string.Join(' ', dependencies.Select(t => t.Name))).IsEqualTo("a b");
+    }
 }

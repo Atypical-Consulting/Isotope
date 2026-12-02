@@ -90,6 +90,19 @@ sed -e 's/^#:package Isotope@/#:package Isotope.Mcp@/' -e 's/^using Isotope;/usi
 run 0 "dotnet build with Isotope.Mcp alone" dotnet build mcp.cs
 check "Isotope.Mcp alone" dotnet run mcp.cs --
 
+# Mistakes in a build class are compile errors, each where it is made, and CS0534 does not bury them (#82).
+sed "s/VERSION$/$version/" "$repo/scripts/fixtures/package/wrong.cs" > wrong.cs
+run 1 "dotnet build of a wrong class" dotnet build wrong.cs
+for expected in '11,20\): error ISO001' '14,20\): error ISO002' '15,9\): error ISO003' '18,9\): error ISO004' '21,9\): error ISO003' \
+  '24,24\): error ISO005'; do
+  expect "wrong\.cs\($expected"
+done
+[ "$(grep -oE 'error [A-Z]+[0-9]+' "$work/log" | sort -u | grep -v ISO)" = "" ] || fail "an error that is not an ISO one"
+for id in iso001 iso002 iso003 iso004 iso005; do
+  grep -q "id=\"$id\"" "$repo/docs/api.html" || fail "the help link of $id leads nowhere"
+done
+echo "OK     mistakes are compile errors"
+
 # Isotope.DotNet alone, the same way (#83). Its six commands run for real on a library and a test project:
 # a later SDK that refuses one of their arguments fails here.
 [ -f "$feed/Isotope.DotNet.$version.nupkg" ] || fail "no Isotope.DotNet.$version.nupkg in $feed"
