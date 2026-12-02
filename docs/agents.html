@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Use Isotope from an agent · Isotope</title>
-<meta name="description" content="Serve an Isotope build to Claude Code and other MCP clients: one line in build.cs, a .mcp.json file, and three tools that return typed target outcomes instead of logs.">
+<meta name="description" content="Serve an Isotope build to Claude Code and other MCP clients: a small change in build.cs, a .mcp.json file, and three tools that return typed target outcomes instead of logs.">
 <meta name="theme-color" content="#0b0c0e">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Isotope">
 <meta property="og:title" content="Use Isotope from an agent · Isotope">
-<meta property="og:description" content="Serve an Isotope build to Claude Code and other MCP clients: one line in build.cs, a .mcp.json file, and three tools that return typed target outcomes instead of logs.">
+<meta property="og:description" content="Serve an Isotope build to Claude Code and other MCP clients: a small change in build.cs, a .mcp.json file, and three tools that return typed target outcomes instead of logs.">
 <meta property="og:url" content="https://atypical-consulting.github.io/Isotope/agents.html">
 <meta property="og:image" content="https://atypical-consulting.github.io/Isotope/assets/og.png">
 <meta property="og:image:width" content="1280">
@@ -24,7 +24,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Use Isotope from an agent · Isotope">
-<meta name="twitter:description" content="Serve an Isotope build to Claude Code and other MCP clients: one line in build.cs, a .mcp.json file, and three tools that return typed target outcomes instead of logs.">
+<meta name="twitter:description" content="Serve an Isotope build to Claude Code and other MCP clients: a small change in build.cs, a .mcp.json file, and three tools that return typed target outcomes instead of logs.">
 <meta name="twitter:image" content="https://atypical-consulting.github.io/Isotope/assets/og.png">
 <meta name="twitter:image:alt" content="Isotope drawing sheet: a build.cs file, its target graph and the TargetOutcome union">
 <script type="application/ld+json">
@@ -34,7 +34,7 @@
   {
    "@type": "TechArticle",
    "headline": "Use Isotope from an agent",
-   "description": "Serve an Isotope build to Claude Code and other MCP clients: one line in build.cs, a .mcp.json file, and three tools that return typed target outcomes instead of logs.",
+   "description": "Serve an Isotope build to Claude Code and other MCP clients: a small change in build.cs, a .mcp.json file, and three tools that return typed target outcomes instead of logs.",
    "url": "https://atypical-consulting.github.io/Isotope/agents.html",
    "inLanguage": "en",
    "about": {
@@ -124,7 +124,7 @@ return await IsotopeMcp.Run(new MyBuild(args));
 
 partial class MyBuild(string[] args) : IsotopeBuild(args)
 {
-    string Configuration =&gt; Option("Release");   <span class="c">// --configuration</span>
+    string Configuration =&gt; Option("Release");   // --configuration
 
     [Target]
     Cmd Restore() =&gt; DotNet.Restore();
@@ -137,8 +137,8 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 }</code></pre>
     <p>Both packages bring <code>Isotope</code> in. Give them the same version. <strong>This file needs version 0.3.0 or later.</strong> If <a href="https://www.nuget.org/packages/Isotope.Mcp">0.3.0 is not on NuGet yet</a>, use the form below, which works with 0.2.0.</p>
 
-<pre data-label="Shell"><code>dotnet run build.cs -- test     <span class="c"># runs the build as usual</span>
-dotnet run build.cs -- --mcp    <span class="c"># serves the targets to an MCP client on stdio</span></code></pre>
+<pre data-label="Shell"><code>dotnet run build.cs -- test     # runs the build as usual
+dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio</code></pre>
     <p>Without <code>--mcp</code> nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope&rsquo;s own <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> is a class served this way.</p>
 
     <h3 id="without-class">Without a class</h3>

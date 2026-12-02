@@ -92,7 +92,7 @@ return await Build.Run(args, restore, compile, test);
 
 ## Use from an agent
 
-Add the package `Isotope.Mcp`, return `IsotopeMcp.Run(new MyBuild(args))`, and
+Add the package `Isotope.Mcp` and `using Isotope.Mcp;`, return `IsotopeMcp.Run(new MyBuild(args))`, and
 `dotnet run build.cs -- --mcp` serves the same targets to Claude Code or any MCP client: three tools
 that list, plan and run them, with one typed outcome per target instead of a log. This repository
 does it with its own [`.mcp.json`](https://github.com/Atypical-Consulting/Isotope/blob/main/.mcp.json). Setup and timeouts:

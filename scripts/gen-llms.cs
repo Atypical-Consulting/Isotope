@@ -24,7 +24,7 @@ var index = new StringBuilder("""
     - `Build.Run` exits with 0 when every target succeeded or no target was named (it then lists the targets), 1 when one failed, was skipped, cancelled or crashed, and 2 on a usage error.
     - `Isotope.DotNet`, released with `Isotope` at the same version and starting at 0.3.0, brings `Isotope` in and adds `DotNet`: `Restore`, `Build`, `Test`, `Pack`, `Publish` and `NuGetPush`, each returning a `Cmd`.
     - A build as a class also starts at 0.3.0. With 0.2.0, use `Target` and `Build.Run`.
-    - `Isotope.Mcp`, released with `Isotope` at the same version, serves a build to agents over MCP: return `IsotopeMcp.Run` instead of `Build.Run` and start `dotnet run build.cs -- --mcp`.
+    - `Isotope.Mcp`, released with `Isotope` at the same version, serves a build to agents over MCP: return `IsotopeMcp.Run(new MyBuild(args))` for a class (0.3.0 or later), or `IsotopeMcp.Run` instead of `Build.Run` for `Target` values, and start `dotnet run build.cs -- --mcp`.
     - Isotope builds itself with the `build.cs` at the root of its repository.
 
     ## Docs

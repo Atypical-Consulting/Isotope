@@ -971,8 +971,8 @@ Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
 Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore"], ct), restore);
 
 return await IsotopeMcp.Run(args, restore, compile);</code></pre>
-<pre data-label="Shell"><code>dotnet run build.cs -- compile    <span class="c"># runs the build as usual</span>
-dotnet run build.cs -- --mcp      <span class="c"># serves the targets to an MCP client on stdio</span></code></pre>
+<pre data-label="Shell"><code>dotnet run build.cs -- compile    # runs the build as usual
+dotnet run build.cs -- --mcp      # serves the targets to an MCP client on stdio</code></pre>
 
     <h3 id="isotope-targets"><code>isotope_targets</code></h3>
     <p>No input. Lists every target in plan order (dependencies first) with the targets it depends on and its level; targets of one level may run concurrently. Annotated <code>readOnlyHint: true</code>, <code>openWorldHint: false</code>.</p>

@@ -194,8 +194,12 @@ public class McpTests
         await Assert.That(answers.Distinct().Single()).IsEqualTo("""3 {"levels":[["a"],["b"]]}""");
     }
 
-    static ProcessStartInfo ChildStart(params string[] args) =>
-        new(Child, args) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+    static ProcessStartInfo ChildStart(params string[] args)
+    {
+        var start = new ProcessStartInfo(Child, args) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        start.Environment.Remove("ISOTOPE_API_KEY"); // it would be the option a test leaves out
+        return start;
+    }
 
     // One MCP session with the build class of Isotope.TestChild: the tool results, in order. Reads raw
     // standard output, because a client may skip a line that is not a message: every line must be one.

@@ -89,6 +89,8 @@ sed -e 's/^#:package Isotope@/#:package Isotope.Mcp@/' -e 's/^using Isotope;/usi
   build.cs > mcp.cs
 run 0 "dotnet build with Isotope.Mcp alone" dotnet build mcp.cs
 check "Isotope.Mcp alone" dotnet run mcp.cs --
+# The server starts, and ends with 0 at the end of its input. Without IsotopeMcp, `--mcp` is a usage error (2).
+run 0 "Isotope.Mcp alone serves MCP" dotnet run mcp.cs -- --mcp < /dev/null
 
 # Mistakes in a build class are compile errors, each where it is made, and CS0534 does not bury them (#82).
 sed "s/VERSION$/$version/" "$repo/scripts/fixtures/package/wrong.cs" > wrong.cs
