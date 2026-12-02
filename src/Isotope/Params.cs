@@ -3,8 +3,9 @@ namespace Isotope;
 /// <summary>Target names and options read from the command line, with an environment fallback.</summary>
 /// <remarks>
 /// Grammar: target names first, then options. An option is <c>--name value</c>, <c>--name=value</c>,
-/// or a bare <c>--flag</c> (value <c>"true"</c>). <c>--name</c> takes the next token as its value
-/// unless that token starts with <c>--</c>, so a target placed after a flag is read as its value.
+/// or a bare <c>--flag</c> (<c>Get</c> reads it as <c>"true"</c>, <c>Require</c> as missing).
+/// <c>--name</c> takes the next token as its value unless that token starts with <c>--</c>, so a
+/// target placed after a flag is read as its value.
 /// Option names ignore case; when an option repeats, the last value wins. A bare <c>--</c> ends
 /// options: every token after it is a target name, even one that starts with <c>--</c>.
 /// </remarks>

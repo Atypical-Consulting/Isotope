@@ -700,7 +700,7 @@ Target names and options read from the command line, with an environment-variabl
 | `test` | a target name |
 | `--configuration Debug` | option `configuration` = `Debug` |
 | `--configuration=Debug` | the same |
-| `--verbose` | option `verbose` = `"true"` (a bare flag, or one followed by another `--` token) |
+| `--verbose` | option `verbose` = `"true"` (a bare flag, or one followed by another `--` token); [`Require`](https://atypical-consulting.github.io/Isotope/api.html#params-require) reads it as missing |
 | `--` | ends options: every later token is a target name, even one that starts with `--` |
 
 `--name` takes the next token as its value unless that token starts with `--`, so `--verbose test` reads `test` as the value of `verbose`: put target names first. A bare `--` ends options, so `--configuration Debug -- test` runs `test` (this is the second `--` when you type it after `dotnet run build.cs --`, since `dotnet run` strips the first one). Option names ignore case; when an option repeats, the last value wins. Values are strings: parse them where you use them.
@@ -749,7 +749,7 @@ A required option needs a value, so `Require` is stricter than `Get`:
 | no `--version` | `4.5.6` | `4.5.6` | `4.5.6` |
 | no `--version` | unset or empty | missing | `null` |
 
-Once `--version` is on the command line, `Require` never falls back to the variable: an empty CI output fails the target instead of picking another value. In a CI script, quote the value (`--version "$VERSION"`). Unquoted and empty, it disappears, and the next token is read as the version unless it starts with `--`.
+Once `--version` is on the command line, `Require` never falls back to the variable: an empty CI output fails the target instead of picking another value. Only an empty value is missing: a value made of spaces is kept. In a CI script, quote the value (`--version "$VERSION"`). Unquoted and empty, it disappears, and the next token is read as the version unless it starts with `--`.
 
 ## `Build.Run`
 

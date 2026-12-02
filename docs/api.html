@@ -495,7 +495,7 @@ SKIP   test: dependency 'compile' did not succeed</code></pre>
           <tr><td><code>test</code></td><td>a target name</td></tr>
           <tr><td><code>--configuration Debug</code></td><td>option <code>configuration</code> = <code>Debug</code></td></tr>
           <tr><td><code>--configuration=Debug</code></td><td>the same</td></tr>
-          <tr><td><code>--verbose</code></td><td>option <code>verbose</code> = <code>"true"</code> (a bare flag, or one followed by another <code>--</code> token)</td></tr>
+          <tr><td><code>--verbose</code></td><td>option <code>verbose</code> = <code>"true"</code> (a bare flag, or one followed by another <code>--</code> token); <a href="#params-require"><code>Require</code></a> reads it as missing</td></tr>
           <tr><td><code>--</code></td><td>ends options: every later token is a target name, even one that starts with <code>--</code></td></tr>
         </tbody>
       </table>
@@ -538,7 +538,7 @@ return await Build.Run(args, stamp);</code></pre>
         </tbody>
       </table>
     </div>
-    <p>Once <code>--version</code> is on the command line, <code>Require</code> never falls back to the variable: an empty CI output fails the target instead of picking another value. In a CI script, quote the value (<code>--version "$VERSION"</code>). Unquoted and empty, it disappears, and the next token is read as the version unless it starts with <code>--</code>.</p>
+    <p>Once <code>--version</code> is on the command line, <code>Require</code> never falls back to the variable: an empty CI output fails the target instead of picking another value. Only an empty value is missing: a value made of spaces is kept. In a CI script, quote the value (<code>--version "$VERSION"</code>). Unquoted and empty, it disappears, and the next token is read as the version unless it starts with <code>--</code>.</p>
 
     <!-- ======================================================== Build.Run -->
     <h2 id="build-run"><code>Build.Run</code></h2>

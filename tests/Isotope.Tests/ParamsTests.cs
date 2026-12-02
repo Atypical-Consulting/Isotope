@@ -121,6 +121,7 @@ public class ParamsTests
     [Arguments("--configuration=", null, "")] // empty
     [Arguments("--configuration ", null, "")] // empty, as its own argument ("--configuration", "")
     [Arguments("--configuration=", "FromEnv", "")] // empty: no fallback to the variable
+    [Arguments("--configuration ", "FromEnv", "")] // the same, as its own argument
     public async Task Require_option_without_a_value_returns_MissingParameter(string args, string? env, string? get)
     {
         var p = Of(args.Split(' '), env);
