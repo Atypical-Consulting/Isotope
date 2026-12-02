@@ -180,6 +180,21 @@ public class ShScriptTests
     });
 
     [Test]
+    public Task Run_script_named_in_full_gets_every_other_ascii_character_unchanged() => InFolder(async folder =>
+    {
+        var tool = await Script(folder, "script.cmd", EchoAll) + ".cmd";
+        var args = Enumerable.Range(' ', '~' - ' ' + 1).Select(i => (char)i).Where(c => !"\"&|<>^%!()".Contains(c))
+            .SelectMany(c => (string[])[$"a{c}b", $"{c}ab", $"ab{c}", $"{c}"])
+            .ToArray();
+        using var output = new StringWriter();
+
+        var step = await Sh.Run(tool, args, output: output);
+
+        await Assert.That(Describe(step)).IsEqualTo("failed 7");
+        await Assert.That(Lines(output)).IsEqualTo(string.Concat(args.Select(a => $"[{a}]\n")));
+    });
+
+    [Test]
     public Task Run_refused_argument_is_named_by_position_and_never_printed() => InFolder(async folder =>
     {
         var tool = await Script(folder, "script.cmd", EchoAll);
