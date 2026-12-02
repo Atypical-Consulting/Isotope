@@ -12,7 +12,7 @@ A target is a plain C# record. It has a name, a function that does the work and 
 public sealed record Target(string Name, Func<CancellationToken, Task<Step>> Run, params IReadOnlyList<Target> DependsOn);
 ```
 
-Dependencies are references to other `Target` values, not strings. A typo is a compile error, and renaming a target is an ordinary refactoring. The target keeps its own read-only copy of them, so a target can only depend on targets that already exist: a dependency cycle cannot be built. There is no base class to inherit, no attribute to discover and no registry: the targets you pass to the planner, and everything they depend on, are the build.
+Dependencies are references to other `Target` values, not strings. A typo is a compile error, and renaming a target is an ordinary refactoring. The target keeps its own read-only copy of them, so a target can only depend on targets that already exist: a dependency cycle cannot be built. There is no registry and nothing is discovered while the build runs: the targets you pass to the planner, and everything they depend on, are the build.
 
 ```csharp title="C#"
 Target restore = new("restore", ct => Sh.Run("dotnet", ["restore"], ct));
@@ -20,6 +20,32 @@ Target compile = new("compile", ct => Sh.Run("dotnet", ["build", "--no-restore"]
 ```
 
 Target names must be unique, ignoring case, because they are what you type on the command line. A target reached through several paths (a diamond) is still planned once, by reference.
+
+## A build as a class
+
+The same targets can be written as methods of a class. This is the shorter form: each name is written once, and no target needs a lambda.
+
+```csharp title="Example: build.cs"
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration => Option("Release");   // --configuration
+
+    [Target]
+    Cmd Restore() => new("dotnet", "restore");
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() => new("dotnet", "build", "--no-restore", "-c", Configuration);
+
+    [Target, After(nameof(Compile))]
+    Cmd Test() => new("dotnet", "test", "--no-build", "-c", Configuration);
+}
+```
+
+While this compiles, a source generator in the `Isotope` package reads the attributes and writes the ordinary `Target` list shown above, as C# code added to your class. So the planner, the executor and the rules on this page are the same for both forms. Because it happens at compile time, there is still no reflection, and the build still works as a Native AOT binary.
+
+A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, or the result itself as a `Step` or a `Task<Step>`. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
 
 ## Plan levels and parallelism
 
@@ -85,7 +111,7 @@ Two rules keep unions safe:
 
 Isotope uses no reflection and no runtime code generation. The library is marked `IsAotCompatible`, a trim or AOT warning fails its build, and its test suite runs in CI both under the JIT and as a Native AOT binary, on Linux, macOS and Windows.
 
-That rules out the convenient tricks: no attribute scanning to find targets, no injection of `[Parameter]` fields. You pass values where they are used. The payoff is a build you can read top to bottom, that starts fast, and that cannot break when a trimmer removes something reflection needed.
+That rules out the convenient tricks: nothing scans attributes while the build runs, and no `[Parameter]` field is injected. The attributes of a [build class](https://atypical-consulting.github.io/Isotope/concepts.html#class) are read by the compiler, which turns them into plain C# before anything runs. The payoff is a build you can read top to bottom, that starts fast, and that cannot break when a trimmer removes something reflection needed.
 
 There is no mutable static state either. Context such as the cancellation token is passed explicitly, so two builds in one process, or two tests, cannot step on each other.
 
@@ -113,8 +139,8 @@ A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's f
 | --- | --- | --- |
 | Size | 139k lines, 99k of them generated tool wrappers | A small core: targets, planner, process runner |
 | Tools | Generated typed wrappers for 62 tools | No wrappers: `Sh.Run(tool, args)` with an argument list |
-| Targets | Properties on a build class, discovered by reflection | Plain `Target` records you pass in |
-| Parameters | Attributes injected through reflection | Read explicitly where used, with `Params` |
+| Targets | Properties on a build class, discovered by reflection | Methods of a build class, turned into plain `Target` records at compile time, or those records written by hand |
+| Parameters | Attributes injected through reflection | Read explicitly where used, with `Option` or `Params` |
 | Failures | Exceptions | `union` values the compiler makes you handle |
 | State | Static state | No mutable static state |
 | Native AOT | Relies on reflection, so no Native AOT | AOT-compatible; tests run as an AOT binary in CI |

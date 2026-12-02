@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>API reference · Isotope</title>
-<meta name="description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params and Build.Run.">
+<meta name="description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd and IsotopeBuild.">
 <meta name="theme-color" content="#0b0c0e">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Isotope">
 <meta property="og:title" content="API reference · Isotope">
-<meta property="og:description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params and Build.Run.">
+<meta property="og:description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd and IsotopeBuild.">
 <meta property="og:url" content="https://atypical-consulting.github.io/Isotope/api.html">
 <meta property="og:image" content="https://atypical-consulting.github.io/Isotope/assets/og.png">
 <meta property="og:image:width" content="1280">
@@ -24,7 +24,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="API reference · Isotope">
-<meta name="twitter:description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params and Build.Run.">
+<meta name="twitter:description" content="Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd and IsotopeBuild.">
 <meta name="twitter:image" content="https://atypical-consulting.github.io/Isotope/assets/og.png">
 <meta name="twitter:image:alt" content="Isotope drawing sheet: a build.cs file, its target graph and the TargetOutcome union">
 <script type="application/ld+json">
@@ -34,7 +34,7 @@
   {
    "@type": "TechArticle",
    "headline": "API reference",
-   "description": "Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params and Build.Run.",
+   "description": "Every public type and member of Isotope: Target, Step, Sh.Run, Planner, PlanResult, Executor, TargetReport, TargetOutcome, Reporter, Params, Build.Run, Cmd and IsotopeBuild.",
    "url": "https://atypical-consulting.github.io/Isotope/api.html",
    "inLanguage": "en",
    "about": {
@@ -106,7 +106,12 @@
           <li><a href="#checkfailed">CheckFailed</a></li>
         </ul>
       </li>
-      <li><a href="#sh-run">Sh.Run</a></li>
+      <li><a href="#cmd">Cmd</a></li>
+      <li><a href="#sh-run">Sh.Run</a>
+        <ul>
+          <li><a href="#sh-run-cmd">With a Cmd</a></li>
+        </ul>
+      </li>
       <li><a href="#planner-plan">Planner.Plan</a></li>
       <li><a href="#planresult">PlanResult</a>
         <ul>
@@ -130,6 +135,14 @@
         </ul>
       </li>
       <li><a href="#build-run">Build.Run</a></li>
+      <li><a href="#isotopebuild">IsotopeBuild</a>
+        <ul>
+          <li><a href="#isotopebuild-required">Required options</a></li>
+          <li><a href="#isotopebuild-project">With #:project</a></li>
+        </ul>
+      </li>
+      <li><a href="#target-attribute">[Target]</a></li>
+      <li><a href="#after-attribute">[After]</a></li>
       <li><a href="#isotopemcp-run">IsotopeMcp.Run</a>
         <ul>
           <li><a href="#isotope-targets">isotope_targets</a></li>
@@ -148,12 +161,12 @@
 
   <main id="main" class="prose">
     <h1>API reference</h1>
-    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>, which ships in its own package. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:package Isotope@0.2.0</code> above it as in <a href="getting-started.html#reference">Get started</a> (for <code>IsotopeMcp</code>, <code>#:package Isotope.Mcp@0.2.0</code> instead, as <a href="#isotopemcp-run">its section</a> says). A member added on <code>main</code> since the latest release is not in that package yet: until the next one, reference a clone with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code>.</p>
+    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>, which ships in its own package. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:package Isotope@0.2.0</code> above it as in <a href="getting-started.html#reference">Get started</a> (for <code>IsotopeMcp</code>, <code>#:package Isotope.Mcp@0.2.0</code> instead, as <a href="#isotopemcp-run">its section</a> says). A member added on <code>main</code> since the latest release is not in that package yet: until the next one, reference a clone with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code>. A build class needs <a href="#isotopebuild-project">one more file</a> then.</p>
 
     <!-- ============================================================ Target -->
     <h2 id="target"><code>Target</code></h2>
 <pre class="sig">public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn);</pre>
-    <p>A named unit of build work and the targets it depends on.</p>
+    <p>A named unit of build work and the targets it depends on. In a <a href="#isotopebuild">build class</a>, you write methods instead and the generator makes these for you.</p>
     <dl class="members">
       <dt>string Name</dt>
       <dd>What you call the target. Names must be unique within a plan, ignoring case (see <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>).</dd>
@@ -247,6 +260,19 @@ static Step Gate(double percent, double threshold)
     return new Ok();
 }</code></pre>
 
+    <!-- ============================================================== Cmd -->
+    <h2 id="cmd"><code>Cmd</code></h2>
+<pre class="sig">public sealed record Cmd(string Tool, params IReadOnlyList&lt;string&gt; Args);</pre>
+    <p>A command that is described but not started. Return it from a <a href="#target-attribute"><code>[Target]</code></a> method, or pass it to <a href="#sh-run-cmd"><code>Sh.Run</code></a>.</p>
+    <dl class="members">
+      <dt>string Tool</dt><dd>The executable, looked up on <code>PATH</code>.</dd>
+      <dt>IReadOnlyList&lt;string&gt; Args</dt><dd>Its arguments, each passed unchanged. One argument per string: <code>new("dotnet", "build", "-c", "Release")</code>, never <code>new("dotnet", "build -c Release")</code>.</dd>
+    </dl>
+<pre data-label="Example"><code>Cmd build = new("dotnet", "build", "-c", "Release");
+
+Console.WriteLine(build.Tool);       <span class="c">// dotnet</span>
+Console.WriteLine(build.Args.Count); <span class="c">// 3</span></code></pre>
+
     <!-- ============================================================ Sh.Run -->
     <h2 id="sh-run"><code>Sh.Run</code></h2>
 <pre class="sig">public static Task&lt;Step&gt; Run(
@@ -256,7 +282,7 @@ static Step Gate(double percent, double threshold)
     TimeSpan? timeout = null,
     string? workingDirectory = null,
     TextWriter? output = null);</pre>
-    <p>Starts an external tool and returns a <a href="#step"><code>Step</code></a>. It is the only way Isotope starts processes: there are no tool wrappers and no command string to quote. Member of the static class <code>Sh</code>.</p>
+    <p>Starts an external tool and returns a <a href="#step"><code>Step</code></a>. It is the only way Isotope starts processes: there are no tool wrappers and no command string to quote. Member of the static class <code>Sh</code>, with two shorter forms that take a <a href="#sh-run-cmd"><code>Cmd</code></a>.</p>
     <dl class="members">
       <dt>tool</dt><dd>The executable, looked up on <code>PATH</code>.</dd>
       <dt>args</dt><dd>The arguments, passed verbatim through <code>ProcessStartInfo.ArgumentList</code>.</dd>
@@ -307,6 +333,17 @@ Console.WriteLine(step switch
 <span class="c">// Capture the output instead of printing it.</span>
 var log = new StringWriter();
 Step quiet = await Sh.Run("git", ["log", "-1", "--format=%s"], ct, workingDirectory: "../Isotope", output: log);</code></pre>
+
+    <h3 id="sh-run-cmd"><code>Sh.Run</code> with a <code>Cmd</code></h3>
+<pre class="sig">public static Task&lt;Step&gt; Run(Cmd command, CancellationToken ct = default);
+public static Task&lt;Step&gt; Run(IReadOnlyList&lt;Cmd&gt; commands, CancellationToken ct = default);</pre>
+    <p>Run one <a href="#cmd"><code>Cmd</code></a>, or several. One works as above, without <code>timeout</code>, <code>workingDirectory</code> and <code>output</code>: use the longer form when you need them. Several run one after the other, and the first that does not return <code>Ok</code> stops them and is the result. An empty list returns <code>CheckFailed("no command to run")</code>: a file pattern that matched nothing must not pass for success.</p>
+<pre data-label="Example"><code>Step one = await Sh.Run(new Cmd("dotnet", "--version"));
+
+Step several = await Sh.Run([new Cmd("dotnet", "restore"), new Cmd("dotnet", "build", "--no-restore")]);
+
+Step none = await Sh.Run([]);
+Console.WriteLine(none.Value); <span class="c">// CheckFailed { Reason = no command to run }</span></code></pre>
 
     <!-- ====================================================== Planner.Plan -->
     <h2 id="planner-plan"><code>Planner.Plan</code></h2>
@@ -474,7 +511,7 @@ SKIP   test: dependency 'compile' did not succeed</code></pre>
     public string Get(string name, string fallback);
     public MissingParameter? Require(string name, out string value);
 }</pre>
-    <p>Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used.</p>
+    <p>Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used. In a <a href="#isotopebuild">build class</a>, <code>Option</code> and <code>Require</code> read the same options for you.</p>
     <dl class="members">
       <dt>Params(args, environment)</dt>
       <dd>Parses <code>args</code>. <code>environment</code> reads an environment variable; it defaults to <code>Environment.GetEnvironmentVariable</code>. Pass your own, for example in a test.</dd>
@@ -572,6 +609,151 @@ Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build",
 return await Build.Run(args, restore, compile, test);</code></pre>
 <pre data-label="Shell"><code>dotnet run build.cs                              <span class="c"># lists the targets</span>
 dotnet run build.cs -- test --configuration Debug</code></pre>
+
+    <!-- ===================================================== IsotopeBuild -->
+    <h2 id="isotopebuild"><code>IsotopeBuild</code></h2>
+<pre class="sig">public abstract class IsotopeBuild(string[] args)
+{
+    public IReadOnlyList&lt;string&gt; Args { get; }
+    public IReadOnlyList&lt;Target&gt; Targets { get; }
+    public Task&lt;int&gt; Run();
+    protected abstract IReadOnlyList&lt;Target&gt; Declare();
+    protected string Option(string fallback, [CallerMemberName] string name = "");
+    protected MissingParameter? Require(string name, out string value);
+}</pre>
+    <p>A build written as a class. Each method marked <a href="#target-attribute"><code>[Target]</code></a> is a target, and <a href="#after-attribute"><code>[After]</code></a> says what must succeed first. The class must be <code>partial</code>: while your build compiles, a source generator inside the <code>Isotope</code> package writes the other half of it. Nothing is looked up by reflection, so it also works as a Native AOT binary.</p>
+<pre data-label="Example"><code>return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration =&gt; Option("Release");                   <span class="c">// --configuration</span>
+
+    [Target]
+    Cmd Restore() =&gt; new("dotnet", "restore");
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() =&gt; new("dotnet", "build", "--no-restore", "-c", Configuration);
+
+    [Target, After(nameof(Compile))]
+    Cmd[] Pack() =&gt;                                              <span class="c">// one after the other</span>
+    [
+        new("dotnet", "pack", "src/Hello", "--no-build", "-c", Configuration),
+        new("dotnet", "pack", "src/Hello.Cli", "--no-build", "-c", Configuration),
+    ];
+
+    [Target, After(nameof(Compile))]
+    Step CheckReadme() =&gt;                                        <span class="c">// check-readme, plain C#</span>
+        File.Exists("README.md") ? new Ok() : new CheckFailed("README.md is missing");
+}</code></pre>
+<pre data-label="Shell"><code>dotnet run build.cs                              <span class="c"># lists the targets</span>
+dotnet run build.cs -- pack --configuration Debug</code></pre>
+<pre data-label="Output of the first command"><code>Targets:
+  restore
+  compile (depends on: restore)
+  pack (depends on: compile)
+  check-readme (depends on: compile)</code></pre>
+    <dl class="members">
+      <dt>IsotopeBuild(args)</dt>
+      <dd>Takes the program's arguments: target names, then options, as <a href="#params"><code>Params</code></a> reads them. <code>null</code> throws <code>ArgumentNullException</code>.</dd>
+      <dt>Args</dt>
+      <dd>The program's arguments.</dd>
+      <dt>Targets</dt>
+      <dd>The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of <a href="#target"><code>Target</code></a> is expected: <code>IsotopeMcp.Run(args, [.. build.Targets])</code> serves the build to an agent.</dd>
+      <dt>Run()</dt>
+      <dd>Runs the targets named in <code>Args</code>, exactly as <a href="#build-run"><code>Build.Run</code></a> does: same output, same exit codes, same Ctrl+C.</dd>
+      <dt>Option(fallback)</dt>
+      <dd>Reads the option named after the property that calls it. In the example, <code>Configuration</code> reads <code>--configuration</code>, else the environment variable <code>ISOTOPE_CONFIGURATION</code>, else gives <code>Release</code>. <code>ApiKey</code> would read <code>--api-key</code>. Give the name yourself to read another one: <code>Option("Release", "config")</code>.</dd>
+      <dt>Require(name, out value)</dt>
+      <dd>Reads an option the target cannot run without, with <a href="#params-require">the rules of <code>Params.Require</code></a>. Write the name as on the command line. See <a href="#isotopebuild-required">Required options</a>.</dd>
+      <dt>Declare()</dt>
+      <dd>Written by the generator. You neither write nor call it.</dd>
+    </dl>
+    <ul>
+      <li><strong>The class</strong> derives directly from <code>IsotopeBuild</code> and is <code>partial</code>. It may be in a namespace. It is not nested in another type, generic, abstract or <code>file</code>-local.</li>
+      <li><strong>One build per class.</strong> A program may hold several build classes; each one has its own targets.</li>
+      <li><strong>Do not name a target</strong> <code>Run</code>, <code>Targets</code>, <code>Args</code> or <code>Declare</code>: <code>IsotopeBuild</code> already uses these names, and the compiler warns you or refuses.</li>
+      <li><strong>Error CS0534</strong>, <em>does not implement inherited abstract member 'IsotopeBuild.Declare()'</em>, means the generator wrote nothing for the class. Either it did not run (see <a href="#isotopebuild-project">With <code>#:project</code></a>), or it found something it cannot use: the class is not as described above, a method has the wrong <a href="#target-attribute">shape</a>, two methods give the same target name, <code>[After]</code> names something that is not a target of the class, targets depend on each other in a loop, or there is no target at all.</li>
+      <li><strong>Strict analyzers</strong> (<code>AnalysisLevel</code> set to <code>latest-recommended</code>) may ask to make a target <code>static</code> (CA1822) or the class <code>sealed</code> (CA1852). Both work. To keep the short form, silence them with <code>#:property NoWarn=CA1822;CA1852</code>.</li>
+    </ul>
+
+    <h3 id="isotopebuild-required">Required options</h3>
+    <p>Ask for the option inside a target that returns a <a href="#step"><code>Step</code></a>. Without it, the target fails before it starts anything:</p>
+<pre data-label="Example"><code>return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    async Task&lt;Step&gt; Push(CancellationToken ct)
+    {
+        if (Require("api-key", out var key) is { } missing) return missing;
+        return await Sh.Run(new Cmd("dotnet", "nuget", "push", "a.nupkg", "--api-key", key), ct);
+    }
+}</code></pre>
+<pre data-label="Output"><code>FAIL   push: missing parameter 'api-key'</code></pre>
+
+    <h3 id="isotopebuild-project">With <code>#:project</code></h3>
+    <p><code>#:package</code> brings the generator along. <code>#:project</code> does not, so a build that references a clone of Isotope needs this file next to it. Replace <code>&lt;clone&gt;</code> with the path of your clone:</p>
+<pre data-label="Directory.Build.targets"><code>&lt;Project&gt;
+  &lt;ItemGroup Condition="'$(FileBasedProgram)' == 'true'"&gt;
+    &lt;ProjectReference Include="&lt;clone&gt;/src/Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" /&gt;
+  &lt;/ItemGroup&gt;
+&lt;/Project&gt;</code></pre>
+    <p>The condition keeps the file away from the ordinary projects in the same folder tree.</p>
+
+    <!-- ================================================= TargetAttribute -->
+    <h2 id="target-attribute"><code>[Target]</code></h2>
+<pre class="sig">[AttributeUsage(AttributeTargets.Method)]
+public sealed class TargetAttribute : Attribute;</pre>
+    <p>Makes a method of an <a href="#isotopebuild"><code>IsotopeBuild</code></a> class a target. The method takes nothing, or one <code>CancellationToken</code>: the run's token, cancelled by Ctrl+C. It may be <code>private</code>, <code>public</code> or <code>static</code>. What it returns decides what the target does:</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">What a target method may return</caption>
+        <thead><tr><th scope="col">Returns</th><th scope="col">The target</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#cmd"><code>Cmd</code></a></td><td>runs that command</td></tr>
+          <tr><td><code>Cmd[]</code></td><td>runs the commands one after the other and stops at the first that fails; an empty array fails with <code>no command to run</code></td></tr>
+          <tr><td><a href="#step"><code>Step</code></a></td><td>is done when the method returns; the step is its result</td></tr>
+          <tr><td><code>Task&lt;Step&gt;</code></td><td>is done when the task is; the step is its result</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The method runs only when its target does. An exception it throws is reported as <a href="#crashed"><code>Crashed</code></a>, as for any target.</p>
+    <p>The target's name is the method's name in lower case, with a dash between words. An acronym stays in one piece:</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Method names and target names</caption>
+        <thead><tr><th scope="col">Method</th><th scope="col">Target</th></tr></thead>
+        <tbody>
+          <tr><td><code>Restore</code></td><td><code>restore</code></td></tr>
+          <tr><td><code>CheckCoverage</code></td><td><code>check-coverage</code></td></tr>
+          <tr><td><code>TestAOT</code></td><td><code>test-aot</code></td></tr>
+          <tr><td><code>HTTPServer</code></td><td><code>http-server</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ================================================== AfterAttribute -->
+    <h2 id="after-attribute"><code>[After]</code></h2>
+<pre class="sig">[AttributeUsage(AttributeTargets.Method)]
+public sealed class AfterAttribute(params string[] targets) : Attribute
+{
+    public IReadOnlyList&lt;string&gt; Targets { get; }
+}</pre>
+    <p>Names the targets that must succeed before this one runs, by method name. Write them with <code>nameof</code>: the editor completes them, a rename follows, and a typo does not compile.</p>
+<pre data-label="Example"><code>return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Test() =&gt; new("dotnet", "test");
+
+    [Target]
+    Cmd Pack() =&gt; new("dotnet", "pack");
+
+    [Target, After(nameof(Test), nameof(Pack))]
+    Cmd Publish() =&gt; new("dotnet", "publish");
+}</code></pre>
+    <p>In a project that also uses TUnit, which has an <code>After</code> attribute of its own, write <code>[Isotope.After(...)]</code>.</p>
 
     <!-- =================================================== IsotopeMcp.Run -->
     <h2 id="isotopemcp-run"><code>IsotopeMcp.Run</code></h2>

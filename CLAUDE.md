@@ -7,7 +7,11 @@ static state, exceptions as control flow, and a single maintainer.
 ## Hard rules
 
 - **No reflection, no runtime code generation.** The library is `IsAotCompatible`; tests also run
-  as a Native AOT binary in CI. A trim/AOT warning fails the build.
+  as a Native AOT binary in CI. A trim/AOT warning fails the build. A compile-time source generator
+  is allowed: `src/Isotope.Generator` writes plain C# into the user's build class and ships inside the
+  Isotope package. Its pipeline carries plain values with value equality, never symbols. It stays on
+  `netstandard2.0` (every IDE can load it) and on the Roslyn version it names: built against a newer
+  Roslyn than the user's compiler, it is not loaded (CS9057), so Renovate leaves it alone.
 - **No mutable static state.** Pass context explicitly (`Params`, `CancellationToken`, ...).
 - **Expected failures are values, not exceptions.** Use C# 15 `union` types. Exceptions are only
   for bugs; the Executor converts an exception thrown by a user action into a `Crashed` outcome,
@@ -34,7 +38,7 @@ until its documentation is.
 - **Samples compile.** Every C# snippet in `docs/` and `README.md` matches the current API. Copy
   it from a passing test or check it with `dotnet run` on a file-based app before committing.
   `scripts/check-doc-snippets.sh` builds every complete one (a `#:package`/`#:project` block, an
-  html `Example` or `build.cs` block) with warnings as errors, and CI runs it. Other `csharp` and
+  html `Example` or `build.cs` block) with warnings as errors, build classes included, and CI runs it. Other `csharp` and
   html `C#` blocks are fragments: counted, not built.
 - **Code blocks stay plain text.** Never add highlighting markup to a `<pre>`: `assets/highlight.js`
   colours them at load, picking the language from `data-label`. A new page with code includes

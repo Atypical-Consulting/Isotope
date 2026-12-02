@@ -2,7 +2,7 @@
 
 # API reference
 
-Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.2.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.2.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj`.
+Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.2.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.2.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj`. A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
 
 ## `Target`
 
@@ -10,7 +10,7 @@ Every public type and member on `main`, all in the `Isotope` namespace except [`
 public sealed record Target(string Name, Func<CancellationToken, Task<Step>> Run, params IReadOnlyList<Target> DependsOn);
 ```
 
-A named unit of build work and the targets it depends on.
+A named unit of build work and the targets it depends on. In a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), you write methods instead and the generator makes these for you.
 
 - `string Name`: What you call the target. Names must be unique within a plan, ignoring case (see [`DuplicateTargetName`](https://atypical-consulting.github.io/Isotope/api.html#duplicatetargetname)).
 - `Func<CancellationToken, Task<Step>> Run`: The work. It receives the run's cancellation token and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). Return a value for every expected failure; an exception is treated as a bug and reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed) by the executor. Honouring the token by throwing `OperationCanceledException` (for example through `Task.Delay(delay, ct)`) is fine: once the run is cancelled, that is reported as [`Cancelled`](https://atypical-consulting.github.io/Isotope/api.html#cancelled), and so is the `AggregateException` a blocking `.Wait()` wraps it in.
@@ -143,6 +143,24 @@ static Step Gate(double percent, double threshold)
 }
 ```
 
+## `Cmd`
+
+```csharp
+public sealed record Cmd(string Tool, params IReadOnlyList<string> Args);
+```
+
+A command that is described but not started. Return it from a [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute) method, or pass it to [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd).
+
+- `string Tool`: The executable, looked up on `PATH`.
+- `IReadOnlyList<string> Args`: Its arguments, each passed unchanged. One argument per string: `new("dotnet", "build", "-c", "Release")`, never `new("dotnet", "build -c Release")`.
+
+```csharp title="Example"
+Cmd build = new("dotnet", "build", "-c", "Release");
+
+Console.WriteLine(build.Tool);       // dotnet
+Console.WriteLine(build.Args.Count); // 3
+```
+
 ## `Sh.Run`
 
 ```csharp
@@ -155,7 +173,7 @@ public static Task<Step> Run(
     TextWriter? output = null);
 ```
 
-Starts an external tool and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). It is the only way Isotope starts processes: there are no tool wrappers and no command string to quote. Member of the static class `Sh`.
+Starts an external tool and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). It is the only way Isotope starts processes: there are no tool wrappers and no command string to quote. Member of the static class `Sh`, with two shorter forms that take a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd).
 
 - `tool`: The executable, looked up on `PATH`.
 - `args`: The arguments, passed verbatim through `ProcessStartInfo.ArgumentList`.
@@ -201,6 +219,24 @@ Console.WriteLine(step switch
 // Capture the output instead of printing it.
 var log = new StringWriter();
 Step quiet = await Sh.Run("git", ["log", "-1", "--format=%s"], ct, workingDirectory: "../Isotope", output: log);
+```
+
+### `Sh.Run` with a `Cmd`
+
+```csharp
+public static Task<Step> Run(Cmd command, CancellationToken ct = default);
+public static Task<Step> Run(IReadOnlyList<Cmd> commands, CancellationToken ct = default);
+```
+
+Run one [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd), or several. One works as above, without `timeout`, `workingDirectory` and `output`: use the longer form when you need them. Several run one after the other, and the first that does not return `Ok` stops them and is the result. An empty list returns `CheckFailed("no command to run")`: a file pattern that matched nothing must not pass for success.
+
+```csharp title="Example"
+Step one = await Sh.Run(new Cmd("dotnet", "--version"));
+
+Step several = await Sh.Run([new Cmd("dotnet", "restore"), new Cmd("dotnet", "build", "--no-restore")]);
+
+Step none = await Sh.Run([]);
+Console.WriteLine(none.Value); // CheckFailed { Reason = no command to run }
 ```
 
 ## `Planner.Plan`
@@ -426,7 +462,7 @@ public sealed class Params
 }
 ```
 
-Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used.
+Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used. In a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), `Option` and `Require` read the same options for you.
 
 - `Params(args, environment)`: Parses `args`. `environment` reads an environment variable; it defaults to `Environment.GetEnvironmentVariable`. Pass your own, for example in a test.
 - `Targets`: Target names, in command-line order.
@@ -525,6 +561,168 @@ return await Build.Run(args, restore, compile, test);
 dotnet run build.cs                              # lists the targets
 dotnet run build.cs -- test --configuration Debug
 ```
+
+## `IsotopeBuild`
+
+```csharp
+public abstract class IsotopeBuild(string[] args)
+{
+    public IReadOnlyList<string> Args { get; }
+    public IReadOnlyList<Target> Targets { get; }
+    public Task<int> Run();
+    protected abstract IReadOnlyList<Target> Declare();
+    protected string Option(string fallback, [CallerMemberName] string name = "");
+    protected MissingParameter? Require(string name, out string value);
+}
+```
+
+A build written as a class. Each method marked [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute) is a target, and [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) says what must succeed first. The class must be `partial`: while your build compiles, a source generator inside the `Isotope` package writes the other half of it. Nothing is looked up by reflection, so it also works as a Native AOT binary.
+
+```csharp title="Example"
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration => Option("Release");                   // --configuration
+
+    [Target]
+    Cmd Restore() => new("dotnet", "restore");
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() => new("dotnet", "build", "--no-restore", "-c", Configuration);
+
+    [Target, After(nameof(Compile))]
+    Cmd[] Pack() =>                                              // one after the other
+    [
+        new("dotnet", "pack", "src/Hello", "--no-build", "-c", Configuration),
+        new("dotnet", "pack", "src/Hello.Cli", "--no-build", "-c", Configuration),
+    ];
+
+    [Target, After(nameof(Compile))]
+    Step CheckReadme() =>                                        // check-readme, plain C#
+        File.Exists("README.md") ? new Ok() : new CheckFailed("README.md is missing");
+}
+```
+
+```bash title="Shell"
+dotnet run build.cs                              # lists the targets
+dotnet run build.cs -- pack --configuration Debug
+```
+
+```text title="Output of the first command"
+Targets:
+  restore
+  compile (depends on: restore)
+  pack (depends on: compile)
+  check-readme (depends on: compile)
+```
+
+- `IsotopeBuild(args)`: Takes the program's arguments: target names, then options, as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads them. `null` throws `ArgumentNullException`.
+- `Args`: The program's arguments.
+- `Targets`: The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) is expected: `IsotopeMcp.Run(args, [.. build.Targets])` serves the build to an agent.
+- `Run()`: Runs the targets named in `Args`, exactly as [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run) does: same output, same exit codes, same Ctrl+C.
+- `Option(fallback)`: Reads the option named after the property that calls it. In the example, `Configuration` reads `--configuration`, else the environment variable `ISOTOPE_CONFIGURATION`, else gives `Release`. `ApiKey` would read `--api-key`. Give the name yourself to read another one: `Option("Release", "config")`.
+- `Require(name, out value)`: Reads an option the target cannot run without, with [the rules of `Params.Require`](https://atypical-consulting.github.io/Isotope/api.html#params-require). Write the name as on the command line. See [Required options](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-required).
+- `Declare()`: Written by the generator. You neither write nor call it.
+
+- **The class** derives directly from `IsotopeBuild` and is `partial`. It may be in a namespace. It is not nested in another type, generic, abstract or `file`-local.
+- **One build per class.** A program may hold several build classes; each one has its own targets.
+- **Do not name a target** `Run`, `Targets`, `Args` or `Declare`: `IsotopeBuild` already uses these names, and the compiler warns you or refuses.
+- **Error CS0534**, *does not implement inherited abstract member 'IsotopeBuild.Declare()'*, means the generator wrote nothing for the class. Either it did not run (see [With `#:project`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project)), or it found something it cannot use: the class is not as described above, a method has the wrong [shape](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), two methods give the same target name, `[After]` names something that is not a target of the class, targets depend on each other in a loop, or there is no target at all.
+- **Strict analyzers** (`AnalysisLevel` set to `latest-recommended`) may ask to make a target `static` (CA1822) or the class `sealed` (CA1852). Both work. To keep the short form, silence them with `#:property NoWarn=CA1822;CA1852`.
+
+### Required options
+
+Ask for the option inside a target that returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). Without it, the target fails before it starts anything:
+
+```csharp title="Example"
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    async Task<Step> Push(CancellationToken ct)
+    {
+        if (Require("api-key", out var key) is { } missing) return missing;
+        return await Sh.Run(new Cmd("dotnet", "nuget", "push", "a.nupkg", "--api-key", key), ct);
+    }
+}
+```
+
+```text title="Output"
+FAIL   push: missing parameter 'api-key'
+```
+
+### With `#:project`
+
+`#:package` brings the generator along. `#:project` does not, so a build that references a clone of Isotope needs this file next to it. Replace `<clone>` with the path of your clone:
+
+```text title="Directory.Build.targets"
+<Project>
+  <ItemGroup Condition="'$(FileBasedProgram)' == 'true'">
+    <ProjectReference Include="<clone>/src/Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>
+```
+
+The condition keeps the file away from the ordinary projects in the same folder tree.
+
+## `[Target]`
+
+```csharp
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class TargetAttribute : Attribute;
+```
+
+Makes a method of an [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild) class a target. The method takes nothing, or one `CancellationToken`: the run's token, cancelled by Ctrl+C. It may be `private`, `public` or `static`. What it returns decides what the target does:
+
+| Returns | The target |
+| --- | --- |
+| [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd) | runs that command |
+| `Cmd[]` | runs the commands one after the other and stops at the first that fails; an empty array fails with `no command to run` |
+| [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step) | is done when the method returns; the step is its result |
+| `Task<Step>` | is done when the task is; the step is its result |
+
+The method runs only when its target does. An exception it throws is reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed), as for any target.
+
+The target's name is the method's name in lower case, with a dash between words. An acronym stays in one piece:
+
+| Method | Target |
+| --- | --- |
+| `Restore` | `restore` |
+| `CheckCoverage` | `check-coverage` |
+| `TestAOT` | `test-aot` |
+| `HTTPServer` | `http-server` |
+
+## `[After]`
+
+```csharp
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class AfterAttribute(params string[] targets) : Attribute
+{
+    public IReadOnlyList<string> Targets { get; }
+}
+```
+
+Names the targets that must succeed before this one runs, by method name. Write them with `nameof`: the editor completes them, a rename follows, and a typo does not compile.
+
+```csharp title="Example"
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Test() => new("dotnet", "test");
+
+    [Target]
+    Cmd Pack() => new("dotnet", "pack");
+
+    [Target, After(nameof(Test), nameof(Pack))]
+    Cmd Publish() => new("dotnet", "publish");
+}
+```
+
+In a project that also uses TUnit, which has an `After` attribute of its own, write `[Isotope.After(...)]`.
 
 ## `IsotopeMcp.Run`
 
