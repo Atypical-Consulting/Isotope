@@ -440,4 +440,100 @@ public class ShScriptTests
 
         await Assert.That(step is ToolTimedOut).IsTrue();
     });
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_never_finds_a_script_planted_in_the_current_or_working_folder() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        var planted = Path.Combine(Environment.CurrentDirectory, name);
+        await File.WriteAllTextAsync(planted, "@exit /b 8\r\n");
+        try
+        {
+            await Script(folder, name, "@exit /b 9\r\n");
+            string[] spellings = [name, name.ToUpperInvariant(), $" {name} ", name + ".", name + " . "];
+
+            // A relative PATH entry is the current folder under another name; so is C:name.
+            await WithPath($".;{planted[..2]}", async () =>
+            {
+                foreach (var tool in (string[])[.. spellings, planted[..2] + name])
+                {
+                    foreach (var workingDirectory in (string?[])[folder, null])
+                    {
+                        var step = await Sh.Run(tool, [], workingDirectory: workingDirectory, output: TextWriter.Null);
+                        await Assert.That($"'{tool}' {Describe(step)}").IsEqualTo($"'{tool}' not found");
+                    }
+                }
+            });
+
+            // Once the real one is on PATH it runs, not the planted ones.
+            var real = Directory.CreateDirectory(Path.Combine(folder, "real")).FullName;
+            await Script(real, name, EchoAll);
+            await WithPath(real, async () =>
+            {
+                foreach (var tool in spellings)
+                {
+                    foreach (var workingDirectory in (string?[])[folder, null])
+                    {
+                        using var output = new StringWriter();
+                        var step = await Sh.Run(tool, ["a=b"], workingDirectory: workingDirectory, output: output);
+                        await Assert.That($"'{tool}' {Describe(step)} {Lines(output)}").IsEqualTo($"'{tool}' failed 7 [a=b]\n");
+                    }
+                }
+            });
+        }
+        finally
+        {
+            File.Delete(planted);
+        }
+    });
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_with_a_folder_part_still_starts_a_script_in_the_current_folder() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        var here = Path.Combine(Environment.CurrentDirectory, name);
+        await File.WriteAllTextAsync(here, "@exit /b 8\r\n");
+        try
+        {
+            // The one on PATH must not win over an explicit path.
+            await Script(folder, name, "@exit /b 9\r\n");
+            await WithPath(folder, async () =>
+            {
+                foreach (var tool in (string[])["./" + name, @".\" + name, @"sub\..\" + name, here])
+                {
+                    await Assert.That($"{tool} {Describe(await Sh.Run(tool, [], output: TextWriter.Null))}").IsEqualTo($"{tool} failed 8");
+                }
+            });
+        }
+        finally
+        {
+            File.Delete(here);
+        }
+    });
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_found_in_a_folder_cmd_could_expand_is_refused() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        await Script(folder, name, EchoAll);
+
+        await WithPath(folder, async () =>
+            await Assert.That(Describe(await Sh.Run(name, [], output: TextWriter.Null))).IsEqualTo("refused"));
+    }, "a%OS%b");
+
+    [Test]
+    [NotInParallel("PATH")]
+    public Task Run_full_name_takes_the_first_one_on_the_path_even_in_a_quoted_folder() => InFolder(async folder =>
+    {
+        var name = $"isotope-{Guid.NewGuid():N}.cmd";
+        var later = Directory.CreateDirectory(Path.Combine(folder, "later")).FullName;
+        await Script(folder, name, EchoAll);
+        await Script(later, name, "@exit /b 9\r\n");
+
+        await WithPath($"\"{folder}\";{later}", async () =>
+            await Assert.That(Describe(await Sh.Run(name, [], output: TextWriter.Null))).IsEqualTo("failed 7"));
+    });
 }
