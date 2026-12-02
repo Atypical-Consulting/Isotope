@@ -13,7 +13,8 @@ using Isotope.Mcp;
 //   read-stdin          read stdin to EOF, print "eof"
 //   cwd                 print the current directory
 //   touch <path>        create an empty file
-//   mcp                 serve targets a <- b over MCP stdio (IsotopeMcp.Run) while spamming Console.Out (McpTests)
+//   mcp                 serve targets a <- b and a failing one over MCP stdio (IsotopeMcp.Run) while spamming Console.Out (McpTests)
+//   build <name>        run a target of a build class: `fails` (BuildTests)
 static int Int(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
 switch (args[0])
@@ -59,6 +60,8 @@ switch (args[0])
     case "touch":
         File.WriteAllText(args[1], "");
         return 0;
+    case "build":
+        return new FailingBuild(args[1..]).Run().GetAwaiter().GetResult();
     case "mcp":
         return Mcp().GetAwaiter().GetResult();
     default:
@@ -84,5 +87,12 @@ static async Task<int> Mcp()
     });
     var a = new Target("a", _ => Task.FromResult<Step>(new Ok()));
     // Upper case: --mcp is an option, read ignoring case like every other.
-    return await IsotopeMcp.Run(["--MCP"], a, new Target("b", _ => Task.FromResult<Step>(new Ok()), a));
+    return await IsotopeMcp.Run(["--MCP"], a, new Target("b", _ => Task.FromResult<Step>(new Ok()), a),
+        new Target("fails", _ => Task.FromResult<Step>(new CheckFailed("no"))));
+}
+
+// Declared by hand: the generator is not referenced here.
+sealed class FailingBuild(string[] args) : IsotopeBuild(args)
+{
+    protected override IReadOnlyList<Target> Declare() => [new("fails", _ => Task.FromResult<Step>(new CheckFailed("no")))];
 }
