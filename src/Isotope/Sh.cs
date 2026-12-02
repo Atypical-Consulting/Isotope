@@ -59,7 +59,8 @@ public static partial class Sh
     /// So <c>artifacts/bin/app</c> finds <c>app.exe</c>. Only then <c>.bat</c> and <c>.cmd</c> are tried, as
     /// a path or in the <c>PATH</c> folders, never in the current one: <c>npm</c> finds <c>npm.cmd</c>.
     /// <c>npm.cmd</c> in full is also looked up in the absolute <c>PATH</c> folders only. Write <c>./x.cmd</c> for a
-    /// script in the current folder, and a full path when you set <paramref name="workingDirectory"/>.
+    /// script in the current folder: a relative path never means <paramref name="workingDirectory"/>. No script
+    /// starts in a network folder, where <c>cmd.exe</c> would move to <c>C:\Windows</c>: that is a <see cref="CheckFailed"/> too.
     /// A script runs through <c>cmd.exe</c>, which reads its arguments again, so one it could run or expand
     /// (<c>" &amp; | &lt; &gt; ^ % ! ( )</c> or a control character) starts nothing and returns
     /// <see cref="CheckFailed"/>. A script named without its extension takes only ASCII letters, digits, spaces
@@ -163,13 +164,13 @@ public static partial class Sh
             }
         }
 
-        // cmd.exe looks for a script's short name a second time, starting in workingDirectory: only a full path
-        // runs the one on PATH, and never one that a checked-out repository planted.
-        var bareScript = OperatingSystem.IsWindows() && !IsPath(tool) && IsScript(tool);
-        if (bareScript || !Started(tool))
+        // cmd.exe reads a script's name a second time, from workingDirectory: only a full path makes it run the
+        // file found here, and never one that a checked-out repository planted.
+        var script = OperatingSystem.IsWindows() && IsScript(tool);
+        if (script || !Started(tool))
         {
-            var found = bareScript ? FindScriptOnPath(tool) : OperatingSystem.IsWindows() ? FindWithPathExt(tool) : null;
-            if (found is not null && RefuseScript(found, args, workingDirectory, namedInFull: bareScript) is { } unsafeFound)
+            var found = script ? FindScript(tool) : OperatingSystem.IsWindows() ? FindWithPathExt(tool) : null;
+            if (found is not null && RefuseScript(found, args, workingDirectory, namedInFull: script) is { } unsafeFound)
             {
                 return unsafeFound;
             }
@@ -294,7 +295,7 @@ public static partial class Sh
         }
 
         // cmd.exe cannot start in a network folder: it warns, then runs the script in C:\Windows instead.
-        if (!namedInFull && Path.GetFullPath(workingDirectory ?? Environment.CurrentDirectory).StartsWith(@"\\", StringComparison.Ordinal))
+        if (Path.GetFullPath(workingDirectory ?? Environment.CurrentDirectory).StartsWith(@"\\", StringComparison.Ordinal))
         {
             return new($"'{tool}' was not started: cmd.exe cannot run it in a folder that starts with \\\\");
         }
@@ -324,11 +325,16 @@ public static partial class Sh
         .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(folder => folder.Trim('"'));
 
-    // For a script named in full, as FindWithPathExt does for `npm`. Trimmed as ProcessStartInfo does.
-    static string? FindScriptOnPath(string tool) => PathFolders()
-        .Select(folder => Path.Combine(folder, tool.Trim()))
-        .Where(Path.IsPathFullyQualified)
-        .FirstOrDefault(File.Exists) is { } found ? Path.GetFullPath(found) : null;
+    // For a script named in full, as FindWithPathExt does for `npm` and `sub\x`: a name in the PATH folders, a path
+    // in the current folder. CreateProcess starts there too, not in workingDirectory. Trimmed as ProcessStartInfo does.
+    static string? FindScript(string tool)
+    {
+        var name = tool.Trim();
+        IEnumerable<string> candidates = IsPath(name)
+            ? [name]
+            : PathFolders().Select(folder => Path.Combine(folder, name)).Where(Path.IsPathFullyQualified);
+        return candidates.FirstOrDefault(File.Exists) is { } found ? Path.GetFullPath(found) : null;
+    }
 
     // CreateProcess appends .exe only to a bare name with no dot (Isotope.Tests has one) and never tries .com.
     // Asked only once the tool is not found as given, so a tool that starts today keeps its search order.
