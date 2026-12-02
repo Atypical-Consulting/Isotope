@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Isotope/Isotope.csproj" />
+    <Project Path="src/Isotope.Generator/Isotope.Generator.csproj" />
     <Project Path="src/Isotope.Mcp/Isotope.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">

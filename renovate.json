@@ -13,6 +13,13 @@
         "*"
       ],
       "commitMessagePrefix": "deps:"
+    },
+    {
+      "description": "Isotope.Generator stays on the Roslyn version it names: a generator built against a newer Roslyn than the user's compiler is not loaded (CS9057), and every class-based build would stop compiling (#81).",
+      "matchPackageNames": [
+        "Microsoft.CodeAnalysis.CSharp"
+      ],
+      "enabled": false
     }
   ]
 }
