@@ -122,6 +122,8 @@ In CI every job starts cold, so that first run prints nothing while it restores 
   run: dotnet run build.cs -- test pack
 ```
 
+When a target fails on GitHub Actions, the run's page and the pull request's checks show an error with the target's name and its `FAIL` or `CRASH` line, so you do not have to open the log to see which one it was. There is nothing to turn on. It needs a version newer than 0.2.0.
+
 | Exit code | When |
 | --- | --- |
 | `0` | every target succeeded, or there were no arguments (the target list) |

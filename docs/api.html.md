@@ -537,6 +537,7 @@ The entry point of a build program: resolves the target names in `args`, plans t
 - **Target names** come from `args` as `Params` reads them (names first, options after, and everything after a bare `--`). They match, ignoring case, any target passed to `Run` or reachable through `DependsOn`.
 - **No arguments** prints the targets, dependencies first, and returns `0`.
 - **Output**: the target list and the summary lines go to standard output, `error:` lines to standard error.
+- **On GitHub Actions** (the environment variable `GITHUB_ACTIONS` is `true`), the summary is followed by one `::error` line on standard output per target that failed or crashed, and GitHub shows it as an error on the run's page: `::error title=test::FAIL test: dotnet exited with code 1`. Skipped and cancelled targets get none: they are not the cause, and GitHub shows at most 10 errors per step. Anywhere else the output has no such line, and `Reporter.Write` never writes one.
 - **Errors before running** print one `error:` line to standard error and return `2`, running nothing: an unknown target name, two targets with the same name, or options with no target name (which also prints the target list, to standard output). With output redirected, as in `dotnet run build.cs -- deploy > build.log`, the reason still reaches the terminal.
 - **Ctrl+C** cancels the run: targets not yet started are reported `CANCEL`, running ones receive the cancelled token. A second Ctrl+C ends the process at once.
 
