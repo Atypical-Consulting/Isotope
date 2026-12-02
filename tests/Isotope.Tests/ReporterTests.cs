@@ -151,4 +151,10 @@ public class ReporterTests
         await Assert.That(output).IsEqualTo("");
         await Assert.That(code).IsEqualTo(0);
     }
+
+    // Only Build.Run on GitHub Actions changes them: an MCP client also reads this text.
+    [Test]
+    public async Task Write_leaves_the_orders_of_a_tool_unchanged() =>
+        await Assert.That(Write(Report("test", new ToolFailed("dotnet", 1, "::warning::a\n##[error]b"))).Output)
+            .IsEqualTo("FAIL   test: dotnet exited with code 1\n    ::warning::a\n    ##[error]b\n");
 }
