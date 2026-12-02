@@ -172,13 +172,17 @@
 
     <!-- ============================================================ Target -->
     <h2 id="target"><code>Target</code></h2>
-<pre class="sig">public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn);</pre>
+<pre class="sig">public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn);
+
+public Target(string Name, Func&lt;CancellationToken, Step&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn); // synchronous work</pre>
     <p>A named unit of build work and the targets it depends on. In a <a href="#isotopebuild">build class</a>, you write methods instead and the generator makes these for you.</p>
     <dl class="members">
       <dt>string Name</dt>
       <dd>What you call the target. Names must be unique within a plan, ignoring case (see <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>).</dd>
       <dt>Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run</dt>
       <dd>The work. It receives the run's cancellation token and returns a <a href="#step"><code>Step</code></a>. Return a value for every expected failure; an exception is treated as a bug and reported as <a href="#crashed"><code>Crashed</code></a> by the executor. Honouring the token by throwing <code>OperationCanceledException</code> (for example through <code>Task.Delay(delay, ct)</code>) is fine: once the run is cancelled, that is reported as <a href="#cancelled"><code>Cancelled</code></a>, and so is the <code>AggregateException</code> a blocking <code>.Wait()</code> wraps it in.</dd>
+      <dt>Target(string Name, Func&lt;CancellationToken, Step&gt; Run, ...)</dt>
+      <dd>For work that has nothing to <code>await</code>: return the <code>Step</code> itself, with no <code>Task.FromResult</code>. The work runs when the target runs, not when it is built, and <code>Run</code> still returns a <code>Task&lt;Step&gt;</code>. Exceptions and cancellation follow the same rules. A call that fits both constructors, such as <code>ct =&gt; throw ...</code>, uses the first one.</dd>
       <dt>IReadOnlyList&lt;Target&gt; DependsOn</dt>
       <dd>The targets that must succeed before this one runs. They are references, not names, so a typo does not compile. The target keeps a read-only copy, taken when it is built or set through <code>with</code>: changing the array you passed in afterwards changes nothing. So a target can only depend on targets that already exist, and no dependency cycle can be built. <code>null</code> throws <code>ArgumentNullException</code>. Each target holds its own list, which record equality compares by reference, so compare targets by reference rather than with <code>==</code>. Changed from earlier builds: <code>DependsOn</code> was the caller's own <code>Target[]</code>, a loop could be made by writing into that array, and <code>Planner.Plan</code> reported it as <code>DependencyCycle</code>. That type is gone from <code>PlanResult</code>; use <code>.Count</code> where you used <code>.Length</code>.</dd>
     </dl>
@@ -188,11 +192,13 @@ Target compile = new("compile", async ct =&gt;
     await Task.Delay(100, ct);
     return new Ok();
 }, restore);
+Target stamp = new("stamp", ct =&gt; new Ok()); <span class="c">// synchronous</span>
 
 Console.WriteLine(compile.Name);              <span class="c">// compile</span>
 Console.WriteLine(compile.DependsOn[0].Name); <span class="c">// restore</span>
 Step step = await compile.Run(CancellationToken.None);
-Console.WriteLine(step.Value);                <span class="c">// Ok { }</span></code></pre>
+Console.WriteLine(step.Value);                <span class="c">// Ok { }</span>
+Console.WriteLine((await stamp.Run(default)).Value); <span class="c">// Ok { }</span></code></pre>
 
     <!-- ============================================================== Step -->
     <h2 id="step"><code>Step</code></h2>

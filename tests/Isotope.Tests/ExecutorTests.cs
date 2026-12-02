@@ -422,4 +422,59 @@ public class ExecutorTests
         await Assert.That(Shape(reports)).IsEqualTo("coverage:CheckFailed, pack:Skipped");
         await Assert.That((OutcomeOf(reports, "coverage").Value as CheckFailed)?.Reason).IsEqualTo("Coverage 92.85% is below the 95% threshold");
     }
+
+    [Test]
+    public async Task Run_synchronous_work_is_reported_like_a_Task_and_runs_only_with_the_target()
+    {
+        var error = new InvalidOperationException("boom");
+        var ran = 0;
+        var ok = new Target("ok", _ => new Ok());
+        var check = new Target(Name: "check", Run: _ => new CheckFailed("x"), DependsOn: [ok]);
+        var boom = new Target("boom", _ => { ran++; return ran > 0 ? throw error : new Ok(); });
+        var group = new Target("group", Work);
+        var choice = new Target("choice", _ => { if (ran < 0) return new CheckFailed("x"); return new Ok(); });
+
+        await Assert.That(ran).IsEqualTo(0);
+
+        var reports = await RunReports(check, boom, group, choice);
+
+        await Assert.That(Shape(reports)).IsEqualTo("ok:Succeeded, boom:Crashed, group:Succeeded, choice:Succeeded, check:CheckFailed");
+        await Assert.That((OutcomeOf(reports, "check").Value as CheckFailed)?.Reason).IsEqualTo("x");
+        await Assert.That((OutcomeOf(reports, "boom").Value as Crashed)?.Error).IsSameReferenceAs(error);
+        await Assert.That(ran).IsEqualTo(1);
+
+        static Step Work(CancellationToken ct) => new Ok();
+    }
+
+    [Test]
+    public async Task Target_with_synchronous_work_keeps_with_and_equality()
+    {
+        var ok = T("ok");
+        var target = new Target("a", _ => new Ok(), ok);
+
+        var renamed = target with { Name = "b" };
+        var asynchronous = target with { Run = _ => Task.FromResult<Step>(new CheckFailed("x")) };
+
+        await Assert.That(target with { }).IsEqualTo(target);
+        await Assert.That(renamed).IsNotEqualTo(target);
+        await Assert.That(renamed.DependsOn.Single()).IsSameReferenceAs(ok);
+        await Assert.That((await renamed.Run(CancellationToken.None)).Value).IsEqualTo(new Ok());
+        await Assert.That((await asynchronous.Run(CancellationToken.None)).Value).IsEqualTo(new CheckFailed("x"));
+    }
+
+    [Test]
+    public async Task Run_synchronous_work_that_throws_for_a_cancelled_run_is_Cancelled()
+    {
+        using var cts = new CancellationTokenSource();
+        var stamp = new Target("stamp", ct =>
+        {
+            cts.Cancel();
+            ct.ThrowIfCancellationRequested();
+            return new Ok();
+        });
+
+        var reports = await Executor.Run(PlanOf(stamp), cts.Token);
+
+        await Assert.That(Shape(reports)).IsEqualTo("stamp:Cancelled");
+    }
 }
