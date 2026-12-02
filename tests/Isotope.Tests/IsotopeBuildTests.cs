@@ -33,6 +33,9 @@ sealed partial class NamesBuild(string[] args) : IsotopeBuild(args)
     [Target]
     Step Net11Build() => new Ok();
 
+    [Target]
+    Step Pack_Core() => new Ok();
+
     public Step NotATarget() => new Ok();
 }
 
@@ -155,7 +158,7 @@ public class IsotopeBuildTests
     [Test]
     public async Task Method_name_becomes_kebab_case()
     {
-        await Assert.That(Names(new NamesBuild([]))).IsEqualTo("restore compile check-coverage test-aot http-server net11-build");
+        await Assert.That(Names(new NamesBuild([]))).IsEqualTo("restore compile check-coverage test-aot http-server net11-build pack_core");
     }
 
     [Test]
@@ -256,6 +259,21 @@ public class IsotopeBuildTests
         var reports = await Crashes("throws-before-the-command");
 
         await Assert.That(reports).IsEqualTo("no command");
+    }
+
+    [Test]
+    [Arguments("one")]
+    [Arguments("several")]
+    public async Task Cmd_target_passes_the_token_to_its_command(string name)
+    {
+        // Target.Run directly: Build.Run would not start the target once its token is cancelled.
+        var target = new CmdsBuild([], "").Targets.Single(t => t.Name == name);
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        var step = await target.Run(cts.Token);
+
+        await Assert.That(step.Value is Cancelled).IsTrue();
     }
 
     static async Task<string> Crashes(string name)

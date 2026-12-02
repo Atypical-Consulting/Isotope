@@ -204,6 +204,11 @@ public static class Sh
     public static async Task<Step> Run(IReadOnlyList<Cmd> commands, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(commands);
+        if (ct.IsCancellationRequested)
+        {
+            return new Cancelled();
+        }
+
         foreach (var command in commands)
         {
             var step = await Run(command, ct).ConfigureAwait(false);

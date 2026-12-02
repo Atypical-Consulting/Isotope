@@ -25,7 +25,8 @@ fail() { echo "FAIL   $1"; [ -f "$work/log" ] && sed 's/^/       /' "$work/log";
 
 entries=$(unzip -Z1 "$nupkg") || fail "cannot read $nupkg"
 grep -qx 'analyzers/dotnet/cs/Isotope.Generator.dll' <<<"$entries" || fail "the generator is not in $nupkg"
-if unzip -p "$nupkg" Isotope.nuspec | grep -q '<dependency '; then fail "the package has a dependency"; fi
+nuspec=$(unzip -p "$nupkg" Isotope.nuspec) || fail "cannot read the nuspec of $nupkg"
+if grep -q '<dependency ' <<<"$nuspec"; then fail "the package has a dependency"; fi
 
 # Isotope comes from the feed only; the Native AOT compiler and runtime from nuget.org.
 cat > "$app/nuget.config" <<XML
@@ -36,7 +37,7 @@ cat > "$app/nuget.config" <<XML
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="Isotope" /></packageSource>
+    <packageSource key="local"><package pattern="Isotope" /><package pattern="Isotope.Mcp" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -79,3 +80,12 @@ run 0 "dotnet publish" dotnet publish build.cs -o out
 # A JIT publish would leave the managed DLL beside the launcher.
 [ ! -f out/build.dll ] || fail "the publish is not Native AOT"
 check "Native AOT" ./out/build
+
+# Isotope.Mcp alone brings Isotope in, and the generator with it. The nuspec of a package that depends on
+# Isotope says exclude="Analyzers", yet the SDK loads the generator: this fails the day it stops.
+[ -f "$feed/Isotope.Mcp.$version.nupkg" ] || fail "no Isotope.Mcp.$version.nupkg in $feed"
+sed -e 's/^#:package Isotope@/#:package Isotope.Mcp@/' -e 's/^using Isotope;/using Isotope; using Isotope.Mcp;/' \
+  -e 's/^return .*/var build = new PackageBuild(args); return await IsotopeMcp.Run(args, [.. build.Targets]);/' \
+  build.cs > mcp.cs
+run 0 "dotnet build with Isotope.Mcp alone" dotnet build mcp.cs
+check "Isotope.Mcp alone" dotnet run mcp.cs --

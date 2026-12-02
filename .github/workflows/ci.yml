@@ -89,6 +89,10 @@ jobs:
           fi
           grep -qx "FAIL   $fixtures/bad.md:3" "$RUNNER_TEMP/bad.log"
           grep -qx "FAIL   $fixtures/bad.md:13" "$RUNNER_TEMP/bad.log"
+          # Build classes the generator refuses: unknown target, loop, subclass of a build class (#81).
+          grep -qx "FAIL   $fixtures/bad.md:22" "$RUNNER_TEMP/bad.log"
+          grep -qx "FAIL   $fixtures/bad.md:37" "$RUNNER_TEMP/bad.log"
+          grep -qx "FAIL   $fixtures/bad.md:55" "$RUNNER_TEMP/bad.log"
           grep -qx "FAIL   $fixtures/bad.html:2" "$RUNNER_TEMP/bad.log"
       # Every `Isotope*@<version>` pin in the docs equals <Version> (#72). The docs-pins job of
       # release-please.yml updates them on the release PR. The fixtures pin an old version on purpose:

@@ -338,6 +338,25 @@ public class ShTests
     }
 
     [Test]
+    public async Task Cmd_args_are_copied()
+    {
+        var args = new List<string> { "exit", "0" };
+        var first = new Cmd(Child, args);
+        var second = first with { Args = args };
+
+        args[1] = "3";
+
+        await Assert.That(first.Args[1]).IsEqualTo("0");
+        await Assert.That(second.Args[1]).IsEqualTo("0");
+    }
+
+    [Test]
+    public async Task Cmd_null_args_throw()
+    {
+        await Assert.That(() => new Cmd(Child, (IReadOnlyList<string>)null!)).Throws<ArgumentNullException>();
+    }
+
+    [Test]
     public async Task Run_cmds_stops_at_first_failure()
     {
         var first = Path.Combine(AppContext.BaseDirectory, $"touch-{Guid.NewGuid():N}");
@@ -381,5 +400,6 @@ public class ShTests
 
         await Assert.That(Describe(await Sh.Run(new Cmd(Child, "exit", "0"), cts.Token))).IsEqualTo("cancelled");
         await Assert.That(Describe(await Sh.Run([new Cmd(Child, "exit", "0")], cts.Token))).IsEqualTo("cancelled");
+        await Assert.That(Describe(await Sh.Run([], cts.Token))).IsEqualTo("cancelled");
     }
 }

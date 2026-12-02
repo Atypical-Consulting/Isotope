@@ -28,8 +28,10 @@ public sealed class BuildGenerator : IIncrementalGenerator
         // equal TargetMethod, so nothing after this step runs again while the user types.
         var methods = context.SyntaxProvider.ForAttributeWithMetadataName(
             "Isotope.TargetAttribute",
-            static (node, _) => node is MethodDeclarationSyntax,
-            static (found, _) => Read((IMethodSymbol)found.TargetSymbol, (MethodDeclarationSyntax)found.TargetNode));
+            static (_, _) => true,
+            static (found, _) => found.TargetSymbol is IMethodSymbol method ? Read(method, found.TargetNode) : null)
+            .Where(static target => target is not null)
+            .Select(static (target, _) => target!);
 
         context.RegisterSourceOutput(methods.Collect(), static (output, all) =>
         {
@@ -49,19 +51,25 @@ public sealed class BuildGenerator : IIncrementalGenerator
         });
     }
 
-    static TargetMethod Read(IMethodSymbol method, MethodDeclarationSyntax syntax)
+    // Null when the type cannot be a build class: its methods must not be mixed with those of a build
+    // class of the same short name.
+    static TargetMethod? Read(IMethodSymbol method, SyntaxNode syntax)
     {
         var type = method.ContainingType;
+        if (!IsBuildClass(type, syntax))
+            return null;
+
         var ns = type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString(Plain);
         var after = After(method);
-        var call = IsBuildClass(type, syntax) && after is not null ? Call(method) : null;
+        // [Target] also compiles on an accessor, an operator, a local function or a lambda.
+        var call = syntax is MethodDeclarationSyntax && after is not null ? Call(method) : null;
         return new TargetMethod(ns, type.Name, method.Name, call, after ?? []);
     }
 
     // What the generated half can extend: nothing can be added to a class that is not partial, and
     // nested, generic, abstract and file-local classes are not supported.
-    static bool IsBuildClass(INamedTypeSymbol type, MethodDeclarationSyntax syntax) =>
-        syntax.Parent is ClassDeclarationSyntax declaration
+    static bool IsBuildClass(INamedTypeSymbol type, SyntaxNode syntax) =>
+        syntax.FirstAncestorOrSelf<TypeDeclarationSyntax>() is ClassDeclarationSyntax declaration
         && declaration.Modifiers.Any(SyntaxKind.PartialKeyword)
         && type is { ContainingType: null, IsGenericType: false, IsAbstract: false, IsFileLocal: false }
         && type.BaseType?.ToDisplayString(Plain) == "Isotope.IsotopeBuild";
@@ -76,7 +84,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
         if (attribute.ConstructorArguments is not { Length: 1 } arguments || arguments[0] is not { Kind: TypedConstantKind.Array, IsNull: false })
             return null;
 
-        var names = arguments[0].Values.Select(value => value.Value as string).ToList();
+        var names = arguments[0].Values.Select(value => value.Kind == TypedConstantKind.Primitive ? value.Value as string : null).ToList();
         return names.Contains(null) ? null : [.. names.Distinct().Select(name => name!)];
     }
 
@@ -137,7 +145,8 @@ public sealed class BuildGenerator : IIncrementalGenerator
         // `@` before every user name: any of them may be a keyword.
         if (ns.Length > 0)
             source.Append("namespace @").Append(ns.Replace(".", ".@")).Append(";\n\n");
-        source.Append("partial class @").Append(name).Append("\n{\n")
+        // Sealed: a class deriving from a build class would keep the list written here, without its own targets.
+        source.Append("sealed partial class @").Append(name).Append("\n{\n")
             .Append("    protected override global::System.Collections.Generic.IReadOnlyList<global::Isotope.Target> Declare()\n    {\n");
 
         for (var i = 0; i < targets.Count; i++)

@@ -152,7 +152,7 @@ public sealed record Cmd(string Tool, params IReadOnlyList<string> Args);
 A command that is described but not started. Return it from a [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute) method, or pass it to [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd).
 
 - `string Tool`: The executable, looked up on `PATH`.
-- `IReadOnlyList<string> Args`: Its arguments, each passed unchanged. One argument per string: `new("dotnet", "build", "-c", "Release")`, never `new("dotnet", "build -c Release")`.
+- `IReadOnlyList<string> Args`: Its arguments, each passed unchanged. One argument per string: `new("dotnet", "build", "-c", "Release")`, never `new("dotnet", "build -c Release")`. The command keeps a read-only copy of the list you pass, and `null` throws `ArgumentNullException`.
 
 ```csharp title="Example"
 Cmd build = new("dotnet", "build", "-c", "Release");
@@ -621,15 +621,16 @@ Targets:
 - `Args`: The program's arguments.
 - `Targets`: The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) is expected: `IsotopeMcp.Run(args, [.. build.Targets])` serves the build to an agent.
 - `Run()`: Runs the targets named in `Args`, exactly as [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run) does: same output, same exit codes, same Ctrl+C.
-- `Option(fallback)`: Reads the option named after the property that calls it. In the example, `Configuration` reads `--configuration`, else the environment variable `ISOTOPE_CONFIGURATION`, else gives `Release`. `ApiKey` would read `--api-key`. Give the name yourself to read another one: `Option("Release", "config")`.
+- `Option(fallback)`: Reads the option named after the property that calls it. In the example, `Configuration` reads `--configuration`, else the environment variable `ISOTOPE_CONFIGURATION`, else gives `Release`. `ApiKey` would read `--api-key`. Anywhere other than in a property, give the name yourself: `Option("Release", "configuration")`.
 - `Require(name, out value)`: Reads an option the target cannot run without, with [the rules of `Params.Require`](https://atypical-consulting.github.io/Isotope/api.html#params-require). Write the name as on the command line. See [Required options](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-required).
 - `Declare()`: Written by the generator. You neither write nor call it.
 
-- **The class** derives directly from `IsotopeBuild` and is `partial`. It may be in a namespace. It is not nested in another type, generic, abstract or `file`-local.
+- **The class** derives directly from `IsotopeBuild` and is `partial`. It may be in a namespace. It is not nested in another type, generic, abstract or `file`-local, and no class can derive from it: the generator makes it `sealed`.
 - **One build per class.** A program may hold several build classes; each one has its own targets.
 - **Do not name a target** `Run`, `Targets`, `Args` or `Declare`: `IsotopeBuild` already uses these names, and the compiler warns you or refuses.
 - **Error CS0534**, *does not implement inherited abstract member 'IsotopeBuild.Declare()'*, means the generator wrote nothing for the class. Either it did not run (see [With `#:project`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project)), or it found something it cannot use: the class is not as described above, a method has the wrong [shape](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), two methods give the same target name, `[After]` names something that is not a target of the class, targets depend on each other in a loop, or there is no target at all.
-- **Strict analyzers** (`AnalysisLevel` set to `latest-recommended`) may ask to make a target `static` (CA1822) or the class `sealed` (CA1852). Both work. To keep the short form, silence them with `#:property NoWarn=CA1822;CA1852`.
+- **Strict analyzers** (`AnalysisLevel` set to `latest-recommended`) may ask to make a target `static` (CA1822). That works. To keep the short form, silence it with `#:property NoWarn=CA1822`.
+- **A method with `[After]` but no `[Target]`** is an ordinary method: it is left out of the build without a message. So is `[Target]` in a class that does not derive from `IsotopeBuild`.
 
 ### Required options
 
@@ -685,7 +686,7 @@ Makes a method of an [`IsotopeBuild`](https://atypical-consulting.github.io/Isot
 
 The method runs only when its target does. An exception it throws is reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed), as for any target.
 
-The target's name is the method's name in lower case, with a dash between words. An acronym stays in one piece:
+The target's name is the method's name in lower case, with a dash between words. An acronym stays in one piece, and an underscore stays an underscore:
 
 | Method | Target |
 | --- | --- |
@@ -693,6 +694,7 @@ The target's name is the method's name in lower case, with a dash between words.
 | `CheckCoverage` | `check-coverage` |
 | `TestAOT` | `test-aot` |
 | `HTTPServer` | `http-server` |
+| `Pack_Core` | `pack_core` |
 
 ## `[After]`
 

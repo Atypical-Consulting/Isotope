@@ -14,8 +14,8 @@ public abstract class IsotopeBuild(string[] args)
     /// <summary>Written by the generator: one <see cref="Target"/> per <see cref="TargetAttribute"/> method.</summary>
     protected abstract IReadOnlyList<Target> Declare();
 
-    /// <summary>The targets of the class, dependencies first. Reading them runs no target.</summary>
-    public IReadOnlyList<Target> Targets => field ??= Declare();
+    /// <summary>The targets of the class, dependencies first: always the same list. Reading it runs no target.</summary>
+    public IReadOnlyList<Target> Targets => LazyInitializer.EnsureInitialized(ref field, Declare);
 
     /// <summary>The program's arguments.</summary>
     public IReadOnlyList<string> Args { get; } = [.. args];
@@ -31,7 +31,9 @@ public abstract class IsotopeBuild(string[] args)
     /// <c>--configuration</c>, else <c>ISOTOPE_CONFIGURATION</c>), else <paramref name="fallback"/>.
     /// </summary>
     /// <param name="fallback">The value when the option and its environment variable have none.</param>
-    /// <param name="name">Filled by the compiler with the name of the calling property or method.</param>
+    /// <param name="name">
+    /// Filled by the compiler with the name of the calling property. Pass it when calling from anywhere else.
+    /// </param>
     protected string Option(string fallback, [CallerMemberName] string name = "")
     {
         ArgumentNullException.ThrowIfNull(name);

@@ -32,8 +32,8 @@ The directive alone routes it to src/Isotope.Mcp, with no `using Isotope.Mcp;`:
 return await Isotope.Mcp.IsotopeMcp.Run(args, new Isotope.Target("hello", ct => Isotope.Sh.Run("dotnet", ["--version"], ct)));
 ```
 
-A build written as a class, which needs the generator (#81). Its targets could be static and the class
-sealed, so it also shows that CA1822 and CA1852 stay silent under the strict analysis level:
+A build written as a class, which needs the generator (#81). Its targets could be static, so it
+also shows that CA1822 stays silent under the strict analysis level:
 
 ```csharp
 #:package Isotope@0.1.0

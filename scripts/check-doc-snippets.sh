@@ -30,11 +30,11 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 # `#:project` does not bring the generator that a build class needs, so MSBuild adds it here (#81). A
-# build class keeps targets that could be static (CA1822) in a class that could be sealed (CA1852).
+# build class keeps targets that could be static (CA1822).
 cat > "$work/Directory.Build.targets" <<XML
 <Project>
   <PropertyGroup Condition="'\$(FileBasedProgram)' == 'true'">
-    <NoWarn>\$(NoWarn);CA1822;CA1852</NoWarn>
+    <NoWarn>\$(NoWarn);CA1822</NoWarn>
   </PropertyGroup>
   <ItemGroup Condition="'\$(FileBasedProgram)' == 'true'">
     <ProjectReference Include="$repo/src/Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
