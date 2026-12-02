@@ -14,8 +14,7 @@ public static class Reporter
     /// <returns><c>0</c> when every outcome is <see cref="Succeeded"/>, otherwise <c>1</c>.</returns>
     public static int Write(IReadOnlyList<TargetReport> reports, TextWriter output) => WriteSummary(reports, output, annotate: false);
 
-    // `annotate`: Annotate follows. GitHub ignores the indent of a tail, so the `::error` line of a nested
-    // build would be a second annotation: a prefix makes it plain text. Other commands: #93.
+    // `annotate`: GitHub Actions reads the output.
     internal static int WriteSummary(IReadOnlyList<TargetReport> reports, TextWriter output, bool annotate)
     {
         ArgumentNullException.ThrowIfNull(reports);
@@ -26,18 +25,33 @@ public static class Reporter
         {
             if (report.Outcome.Value is not Succeeded)
                 exitCode = 1;
-            output.WriteLine(Line(report));
+            output.WriteLine(Show(Line(report)));
             if (report.Outcome.Value is ToolFailed failed && !string.IsNullOrWhiteSpace(failed.OutputTail))
             {
-                foreach (var tailLine in failed.OutputTail.ReplaceLineEndings("\n").Split('\n'))
-                {
-                    var prefix = annotate && tailLine.TrimStart().StartsWith("::error title=", StringComparison.Ordinal) ? "| " : "";
-                    output.WriteLine($"    {prefix}{tailLine}".TrimEnd());
-                }
+                foreach (var tailLine in Show(failed.OutputTail).ReplaceLineEndings("\n").Split('\n'))
+                    output.WriteLine($"    {tailLine}".TrimEnd());
             }
         }
 
         return exitCode;
+
+        string Show(string text) => annotate ? string.Join('\n', text.ReplaceLineEndings("\n").Split('\n').Select(Disarm)) : text;
+    }
+
+    // GitHub obeyed the orders of a tool when it printed them: the copy in the summary is plain text. GitHub
+    // reads `::name` at the start of a line, after any white space, and `##[name]` anywhere in a line
+    // (actions/runner, ActionCommand.TryParseV2 and TryParse).
+    static string Disarm(string line)
+    {
+        var start = line.TrimStart();
+
+        // A tool that writes to its own writer was never read live, so this copy may be what hides the secret.
+        if (start.StartsWith("::add-mask", StringComparison.OrdinalIgnoreCase) || line.Contains("##[add-mask", StringComparison.OrdinalIgnoreCase))
+            return line;
+
+        // A prefix does not stop `##[`. The runner itself writes `##[\` to stop one.
+        var text = line.Replace("##[", "##[\\", StringComparison.Ordinal);
+        return start.StartsWith("::", StringComparison.Ordinal) ? $"| {text}" : text;
     }
 
     // One GitHub Actions error per failed target, after the summary. GitHub shows 10 errors per step, so a

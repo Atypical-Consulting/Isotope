@@ -30,7 +30,9 @@ public class BuildTests
         var code = await Build.Run(args, output, error, annotate: true, CancellationToken.None, targets);
         var plain = await Build.Run(args, summary, error, annotate: false, CancellationToken.None, targets);
         await Assert.That(code).IsEqualTo(plain);
-        await Assert.That(Shape(output.ToString())).StartsWith(Shape(summary.ToString()));
+        // Apart from the prefix that stops an order, which Run_on_GitHub_Actions_shows_the_orders_of_a_tool_as_text covers.
+        await Assert.That(Shape(output.ToString().Replace("| ::", "::", StringComparison.Ordinal)))
+            .StartsWith(Shape(summary.ToString().ReplaceLineEndings("\n")));
         var added = output.ToString().Split('\n').Skip(summary.ToString().Split('\n').Length - 1);
         return string.Join("\n", added).TrimEnd('\n');
     }
@@ -268,6 +270,62 @@ public class BuildTests
         await Assert.That(output.ToString()).IsEqualTo(
             "FAIL   test: dotnet exited with code 1\n    FAIL   inner: no\n    | ::error title=inner::FAIL   inner: no\n    |   ::error title=x::y\n"
             + "::error title=test::FAIL   test: dotnet exited with code 1\n");
+    }
+
+    static async Task<string> Summary(bool annotate, Target target)
+    {
+        using var output = new StringWriter { NewLine = "\n" };
+        using var error = new StringWriter { NewLine = "\n" };
+        await Build.Run([target.Name], output, error, annotate, CancellationToken.None, target);
+        return output.ToString().Split("::error title=")[0];
+    }
+
+    // What the runner obeys: `::` after white space, `##[name]` anywhere in a line. A name it does not know
+    // may be the token of `::stop-commands::`, so every name counts.
+    [Test]
+    [Arguments("::warning::hello", "| ::warning::hello")]
+    [Arguments("::error::hello", "| ::error::hello")]
+    [Arguments("  \t::notice file=a.cs::hello", "|   \t::notice file=a.cs::hello")]
+    [Arguments("::group::hello", "| ::group::hello")]
+    [Arguments("::stop-commands::token", "| ::stop-commands::token")]
+    [Arguments("::token::", "| ::token::")]
+    [Arguments("a\r\n::warning::b\r::endgroup::", "a\n    | ::warning::b\n    | ::endgroup::")]
+    [Arguments("##[warning]hello", "##[\\warning]hello")]
+    [Arguments("text ##[group]a ##[error]b", "text ##[\\group]a ##[\\error]b")]
+    [Arguments("::warning::a ##[error]b", "| ::warning::a ##[\\error]b")]
+    [Arguments("text ::warning::hello", "text ::warning::hello")]
+    [Arguments("# [warning] std::vector", "# [warning] std::vector")]
+    public async Task Run_on_GitHub_Actions_shows_the_orders_of_a_tool_as_text(string printed, string expected)
+    {
+        var target = Returns("test", new ToolFailed("dotnet", 1, printed));
+
+        await Assert.That(await Summary(annotate: true, target)).IsEqualTo($"FAIL   test: dotnet exited with code 1\n    {expected}\n");
+        await Assert.That(await Summary(annotate: false, target))
+            .IsEqualTo($"FAIL   test: dotnet exited with code 1\n    {printed.ReplaceLineEndings("\n    ")}\n");
+    }
+
+    // GitHub must obey these: without them it would print the secret elsewhere in the summary.
+    [Test]
+    [Arguments("::add-mask::secret")]
+    [Arguments(" ::ADD-MASK::secret")]
+    [Arguments("##[add-mask]secret")]
+    [Arguments("text ##[Add-Mask]secret")]
+    [Arguments("::unknown::text ##[add-mask]secret")]
+    public async Task Run_on_GitHub_Actions_keeps_the_masks_of_a_tool(string printed) =>
+        await Assert.That(await Summary(annotate: true, Returns("test", new ToolFailed("dotnet", 1, printed))))
+            .IsEqualTo($"FAIL   test: dotnet exited with code 1\n    {printed}\n");
+
+    [Test]
+    public async Task Run_on_GitHub_Actions_gives_no_order_in_a_status_line()
+    {
+        await Assert.That(await Summary(annotate: true, Returns("test", new ToolNotFound("x\r\n::warning::y"))))
+            .IsEqualTo("FAIL   test: x\n| ::warning::y not found\n");
+        await Assert.That(await Summary(annotate: true, Returns("test", new CheckFailed("a ##[warning]b"))))
+            .IsEqualTo("FAIL   test: a ##[\\warning]b\n");
+        await Assert.That(await Summary(annotate: true, Returns("a\n::group::b", new Cancelled())))
+            .IsEqualTo("CANCEL a\n| ::group::b\n");
+        await Assert.That(await Summary(annotate: false, Returns("test", new ToolNotFound("x\r\n::warning::y"))))
+            .IsEqualTo("FAIL   test: x\r\n::warning::y not found\n");
     }
 
     // The commands a tool printed are not copied into an annotation.
