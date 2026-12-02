@@ -23,7 +23,10 @@ static state, exceptions as control flow, and a single maintainer.
   `SwitchExpressionException` at runtime with no compiler warning.
 - **Unions only when cases carry different data** and every caller must handle them all. Same data
   per case: use an `enum`.
-- **No tool wrappers in the core.** Processes are started via `Sh.Run(tool, args)` with
+- **No tool wrappers in the core.** `Isotope.DotNet`, a separate package, is the only exception: six
+  hand-written `dotnet` commands (restore, build, test, pack, publish, nuget push), common options only,
+  the rest through `extra`. A new parameter needs two repositories that pass it through `extra`, and an
+  issue. Every other tool goes through `Sh.Run(tool, args)` or `Cmd`, with
   `ProcessStartInfo.ArgumentList`, never a command string.
 - **Smallest scope that works.** Every new public member needs an issue that justifies it.
 
