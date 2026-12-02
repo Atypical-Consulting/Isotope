@@ -37,7 +37,7 @@ cat > "$app/nuget.config" <<XML
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local"><package pattern="Isotope" /><package pattern="Isotope.Mcp" /></packageSource>
+    <packageSource key="local"><package pattern="Isotope" /><package pattern="Isotope.DotNet" /><package pattern="Isotope.Mcp" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
   </packageSourceMapping>
 </configuration>
@@ -102,3 +102,34 @@ for id in iso001 iso002 iso003 iso004 iso005; do
   grep -q "id=\"$id\"" "$repo/docs/api.html" || fail "the help link of $id leads nowhere"
 done
 echo "OK     mistakes are compile errors"
+
+# Isotope.DotNet alone, the same way (#83). Its six commands run for real on a library and a test project:
+# a later SDK that refuses one of their arguments fails here.
+[ -f "$feed/Isotope.DotNet.$version.nupkg" ] || fail "no Isotope.DotNet.$version.nupkg in $feed"
+tunit=$(sed -n 's:.*Include="TUnit" Version="\([^"]*\)".*:\1:p' "$repo/tests/Isotope.Tests/Isotope.Tests.csproj")
+app="$work/dotnet"
+mkdir -p "$app/src/Lib" "$app/tests/T" "$app/feed"
+cp "$work/app/nuget.config" "$app"
+sed "s/VERSION$/$version/" "$repo/scripts/fixtures/package/dotnet.cs" > "$app/build.cs"
+echo '{"test":{"runner":"Microsoft.Testing.Platform"}}' > "$app/global.json"
+cat > "$app/src/Lib/Lib.csproj" <<'XML'
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>
+XML
+cat > "$app/tests/T/T.csproj" <<XML
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><PackageReference Include="TUnit" Version="$tunit" /></ItemGroup>
+</Project>
+XML
+echo 'public class Tests { [Test] public async Task One() => await Assert.That("a".Length).IsEqualTo(1); }' > "$app/tests/T/Tests.cs"
+cd "$app" || exit 1
+run 0 "Isotope.DotNet alone runs its six commands" dotnet run build.cs -- test publish push
+for target in restore compile test pack publish push; do expect "^OK     $target "; done
+expect 'succeeded: 1'
+[ -f pub/Lib.dll ] || fail "publish wrote no pub/Lib.dll"
+[ -f feed/Lib.1.2.3.nupkg ] || fail "pack and push left no feed/Lib.1.2.3.nupkg"
+# Without global.json the same command goes to VSTest. The library has no tests: this only proves that VSTest
+# accepts the arguments (it refuses --project, for one).
+rm global.json
+run 0 "VSTest accepts the arguments of DotNet.Test" dotnet run build.cs -- test --tests src/Lib
+echo "OK     Isotope.DotNet alone"

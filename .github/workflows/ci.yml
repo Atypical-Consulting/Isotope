@@ -42,17 +42,19 @@ jobs:
           test "$code" -eq 2
           test ! -s "$RUNNER_TEMP/out.log"
           grep -q "^error: unknown target 'no-such-target'" "$RUNNER_TEMP/err.log"
-      # Isotope and Isotope.Mcp ship together at one version (#59): pack wrote both, and the
-      # Isotope.Mcp <Version> that release-please bumps through its second extra-file matches the core's.
-      - name: Both packages, one version
+      # The three packages ship together at one version (#59, #83): pack wrote them all, and the <Version>
+      # of Isotope.DotNet and Isotope.Mcp, which release-please bumps through extra-files, matches the core's.
+      - name: Three packages, one version
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Isotope/Isotope.csproj)
           test -f "artifacts/pkg/Isotope.$version.nupkg"
+          test -f "artifacts/pkg/Isotope.DotNet.$version.nupkg"
           test -f "artifacts/pkg/Isotope.Mcp.$version.nupkg"
       # A class-based app outside the repo, on the nupkg just packed, as JIT and Native AOT (#81): the
-      # generator is in the package, and its targets run real commands.
+      # generator is in the package, and its targets run real commands. Then one on Isotope.DotNet alone,
+      # whose six commands run for real (#83).
       - name: A build class on the packed Isotope
         if: matrix.os == 'ubuntu-latest'
         shell: bash
@@ -82,7 +84,7 @@ jobs:
           scripts/check-doc-snippets.sh
           fixtures=scripts/fixtures/doc-snippets
           scripts/check-doc-snippets.sh "$fixtures/good.md" "$fixtures/good.html" | tee "$RUNNER_TEMP/good.log"
-          grep -qx 'doc snippets: 8 built, 0 failed, 3 fragments skipped' "$RUNNER_TEMP/good.log"
+          grep -qx 'doc snippets: 9 built, 0 failed, 3 fragments skipped' "$RUNNER_TEMP/good.log"
           if scripts/check-doc-snippets.sh "$fixtures/bad.md" "$fixtures/bad.html" > "$RUNNER_TEMP/bad.log"; then
             echo "::error::check-doc-snippets.sh passed a snippet that does not compile"
             exit 1
@@ -109,7 +111,7 @@ jobs:
           code=0
           scripts/docs-pins.sh "$RUNNER_TEMP/pins.md" > "$RUNNER_TEMP/pins.log" || code=$?
           test "$code" -eq 1
-          grep -qx 'docs pins: 4 checked, 4 stale' "$RUNNER_TEMP/pins.log"
+          grep -qx 'docs pins: 6 checked, 6 stale' "$RUNNER_TEMP/pins.log"
           scripts/docs-pins.sh --write "$RUNNER_TEMP/pins.md"
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Isotope/Isotope.csproj)
           sed -e 's/Isotope\.Mcp@/Isotope.DotNet@/' -e "s/@0\.1\.0/@$version/" scripts/fixtures/doc-snippets/good.md |

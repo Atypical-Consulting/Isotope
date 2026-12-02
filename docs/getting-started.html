@@ -96,7 +96,11 @@
     <ol>
       <li><a href="#sdk">Install the .NET 11 SDK</a></li>
       <li><a href="#reference">Reference Isotope</a></li>
-      <li><a href="#write">Write build.cs</a></li>
+      <li><a href="#write">Write build.cs</a>
+        <ul>
+          <li><a href="#without-class">Without a class</a></li>
+        </ul>
+      </li>
       <li><a href="#run">Run it</a></li>
       <li><a href="#fail">When a step fails</a></li>
     </ol>
@@ -133,9 +137,10 @@
       11.0.x</code></pre>
 
     <h2 id="reference">Reference Isotope</h2>
-    <p>Isotope is the <a href="https://www.nuget.org/packages/Isotope">Isotope package on NuGet</a>. Your build file references it with one directive on its first line, and the first <code>dotnet run</code> restores it from nuget.org:</p>
-<pre data-label="build.cs"><code>#:package Isotope@0.2.0</code></pre>
-    <p>Working from a clone of Isotope, to try a change before it is released? Replace that line with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code>.</p>
+    <p>Your build file names the package it uses on its first line, and the first <code>dotnet run</code> downloads it from nuget.org. <a href="https://www.nuget.org/packages/Isotope.DotNet"><code>Isotope.DotNet</code></a> is Isotope plus short <code>dotnet</code> calls:</p>
+<pre data-label="build.cs"><code>#:package Isotope.DotNet@0.2.0</code></pre>
+    <p><strong>This line needs version 0.3.0 or later.</strong> If <a href="https://www.nuget.org/packages/Isotope.DotNet">0.3.0 is not on NuGet yet</a>, the line does not work: start <a href="#without-class">without a class</a> instead, which works with 0.2.0.</p>
+    <p>Working from a clone of Isotope, to try a change before it is released? Replace that line with <code>#:project &lt;clone&gt;/src/Isotope.DotNet/Isotope.DotNet.csproj</code>, and add <a href="api.html#isotopebuild-project">one more file</a> for the class.</p>
 
     <h2 id="write">Write build.cs</h2>
     <p>Create <code>build.cs</code> at the root of your repository, next to the solution file. Keep it out of any folder that holds a <code>.csproj</code>: the SDK would compile it into that project and refuse the <code>#:</code> directives.</p>
@@ -144,7 +149,36 @@
   Hello.slnx
   src/Hello/Hello.csproj
   tests/Hello.Tests/Hello.Tests.csproj</code></pre>
-    <p>Each target is a <code>Target</code> record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one. <code>Params</code> reads options from the command line, and <code>Build.Run</code> does the rest.</p>
+    <p>Each method marked <code>[Target]</code> is a target, and <code>[After]</code> names what must succeed before it. The method returns a <code>Cmd</code>: a command to run, not started yet. <code>Option</code> reads <code>--configuration</code> from the command line, and <code>Run</code> does the rest. The class must be <code>partial</code>, because Isotope adds the list of targets to it while your build compiles.</p>
+<pre data-label="build.cs"><code>#:package Isotope.DotNet@0.2.0
+using Isotope;
+
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration =&gt; Option("Release");   <span class="c">// --configuration</span>
+
+    [Target]
+    Cmd Restore() =&gt; DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() =&gt; DotNet.Build(configuration: Configuration, noRestore: true);
+
+    [Target, After(nameof(Compile))]
+    Cmd Test() =&gt; DotNet.Test(configuration: Configuration, noBuild: true);
+
+    [Target, After(nameof(Compile))]
+    Cmd Pack() =&gt; DotNet.Pack(configuration: Configuration, noBuild: true, output: "artifacts");
+
+    [Target, After(nameof(Test), nameof(Pack))]
+    Cmd Publish() =&gt; DotNet.Publish("src/Hello", Configuration, extra: ["--no-build"]);
+}</code></pre>
+    <p><code>Run</code> reads the target names from <code>args</code>, plans them with their dependencies, runs them level by level (here <code>restore</code>, then <code>compile</code>, then <code>test</code> and <code>pack</code> together, then <code>publish</code>), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.</p>
+    <p><code>DotNet</code> has <a href="api.html#dotnet">six commands</a>: restore, build, test, pack, publish and nuget push. An option that has no parameter goes in <code>extra</code>, as <code>--no-build</code> does above. Any other tool is <code>new Cmd("npm", "ci")</code>, one string per argument. A target can also run several commands, or be a check of your own: see <a href="api.html#target-attribute"><code>[Target]</code></a>.</p>
+
+    <h3 id="without-class">Without a class</h3>
+    <p>The same build can be written with <code>Target</code> values, on the <a href="https://www.nuget.org/packages/Isotope"><code>Isotope</code> package</a> alone. Each target is a record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one. <code>Params</code> reads options from the command line, and <code>Build.Run</code> does the rest, as <code>Run</code> does above.</p>
 <pre data-label="build.cs"><code>#:package Isotope@0.2.0
 using Isotope;
 
@@ -158,8 +192,6 @@ Target pack    = new("pack",    ct =&gt; Sh.Run("dotnet", ["pack", "--no-build",
 Target publish = new("publish", ct =&gt; Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", config], ct), test, pack);
 
 return await Build.Run(args, restore, compile, test, pack, publish);</code></pre>
-    <p><code>Build.Run</code> reads the target names from <code>args</code>, plans them with their dependencies, runs them level by level (here <code>restore</code>, then <code>compile</code>, then <code>test</code> and <code>pack</code> together, then <code>publish</code>), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.</p>
-    <p>The same build can be a class whose methods are the targets, with no lambdas and each name written once. It needs a version newer than 0.2.0: see <a href="concepts.html#class">A build as a class</a>.</p>
     <p>For a real one, read <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its <code>test-aot</code> target runs two tools in a row: the AOT publish, then the test binary it produced.</p>
 
     <h2 id="run">Run it</h2>

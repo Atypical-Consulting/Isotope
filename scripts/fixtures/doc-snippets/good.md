@@ -1,4 +1,4 @@
-# Fixture: four complete blocks (two for Isotope.Mcp, one build class), one fragment (#24)
+# Fixture: five complete blocks (two for Isotope.Mcp, one build class, one on two packages), one fragment (#24)
 
 ```csharp
 #:package Isotope@0.1.0
@@ -50,4 +50,16 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
     [Target, After(nameof(Restore))]
     Cmd Compile() => new("dotnet", "build", "--no-restore");
 }
+```
+
+Two packages in one sample: each `#:package` line is mapped to its own project (#83):
+
+```csharp
+#:package Isotope.DotNet@0.1.0
+#:package Isotope.Mcp@0.1.0
+using Isotope;
+using Isotope.Mcp;
+
+Target restore = new("restore", ct => Sh.Run(DotNet.Restore(), ct));
+return await IsotopeMcp.Run(args, restore);
 ```

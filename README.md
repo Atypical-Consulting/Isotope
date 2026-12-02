@@ -12,7 +12,8 @@ program, and keeps the core small enough to stay maintained:
 - **Failures are values.** Target outcomes and errors are C# 15 `union` types, so the compiler forces
   every case to be handled.
 - **No tool wrappers in the core.** `Sh.Run` starts any process with an argument list (no quoting
-  bugs); wrapping every CLI is what sank NUKE's maintenance.
+  bugs); wrapping every CLI is what sank NUKE's maintenance. Only `dotnet` has short
+  calls, six of them, in a separate package.
 - **Parallel by default.** Independent targets run together; the dependency graph is the only limit.
 - **No bootstrap scripts.** A build is a single file run with `dotnet run build.cs`.
 
@@ -21,6 +22,55 @@ program, and keeps the core small enough to stay maintained:
 Documentation: [atypical-consulting.github.io/Isotope](https://atypical-consulting.github.io/Isotope/) (getting started, concepts, API reference, agents).
 
 ## Example
+
+**This example needs version 0.3.0 or later.** If 0.3.0 is not on
+[NuGet](https://www.nuget.org/packages/Isotope.DotNet) yet, the example does not work: start
+[without a class](#without-a-class) instead, which works with 0.2.0.
+
+```csharp
+#:package Isotope.DotNet@0.2.0
+using Isotope;
+
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration => Option("Release");   // --configuration
+
+    [Target]
+    Cmd Restore() => DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() => DotNet.Build(configuration: Configuration, noRestore: true);
+
+    [Target, After(nameof(Compile))]
+    Cmd Test() => DotNet.Test(configuration: Configuration, noBuild: true);
+}
+```
+
+```sh
+dotnet run build.cs -- test --configuration Debug
+```
+
+Each method marked `[Target]` is a target:
+[A build as a class](https://atypical-consulting.github.io/Isotope/concepts.html#class). The package
+`Isotope.DotNet` adds [six short `dotnet` commands](https://atypical-consulting.github.io/Isotope/api.html#dotnet)
+and brings `Isotope` in. Any other tool runs with `new Cmd("npm", "ci")`.
+
+Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
+one did not, and `2` for a usage error (no or unknown target name) or a broken graph. Usage errors
+go to standard error, so they still show when standard output is redirected. A bare `--` ends the
+options: every argument after it is a target name. Reference:
+[`Params`](https://atypical-consulting.github.io/Isotope/api.html#params),
+[`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run),
+[`Reporter`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write),
+[`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run),
+[`Executor`](https://atypical-consulting.github.io/Isotope/api.html#executor-run)
+(source in [`docs/api.html`](https://github.com/Atypical-Consulting/Isotope/blob/main/docs/api.html)).
+
+### Without a class
+
+The same build with `Target` values, on the `Isotope` package alone:
 
 ```csharp
 #:package Isotope@0.2.0
@@ -35,24 +85,6 @@ Target test    = new("test",    ct => Sh.Run("dotnet", ["test", "--no-build", "-
 
 return await Build.Run(args, restore, compile, test);
 ```
-
-```sh
-dotnet run build.cs -- test --configuration Debug
-```
-
-The same build can be written as a class whose methods are the targets (it needs a version newer
-than 0.2.0): [A build as a class](https://atypical-consulting.github.io/Isotope/concepts.html#class).
-
-Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
-one did not, and `2` for a usage error (no or unknown target name) or a broken graph. Usage errors
-go to standard error, so they still show when standard output is redirected. A bare `--` ends the
-options: every argument after it is a target name. Reference:
-[`Params`](https://atypical-consulting.github.io/Isotope/api.html#params),
-[`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run),
-[`Reporter`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write),
-[`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run),
-[`Executor`](https://atypical-consulting.github.io/Isotope/api.html#executor-run)
-(source in [`docs/api.html`](https://github.com/Atypical-Consulting/Isotope/blob/main/docs/api.html)).
 
 Isotope builds itself this way:
 [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of this
@@ -70,7 +102,7 @@ does it with its own [`.mcp.json`](https://github.com/Atypical-Consulting/Isotop
 
 ```sh
 dotnet run build.cs -- test test-aot    # restore, compile, then the tests in JIT and Native AOT
-dotnet run build.cs -- pack             # the NuGet packages (Isotope, Isotope.Mcp), in artifacts/pkg
+dotnet run build.cs -- pack             # the three NuGet packages, in artifacts/pkg
 ```
 
 Every change follows TDD with [TUnit](https://tunit.dev). CI runs `dotnet run build.cs -- test test-aot pack`
