@@ -8,12 +8,15 @@ Every public type and member on `main`, all in the `Isotope` namespace except [`
 
 ```csharp
 public sealed record Target(string Name, Func<CancellationToken, Task<Step>> Run, params IReadOnlyList<Target> DependsOn);
+
+public Target(string name, Func<CancellationToken, Step> run, params IReadOnlyList<Target> dependsOn); // synchronous work
 ```
 
 A named unit of build work and the targets it depends on. In a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), you write methods instead and the generator makes these for you.
 
 - `string Name`: What you call the target. Names must be unique within a plan, ignoring case (see [`DuplicateTargetName`](https://atypical-consulting.github.io/Isotope/api.html#duplicatetargetname)).
 - `Func<CancellationToken, Task<Step>> Run`: The work. It receives the run's cancellation token and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). Return a value for every expected failure; an exception is treated as a bug and reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed) by the executor. Honouring the token by throwing `OperationCanceledException` (for example through `Task.Delay(delay, ct)`) is fine: once the run is cancelled, that is reported as [`Cancelled`](https://atypical-consulting.github.io/Isotope/api.html#cancelled), and so is the `AggregateException` a blocking `.Wait()` wraps it in.
+- `Target(string name, Func<CancellationToken, Step> run, ...)`: For work that has nothing to `await`: return the `Step` itself, with no `Task.FromResult`. The work runs when the target runs, not when it is built, and `Run` still returns a `Task<Step>`. Exceptions and cancellation follow the same rules. A call that fits both constructors, such as `ct => throw ...`, uses the first one.
 - `IReadOnlyList<Target> DependsOn`: The targets that must succeed before this one runs. They are references, not names, so a typo does not compile. The target keeps a read-only copy, taken when it is built or set through `with`: changing the array you passed in afterwards changes nothing. So a target can only depend on targets that already exist, and no dependency cycle can be built. `null` throws `ArgumentNullException`. Each target holds its own list, which record equality compares by reference, so compare targets by reference rather than with `==`. Changed from earlier builds: `DependsOn` was the caller's own `Target[]`, a loop could be made by writing into that array, and `Planner.Plan` reported it as `DependencyCycle`. That type is gone from `PlanResult`; use `.Count` where you used `.Length`.
 
 ```csharp title="Example"
@@ -23,11 +26,13 @@ Target compile = new("compile", async ct =>
     await Task.Delay(100, ct);
     return new Ok();
 }, restore);
+Target stamp = new("stamp", ct => new Ok()); // synchronous
 
 Console.WriteLine(compile.Name);              // compile
 Console.WriteLine(compile.DependsOn[0].Name); // restore
 Step step = await compile.Run(CancellationToken.None);
 Console.WriteLine(step.Value);                // Ok { }
+Console.WriteLine((await stamp.Run(default)).Value); // Ok { }
 ```
 
 ## `Step`
