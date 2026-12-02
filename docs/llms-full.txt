@@ -15,6 +15,24 @@ dotnet --version
 
 File-based apps (`dotnet run file.cs` and the `#:` directives) ship with the SDK. Nothing else to install.
 
+### Projects on an older .NET
+
+Only `build.cs` needs .NET 11. Your projects keep their target framework, such as `net10.0` or `net8.0`, and you do not edit your project files. Know three things before you start:
+
+- **SDK 11 also builds your projects.** When `build.cs` calls `dotnet build`, `dotnet test` or `dotnet pack`, it uses that same SDK. Your tests still run on the older .NET runtime, so CI must install that too.
+- **`global.json` must not choose an older SDK.** With SDK 10, `build.cs` does not build (`NU1202: Package Isotope … is not compatible with net10.0`). Ask for `11.0.100` or later. To keep a 10.0 version in the file, set `"rollForward": "latestMajor"`. With any other `rollForward` value, SDK 10 is used if it is installed.
+- **Built files can differ a little from an SDK 10 build.** The newer compiler changes the bytes of the `.dll` and `.pdb` files. `deps.json` can gain `localPath` entries, and some metadata in the `.nupkg` changes. This matters only if you compare release files byte for byte.
+
+On GitHub Actions, for projects and tests on `net10.0`:
+
+```yaml title="GitHub Actions"
+- uses: actions/setup-dotnet@v6
+  with:
+    dotnet-version: |
+      10.0.x
+      11.0.x
+```
+
 ## Reference Isotope
 
 Isotope is the [Isotope package on NuGet](https://www.nuget.org/packages/Isotope). Your build file references it with one directive on its first line, and the first `dotnet run` restores it from nuget.org:
