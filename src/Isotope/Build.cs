@@ -10,7 +10,7 @@ public static class Build
     /// When the environment variable <c>GITHUB_ACTIONS</c> is <c>true</c>, the summary is followed by one
     /// <c>::error</c> line per failed target, which GitHub shows on the run's page.
     /// </summary>
-    /// <returns><c>0</c> when every target succeeded (or the arguments are empty, which lists the targets),
+    /// <returns><c>0</c> when every target succeeded (or the arguments are empty or only <c>--help</c>, which lists the targets),
     /// <c>1</c> when one did not, <c>2</c> for options without a target, an unknown target name or a
     /// duplicate name.</returns>
     public static async Task<int> Run(string[] args, params Target[] targets)
@@ -44,6 +44,9 @@ public static class Build
 
     internal static async Task<int> Run(string[] args, TextWriter output, TextWriter error, bool annotate, CancellationToken ct, params Target[] targets)
     {
+        if (args is ["--help"])
+            args = []; // help is the target list
+
         if (Plan(targets, error) is not { } all)
             return 2;
 

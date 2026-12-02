@@ -159,7 +159,7 @@ When a target fails on GitHub Actions, the run's page and the pull request's che
 
 | Exit code | When |
 | --- | --- |
-| `0` | every target succeeded, or there were no arguments (the target list) |
+| `0` | every target succeeded, or there were no arguments or only `--help` (the target list) |
 | `1` | any target failed, was skipped, cancelled or crashed |
 | `2` | options without a target name, an unknown target or a duplicate name; nothing runs |
 
@@ -890,7 +890,7 @@ public static Task<int> Run(string[] args, params Target[] targets);
 The entry point of a build program: resolves the target names in `args`, plans them with their dependencies, runs them with [`Executor.Run`](https://atypical-consulting.github.io/Isotope/api.html#executor-run), prints the summary with [`Reporter.Write`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write) and returns the process exit code. Member of the static class `Build`.
 
 - **Target names** come from `args` as `Params` reads them (names first, options after, and everything after a bare `--`). They match, ignoring case, any target passed to `Run` or reachable through `DependsOn`.
-- **No arguments** prints the targets, dependencies first, and returns `0`.
+- **No arguments**, or only `--help`, prints the targets, dependencies first, and returns `0`.
 - **Output**: the target list and the summary lines go to standard output, `error:` lines to standard error.
 - **On GitHub Actions** (the environment variable `GITHUB_ACTIONS` is `true`), the summary is followed by one `::error` line on standard output per target that failed or crashed, and GitHub shows it as an error on the run's page: `::error title=test::FAIL test: dotnet exited with code 1`. A skipped target, or one cancelled with the whole run, gets none: it is not the cause, and GitHub shows at most 10 errors per step. A target that cancelled itself gets one. GitHub obeys an order such as `::warning::text` when a tool prints it, so the summary shows its copy as plain text, and GitHub does not obey it twice: a line that starts with `::`, after any white space, gets `|` in front, and `##[` becomes `##[\`. An `add-mask` order stays an order, so a secret it hides stays hidden. The text of an order GitHub does not print, such as `::debug::`, is visible in the summary. Anywhere else `Build.Run` adds nothing, and `Reporter.Write` never does.
 - **Errors before running** print one `error:` line to standard error and return `2`, running nothing: an unknown target name, two targets with the same name, or options with no target name (which also prints the target list, to standard output). With output redirected, as in `dotnet run build.cs -- deploy > build.log`, the reason still reaches the terminal.
@@ -898,7 +898,7 @@ The entry point of a build program: resolves the target names in `args`, plans t
 
 | Exit code | When |
 | --- | --- |
-| `0` | every target `Succeeded`, or there were no arguments (target list) |
+| `0` | every target `Succeeded`, or there were no arguments or only `--help` (target list) |
 | `1` | any other outcome: failed, skipped, cancelled, crashed |
 | `2` | options without a target, unknown target, or duplicate name |
 

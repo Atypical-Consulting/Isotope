@@ -109,6 +109,16 @@ public class BuildTests
     }
 
     [Test]
+    public async Task Run_help_lists_targets_and_returns_0()
+    {
+        var (code, output, error) = await Run(["--help"], T("test"));
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(output).IsEqualTo("Targets:\n  test\n");
+        await Assert.That(error).IsEqualTo("");
+    }
+
+    [Test]
     public async Task Run_options_without_target_returns_2_error_on_error_and_lists_targets_on_output()
     {
         // `--verbose test` reads `test` as the flag's value: no target is named.

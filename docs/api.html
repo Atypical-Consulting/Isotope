@@ -602,7 +602,7 @@ return await Build.Run(args, stamp);</code></pre>
     <p>The entry point of a build program: resolves the target names in <code>args</code>, plans them with their dependencies, runs them with <a href="#executor-run"><code>Executor.Run</code></a>, prints the summary with <a href="#reporter-write"><code>Reporter.Write</code></a> and returns the process exit code. Member of the static class <code>Build</code>.</p>
     <ul>
       <li><strong>Target names</strong> come from <code>args</code> as <code>Params</code> reads them (names first, options after, and everything after a bare <code>--</code>). They match, ignoring case, any target passed to <code>Run</code> or reachable through <code>DependsOn</code>.</li>
-      <li><strong>No arguments</strong> prints the targets, dependencies first, and returns <code>0</code>.</li>
+      <li><strong>No arguments</strong>, or only <code>--help</code>, prints the targets, dependencies first, and returns <code>0</code>.</li>
       <li><strong>Output</strong>: the target list and the summary lines go to standard output, <code>error:</code> lines to standard error.</li>
       <li><strong>On GitHub Actions</strong> (the environment variable <code>GITHUB_ACTIONS</code> is <code>true</code>), the summary is followed by one <code>::error</code> line on standard output per target that failed or crashed, and GitHub shows it as an error on the run's page: <code>::error title=test::FAIL   test: dotnet exited with code 1</code>. A skipped target, or one cancelled with the whole run, gets none: it is not the cause, and GitHub shows at most 10 errors per step. A target that cancelled itself gets one. GitHub obeys an order such as <code>::warning::text</code> when a tool prints it, so the summary shows its copy as plain text, and GitHub does not obey it twice: a line that starts with <code>::</code>, after any white space, gets <code>|</code> in front, and <code>##[</code> becomes <code>##[\</code>. An <code>add-mask</code> order stays an order, so a secret it hides stays hidden. The text of an order GitHub does not print, such as <code>::debug::</code>, is visible in the summary. Anywhere else <code>Build.Run</code> adds nothing, and <code>Reporter.Write</code> never does.</li>
       <li><strong>Errors before running</strong> print one <code>error:</code> line to standard error and return <code>2</code>, running nothing: an unknown target name, two targets with the same name, or options with no target name (which also prints the target list, to standard output). With output redirected, as in <code>dotnet run build.cs -- deploy &gt; build.log</code>, the reason still reaches the terminal.</li>
@@ -613,7 +613,7 @@ return await Build.Run(args, stamp);</code></pre>
         <caption class="sr-only">Build.Run exit codes</caption>
         <thead><tr><th scope="col">Exit code</th><th scope="col">When</th></tr></thead>
         <tbody>
-          <tr><td><code>0</code></td><td>every target <code>Succeeded</code>, or there were no arguments (target list)</td></tr>
+          <tr><td><code>0</code></td><td>every target <code>Succeeded</code>, or there were no arguments or only <code>--help</code> (target list)</td></tr>
           <tr><td><code>1</code></td><td>any other outcome: failed, skipped, cancelled, crashed</td></tr>
           <tr><td><code>2</code></td><td>options without a target, unknown target, or duplicate name</td></tr>
         </tbody>

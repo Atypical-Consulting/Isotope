@@ -159,7 +159,7 @@ When a target fails on GitHub Actions, the run's page and the pull request's che
 
 | Exit code | When |
 | --- | --- |
-| `0` | every target succeeded, or there were no arguments (the target list) |
+| `0` | every target succeeded, or there were no arguments or only `--help` (the target list) |
 | `1` | any target failed, was skipped, cancelled or crashed |
 | `2` | options without a target name, an unknown target or a duplicate name; nothing runs |
 
