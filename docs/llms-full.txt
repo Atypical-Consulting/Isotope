@@ -90,6 +90,8 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 `DotNet` has [six commands](https://atypical-consulting.github.io/Isotope/api.html#dotnet): restore, build, test, pack, publish and nuget push. An option that has no parameter goes in `extra`, as `--no-build` does above. Any other tool is `new Cmd("npm", "ci")`, one string per argument. A target can also run several commands, or be a check of your own: see [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute).
 
+For a real build class, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `TestAot` method runs two tools in a row: the AOT publish, then the test binary it produced.
+
 ### Without a class
 
 The same build can be written with `Target` values, on the [`Isotope` package](https://www.nuget.org/packages/Isotope) alone. Each target is a record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest, as `Run` does above.
@@ -109,8 +111,6 @@ Target publish = new("publish", ct => Sh.Run("dotnet", ["publish", "src/Hello", 
 
 return await Build.Run(args, restore, compile, test, pack, publish);
 ```
-
-For a real one, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `test-aot` target runs two tools in a row: the AOT publish, then the test binary it produced.
 
 ## Run it
 
@@ -964,7 +964,7 @@ Targets:
 
 - `IsotopeBuild(args)`: Takes the program's arguments: target names, then options, as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads them. `null` throws `ArgumentNullException`.
 - `Args`: The program's arguments.
-- `Targets`: The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) is expected: `IsotopeMcp.Run(args, [.. build.Targets])` serves the build to an agent.
+- `Targets`: The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) is expected. To serve the build to an agent, see [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run).
 - `Run()`: Runs the targets named in `Args`, exactly as [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run) does: same output, same exit codes, same Ctrl+C.
 - `Option(fallback)`: Reads the option named after the property that calls it. In the example, `Configuration` reads `--configuration`, else the environment variable `ISOTOPE_CONFIGURATION`, else gives `Release`. `ApiKey` would read `--api-key`. Anywhere other than in a property, give the name yourself: `Option("Release", "configuration")`.
 - `Require(name, out value)`: Reads an option the target cannot run without, with [the rules of `Params.Require`](https://atypical-consulting.github.io/Isotope/api.html#params-require). Write the name as on the command line. See [Required options](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-required).
@@ -1275,19 +1275,37 @@ steps:
 ## `IsotopeMcp.Run`
 
 ```csharp
+public static Task<int> Run(IsotopeBuild build);
 public static Task<int> Run(string[] args, params Target[] targets);
 ```
 
 Serves a build’s targets to an agent over the [Model Context Protocol](https://modelcontextprotocol.io/). Member of the static class `IsotopeMcp`, in the `Isotope.Mcp` namespace of the separate `Isotope.Mcp` package, so the core package stays dependency-free.
 
-- **Without the `--mcp` option** in `args`, it is [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run): same arguments, same output, same exit code. The option is read as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads options (any case, not after a bare `--`), without the environment fallback.
+- **The first form** takes a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), with its own arguments and targets. `null` throws `ArgumentNullException`. **It needs version 0.3.0 or later.** The second form takes [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) values. Everything below is true of both.
+- **Without the `--mcp` option** in the arguments, it is [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run): same arguments, same output, same exit code. The option is read as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads options (any case, not after a bare `--`), without the environment fallback.
 - **With `--mcp`**, it serves MCP over standard input and output until standard input closes, then returns `0`. Two targets with the same name print one `error:` line to standard error and return `2` before serving.
 - **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
 - **Tools**: the three tools below, each with an `outputSchema`: two read-only ones and `isotope_run`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
 
-`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.2.0` above the example. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
+`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.2.0` above the examples, and `#:package Isotope.DotNet@0.2.0` above the first one. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
-```csharp title="Example"
+```csharp title="Example: a build class"
+using Isotope;
+using Isotope.Mcp;
+
+return await IsotopeMcp.Run(new MyBuild(args));
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Restore() => DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() => DotNet.Build(noRestore: true);
+}
+```
+
+```csharp title="Example: Target values"
 using Isotope;
 using Isotope.Mcp;
 
@@ -1298,7 +1316,7 @@ return await IsotopeMcp.Run(args, restore, compile);
 ```
 
 ```bash title="Shell"
-dotnet run build.cs -- compile    # runs the build, as Build.Run does
+dotnet run build.cs -- compile    # runs the build as usual
 dotnet run build.cs -- --mcp      # serves the targets to an MCP client on stdio
 ```
 
@@ -1357,9 +1375,45 @@ Each entry has the target’s `name`, an `outcome` naming the [`TargetOutcome`](
 
 An agent that runs `dotnet run build.cs -- test` gets a log back and has to guess from the text what failed. With `Isotope.Mcp`, the same build answers over the [Model Context Protocol](https://modelcontextprotocol.io/): each target comes back as a typed outcome, with the tool that failed, its exit code, the tail of its output, and the targets skipped because of it.
 
-## Change one line in build.cs
+## Change build.cs
 
-Reference the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) instead of `Isotope` (it ships with `Isotope`, at the same version, and brings it in), and return [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `Build.Run`. The targets do not change.
+Add the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) and `using Isotope.Mcp;`, then return [`IsotopeMcp.Run(new MyBuild(args))`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `new MyBuild(args).Run()`. The class does not change:
+
+```csharp title="build.cs"
+#:package Isotope.Mcp@0.2.0
+#:package Isotope.DotNet@0.2.0
+using Isotope;
+using Isotope.Mcp;
+
+return await IsotopeMcp.Run(new MyBuild(args));
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration => Option("Release");   // --configuration
+
+    [Target]
+    Cmd Restore() => DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() => DotNet.Build(configuration: Configuration, noRestore: true);
+
+    [Target, After(nameof(Compile))]
+    Cmd Test() => DotNet.Test(configuration: Configuration, noBuild: true);
+}
+```
+
+Both packages bring `Isotope` in. Give them the same version. **This file needs version 0.3.0 or later.** If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.Mcp), use the form below, which works with 0.2.0.
+
+```bash title="Shell"
+dotnet run build.cs -- test     # runs the build as usual
+dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio
+```
+
+Without `--mcp` nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope’s own [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) is a class served this way.
+
+### Without a class
+
+A build made of `Target` values returns `IsotopeMcp.Run` instead of `Build.Run`, with the same arguments:
 
 ```csharp title="build.cs"
 #:package Isotope.Mcp@0.2.0
@@ -1374,13 +1428,6 @@ Target test    = new("test",    ct => Sh.Run("dotnet", ["test", "--no-build", "-
 
 return await IsotopeMcp.Run(args, restore, compile, test);
 ```
-
-```bash title="Shell"
-dotnet run build.cs -- test     # runs the build, as Build.Run does
-dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio
-```
-
-Without `--mcp` nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope’s own [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) is built this way.
 
 ## Connect Claude Code
 

@@ -90,6 +90,8 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 `DotNet` has [six commands](https://atypical-consulting.github.io/Isotope/api.html#dotnet): restore, build, test, pack, publish and nuget push. An option that has no parameter goes in `extra`, as `--no-build` does above. Any other tool is `new Cmd("npm", "ci")`, one string per argument. A target can also run several commands, or be a check of your own: see [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute).
 
+For a real build class, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `TestAot` method runs two tools in a row: the AOT publish, then the test binary it produced.
+
 ### Without a class
 
 The same build can be written with `Target` values, on the [`Isotope` package](https://www.nuget.org/packages/Isotope) alone. Each target is a record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest, as `Run` does above.
@@ -109,8 +111,6 @@ Target publish = new("publish", ct => Sh.Run("dotnet", ["publish", "src/Hello", 
 
 return await Build.Run(args, restore, compile, test, pack, publish);
 ```
-
-For a real one, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `test-aot` target runs two tools in a row: the AOT publish, then the test binary it produced.
 
 ## Run it
 

@@ -57,6 +57,10 @@ Each method marked `[Target]` is a target:
 `Isotope.DotNet` adds [six short `dotnet` commands](https://atypical-consulting.github.io/Isotope/api.html#dotnet)
 and brings `Isotope` in. Any other tool runs with `new Cmd("npm", "ci")`.
 
+Isotope builds itself with a class:
+[`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of this
+repository is the build that CI and the release run.
+
 Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
 one did not, and `2` for a usage error (no or unknown target name) or a broken graph. Usage errors
 go to standard error, so they still show when standard output is redirected. A bare `--` ends the
@@ -86,13 +90,9 @@ Target test    = new("test",    ct => Sh.Run("dotnet", ["test", "--no-build", "-
 return await Build.Run(args, restore, compile, test);
 ```
 
-Isotope builds itself this way:
-[`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of this
-repository is the build that CI and the release run.
-
 ## Use from an agent
 
-Return `IsotopeMcp.Run` from the `Isotope.Mcp` package instead of `Build.Run`, and
+Add the package `Isotope.Mcp` and `using Isotope.Mcp;`, return `IsotopeMcp.Run(new MyBuild(args))`, and
 `dotnet run build.cs -- --mcp` serves the same targets to Claude Code or any MCP client: three tools
 that list, plan and run them, with one typed outcome per target instead of a log. This repository
 does it with its own [`.mcp.json`](https://github.com/Atypical-Consulting/Isotope/blob/main/.mcp.json). Setup and timeouts:

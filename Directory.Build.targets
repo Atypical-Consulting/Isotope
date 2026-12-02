@@ -1,0 +1,11 @@
+<Project>
+  <!-- `#:project` does not bring the generator that a build class needs (`#:package` does), so MSBuild adds
+       it here (#80), to build.cs and to every other single-file program of this repository. A build class
+       keeps targets that could be static (CA1822). -->
+  <PropertyGroup Condition="'$(FileBasedProgram)' == 'true'">
+    <NoWarn>$(NoWarn);CA1822</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(FileBasedProgram)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

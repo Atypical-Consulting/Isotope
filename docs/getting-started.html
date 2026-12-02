@@ -176,6 +176,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 }</code></pre>
     <p><code>Run</code> reads the target names from <code>args</code>, plans them with their dependencies, runs them level by level (here <code>restore</code>, then <code>compile</code>, then <code>test</code> and <code>pack</code> together, then <code>publish</code>), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.</p>
     <p><code>DotNet</code> has <a href="api.html#dotnet">six commands</a>: restore, build, test, pack, publish and nuget push. An option that has no parameter goes in <code>extra</code>, as <code>--no-build</code> does above. Any other tool is <code>new Cmd("npm", "ci")</code>, one string per argument. A target can also run several commands, or be a check of your own: see <a href="api.html#target-attribute"><code>[Target]</code></a>.</p>
+    <p>For a real build class, read <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its <code>TestAot</code> method runs two tools in a row: the AOT publish, then the test binary it produced.</p>
 
     <h3 id="without-class">Without a class</h3>
     <p>The same build can be written with <code>Target</code> values, on the <a href="https://www.nuget.org/packages/Isotope"><code>Isotope</code> package</a> alone. Each target is a record: a name, the work to do, and the targets it depends on. The work returns a <code>Step</code>, and <code>Sh.Run</code> starts a tool with an argument list and returns one. <code>Params</code> reads options from the command line, and <code>Build.Run</code> does the rest, as <code>Run</code> does above.</p>
@@ -192,7 +193,6 @@ Target pack    = new("pack",    ct =&gt; Sh.Run("dotnet", ["pack", "--no-build",
 Target publish = new("publish", ct =&gt; Sh.Run("dotnet", ["publish", "src/Hello", "--no-build", "-c", config], ct), test, pack);
 
 return await Build.Run(args, restore, compile, test, pack, publish);</code></pre>
-    <p>For a real one, read <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its <code>test-aot</code> target runs two tools in a row: the AOT publish, then the test binary it produced.</p>
 
     <h2 id="run">Run it</h2>
     <p>With no target name, the build lists its targets and exits with <code>0</code>:</p>

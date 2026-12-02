@@ -4,9 +4,45 @@
 
 An agent that runs `dotnet run build.cs -- test` gets a log back and has to guess from the text what failed. With `Isotope.Mcp`, the same build answers over the [Model Context Protocol](https://modelcontextprotocol.io/): each target comes back as a typed outcome, with the tool that failed, its exit code, the tail of its output, and the targets skipped because of it.
 
-## Change one line in build.cs
+## Change build.cs
 
-Reference the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) instead of `Isotope` (it ships with `Isotope`, at the same version, and brings it in), and return [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `Build.Run`. The targets do not change.
+Add the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) and `using Isotope.Mcp;`, then return [`IsotopeMcp.Run(new MyBuild(args))`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `new MyBuild(args).Run()`. The class does not change:
+
+```csharp title="build.cs"
+#:package Isotope.Mcp@0.2.0
+#:package Isotope.DotNet@0.2.0
+using Isotope;
+using Isotope.Mcp;
+
+return await IsotopeMcp.Run(new MyBuild(args));
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration => Option("Release");   // --configuration
+
+    [Target]
+    Cmd Restore() => DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() => DotNet.Build(configuration: Configuration, noRestore: true);
+
+    [Target, After(nameof(Compile))]
+    Cmd Test() => DotNet.Test(configuration: Configuration, noBuild: true);
+}
+```
+
+Both packages bring `Isotope` in. Give them the same version. **This file needs version 0.3.0 or later.** If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.Mcp), use the form below, which works with 0.2.0.
+
+```bash title="Shell"
+dotnet run build.cs -- test     # runs the build as usual
+dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio
+```
+
+Without `--mcp` nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope’s own [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) is a class served this way.
+
+### Without a class
+
+A build made of `Target` values returns `IsotopeMcp.Run` instead of `Build.Run`, with the same arguments:
 
 ```csharp title="build.cs"
 #:package Isotope.Mcp@0.2.0
@@ -21,13 +57,6 @@ Target test    = new("test",    ct => Sh.Run("dotnet", ["test", "--no-build", "-
 
 return await IsotopeMcp.Run(args, restore, compile, test);
 ```
-
-```bash title="Shell"
-dotnet run build.cs -- test     # runs the build, as Build.Run does
-dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio
-```
-
-Without `--mcp` nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope’s own [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) is built this way.
 
 ## Connect Claude Code
 

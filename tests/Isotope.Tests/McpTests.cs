@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Pipelines;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Isotope.Mcp;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
@@ -191,6 +192,126 @@ public class McpTests
         }
 
         await Assert.That(answers.Distinct().Single()).IsEqualTo("""3 {"levels":[["a"],["b"]]}""");
+    }
+
+    static ProcessStartInfo ChildStart(params string[] args)
+    {
+        var start = new ProcessStartInfo(Child, args) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        start.Environment.Remove("ISOTOPE_API_KEY"); // it would be the option a test leaves out
+        return start;
+    }
+
+    // One MCP session with the build class of Isotope.TestChild: the tool results, in order. Reads raw
+    // standard output, because a client may skip a line that is not a message: every line must be one.
+    static async Task<List<JsonElement>> ClassSession(string[] arguments, params (string Tool, string Arguments)[] calls)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        var start = ChildStart(["mcp-class", .. arguments]);
+        start.Environment["GITHUB_ACTIONS"] = "true"; // an annotation there would not be a message
+        using var child = Process.Start(start)!;
+        child.BeginErrorReadLine();
+
+        async Task Send(string message)
+        {
+            await child.StandardInput.WriteLineAsync(message.AsMemory(), timeout.Token);
+            await child.StandardInput.FlushAsync(timeout.Token);
+        }
+
+        async Task<JsonElement> Ask(int id, string method, string parameters)
+        {
+            await Send($$"""{"jsonrpc":"2.0","id":{{id}},"method":"{{method}}","params":{{parameters}}}""");
+            while (true)
+            {
+                var line = await child.StandardOutput.ReadLineAsync(timeout.Token) ?? throw new InvalidOperationException("standard output closed early");
+                var message = JsonElement.Parse(line);
+                if (message.TryGetProperty("id", out var answered) && answered.GetInt32() == id)
+                    return message.GetProperty("result");
+            }
+        }
+
+        await Ask(1, "initialize", """{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}""");
+        await Send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+
+        var results = new List<JsonElement>();
+        foreach (var (tool, toolArguments) in calls)
+            results.Add(await Ask(results.Count + 2, "tools/call", $$"""{"name":"{{tool}}","arguments":{{toolArguments}}}"""));
+
+        child.StandardInput.Close();
+        await Assert.That(await child.StandardOutput.ReadToEndAsync(timeout.Token)).IsEqualTo("");
+        await child.WaitForExitAsync(timeout.Token);
+        await Assert.That(child.ExitCode).IsEqualTo(0);
+        return results;
+    }
+
+    // Each target's name and outcome, then the reason or the missing parameter's name.
+    static string Outcomes(JsonElement result) => string.Join("; ", result.GetProperty("structuredContent").GetProperty("targets").EnumerateArray()
+        .Select(target => string.Join(' ', target.EnumerateObject().Where(field => field.Name != "durationMs").Select(field => field.Value.GetString()))));
+
+    static bool IsError(JsonElement result) => result.TryGetProperty("isError", out var error) && error.GetBoolean();
+
+    [Test]
+    public async Task Build_class_lists_its_targets_and_plans()
+    {
+        var results = await ClassSession(["--mcp"], ("isotope_targets", "{}"), ("isotope_plan", """{"targets":["push"]}"""));
+
+        await Assert.That(results[0].GetProperty("structuredContent").GetRawText()).IsEqualTo(
+            """{"targets":[{"name":"say","dependsOn":[],"level":0},{"name":"print","dependsOn":["say"],"level":1},{"name":"check-coverage","dependsOn":["print"],"level":2},{"name":"push","dependsOn":["print"],"level":2}]}""");
+        await Assert.That(results[1].GetProperty("structuredContent").GetRawText()).IsEqualTo("""{"levels":[["say"],["print"],["push"]]}""");
+    }
+
+    [Test]
+    public async Task Build_class_run_reports_success_checkFailed_and_missingParameter()
+    {
+        var results = await ClassSession(["--mcp"],
+            ("isotope_run", """{"targets":["print"]}"""),
+            ("isotope_run", """{"targets":["check-coverage"]}"""),
+            ("isotope_run", """{"targets":["push"]}"""));
+
+        await Assert.That(results.Select(IsError).SequenceEqual([false, true, true])).IsTrue();
+        await Assert.That(Outcomes(results[0])).IsEqualTo("say succeeded; print succeeded");
+        await Assert.That(Outcomes(results[1])).IsEqualTo("say succeeded; print succeeded; check-coverage checkFailed no coverage report");
+        await Assert.That(Outcomes(results[2])).IsEqualTo("say succeeded; print succeeded; push missingParameter api-key");
+    }
+
+    [Test]
+    public async Task Build_class_options_next_to_mcp_reach_its_targets()
+    {
+        var results = await ClassSession(["--api-key", "secret", "--mcp"], ("isotope_run", """{"targets":["push"]}"""));
+
+        await Assert.That(Outcomes(results[0])).IsEqualTo("say succeeded; print succeeded; push succeeded");
+    }
+
+    [Test]
+    public async Task Build_class_without_mcp_prints_and_returns_what_its_own_Run_does()
+    {
+        static async Task<(string Text, int Code)> Output(string[] args)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            using var child = Process.Start(ChildStart(args))!;
+            child.StandardInput.Close();
+            var error = child.StandardError.ReadToEndAsync(timeout.Token);
+            var output = await child.StandardOutput.ReadToEndAsync(timeout.Token);
+            await child.WaitForExitAsync(timeout.Token);
+            // Durations differ between two runs.
+            return (Regex.Replace($"{output}--- {await error}", @"\(\d+\.\d s\)", "(time)"), child.ExitCode);
+        }
+
+        string[][] cases = [[], ["print"], ["check-coverage", "--api-key", "x"], ["nope"], ["--", "--mcp"]];
+        var codes = new List<int>();
+        foreach (var args in cases)
+        {
+            var direct = await Output(["class", .. args]);
+            await Assert.That(await Output(["mcp-class", .. args])).IsEqualTo(direct);
+            codes.Add(direct.Code);
+        }
+
+        await Assert.That(string.Join(' ', codes)).IsEqualTo("0 0 1 2 2");
+    }
+
+    [Test]
+    public async Task Run_null_build_class_throws()
+    {
+        await Assert.That(async () => await IsotopeMcp.Run((IsotopeBuild)null!)).Throws<ArgumentNullException>();
     }
 
     // Raw stdout, not McpClient: a client may skip a line that is not a message.

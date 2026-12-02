@@ -666,7 +666,7 @@ dotnet run build.cs -- pack --configuration Debug</code></pre>
       <dt>Args</dt>
       <dd>The program's arguments.</dd>
       <dt>Targets</dt>
-      <dd>The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of <a href="#target"><code>Target</code></a> is expected: <code>IsotopeMcp.Run(args, [.. build.Targets])</code> serves the build to an agent.</dd>
+      <dd>The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of <a href="#target"><code>Target</code></a> is expected. To serve the build to an agent, see <a href="#isotopemcp-run"><code>IsotopeMcp.Run</code></a>.</dd>
       <dt>Run()</dt>
       <dd>Runs the targets named in <code>Args</code>, exactly as <a href="#build-run"><code>Build.Run</code></a> does: same output, same exit codes, same Ctrl+C.</dd>
       <dt>Option(fallback)</dt>
@@ -941,24 +941,39 @@ steps:
 
     <!-- =================================================== IsotopeMcp.Run -->
     <h2 id="isotopemcp-run"><code>IsotopeMcp.Run</code></h2>
-<pre class="sig">public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
+<pre class="sig">public static Task&lt;int&gt; Run(IsotopeBuild build);
+public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
     <p>Serves a build&rsquo;s targets to an agent over the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>. Member of the static class <code>IsotopeMcp</code>, in the <code>Isotope.Mcp</code> namespace of the separate <code>Isotope.Mcp</code> package, so the core package stays dependency-free.</p>
     <ul>
-      <li><strong>Without the <code>--mcp</code> option</strong> in <code>args</code>, it is <a href="#build-run"><code>Build.Run</code></a>: same arguments, same output, same exit code. The option is read as <a href="#params"><code>Params</code></a> reads options (any case, not after a bare <code>--</code>), without the environment fallback.</li>
+      <li><strong>The first form</strong> takes a <a href="#isotopebuild">build class</a>, with its own arguments and targets. <code>null</code> throws <code>ArgumentNullException</code>. <strong>It needs version 0.3.0 or later.</strong> The second form takes <a href="#target"><code>Target</code></a> values. Everything below is true of both.</li>
+      <li><strong>Without the <code>--mcp</code> option</strong> in the arguments, it is <a href="#build-run"><code>Build.Run</code></a>: same arguments, same output, same exit code. The option is read as <a href="#params"><code>Params</code></a> reads options (any case, not after a bare <code>--</code>), without the environment fallback.</li>
       <li><strong>With <code>--mcp</code></strong>, it serves MCP over standard input and output until standard input closes, then returns <code>0</code>. Two targets with the same name print one <code>error:</code> line to standard error and return <code>2</code> before serving.</li>
       <li><strong>Standard output</strong> carries the protocol in <code>--mcp</code> mode, so <code>Console.Out</code> is redirected to standard error until <code>Run</code> returns: a target or <code>Sh.Run</code> printing through it cannot corrupt the stream. Print nothing to standard output before calling <code>Run</code>: that output would still reach the client.</li>
       <li><strong>Tools</strong>: the three tools below, each with an <code>outputSchema</code>: two read-only ones and <code>isotope_run</code>. A result carries <code>structuredContent</code> and the same JSON as a text block. Target names match ignoring case, as on the command line.</li>
     </ul>
-    <p><code>Isotope.Mcp</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.Mcp@0.2.0</code> above the example. Setting it up in a client: <a href="agents.html">Use Isotope from an agent</a>.</p>
-<pre data-label="Example"><code>using Isotope;
+    <p><code>Isotope.Mcp</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.Mcp@0.2.0</code> above the examples, and <code>#:package Isotope.DotNet@0.2.0</code> above the first one. Setting it up in a client: <a href="agents.html">Use Isotope from an agent</a>.</p>
+<pre data-label="Example: a build class"><code>using Isotope;
+using Isotope.Mcp;
+
+return await IsotopeMcp.Run(new MyBuild(args));
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Restore() =&gt; DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() =&gt; DotNet.Build(noRestore: true);
+}</code></pre>
+<pre data-label="Example: Target values"><code>using Isotope;
 using Isotope.Mcp;
 
 Target restore = new("restore", ct =&gt; Sh.Run("dotnet", ["restore"], ct));
 Target compile = new("compile", ct =&gt; Sh.Run("dotnet", ["build", "--no-restore"], ct), restore);
 
 return await IsotopeMcp.Run(args, restore, compile);</code></pre>
-<pre data-label="Shell"><code>dotnet run build.cs -- compile    <span class="c"># runs the build, as Build.Run does</span>
-dotnet run build.cs -- --mcp      <span class="c"># serves the targets to an MCP client on stdio</span></code></pre>
+<pre data-label="Shell"><code>dotnet run build.cs -- compile    # runs the build as usual
+dotnet run build.cs -- --mcp      # serves the targets to an MCP client on stdio</code></pre>
 
     <h3 id="isotope-targets"><code>isotope_targets</code></h3>
     <p>No input. Lists every target in plan order (dependencies first) with the targets it depends on and its level; targets of one level may run concurrently. Annotated <code>readOnlyHint: true</code>, <code>openWorldHint: false</code>.</p>

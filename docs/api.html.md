@@ -620,7 +620,7 @@ Targets:
 
 - `IsotopeBuild(args)`: Takes the program's arguments: target names, then options, as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads them. `null` throws `ArgumentNullException`.
 - `Args`: The program's arguments.
-- `Targets`: The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) is expected: `IsotopeMcp.Run(args, [.. build.Targets])` serves the build to an agent.
+- `Targets`: The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) is expected. To serve the build to an agent, see [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run).
 - `Run()`: Runs the targets named in `Args`, exactly as [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run) does: same output, same exit codes, same Ctrl+C.
 - `Option(fallback)`: Reads the option named after the property that calls it. In the example, `Configuration` reads `--configuration`, else the environment variable `ISOTOPE_CONFIGURATION`, else gives `Release`. `ApiKey` would read `--api-key`. Anywhere other than in a property, give the name yourself: `Option("Release", "configuration")`.
 - `Require(name, out value)`: Reads an option the target cannot run without, with [the rules of `Params.Require`](https://atypical-consulting.github.io/Isotope/api.html#params-require). Write the name as on the command line. See [Required options](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-required).
@@ -931,19 +931,37 @@ steps:
 ## `IsotopeMcp.Run`
 
 ```csharp
+public static Task<int> Run(IsotopeBuild build);
 public static Task<int> Run(string[] args, params Target[] targets);
 ```
 
 Serves a build’s targets to an agent over the [Model Context Protocol](https://modelcontextprotocol.io/). Member of the static class `IsotopeMcp`, in the `Isotope.Mcp` namespace of the separate `Isotope.Mcp` package, so the core package stays dependency-free.
 
-- **Without the `--mcp` option** in `args`, it is [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run): same arguments, same output, same exit code. The option is read as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads options (any case, not after a bare `--`), without the environment fallback.
+- **The first form** takes a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), with its own arguments and targets. `null` throws `ArgumentNullException`. **It needs version 0.3.0 or later.** The second form takes [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) values. Everything below is true of both.
+- **Without the `--mcp` option** in the arguments, it is [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run): same arguments, same output, same exit code. The option is read as [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params) reads options (any case, not after a bare `--`), without the environment fallback.
 - **With `--mcp`**, it serves MCP over standard input and output until standard input closes, then returns `0`. Two targets with the same name print one `error:` line to standard error and return `2` before serving.
 - **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
 - **Tools**: the three tools below, each with an `outputSchema`: two read-only ones and `isotope_run`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
 
-`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.2.0` above the example. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
+`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.2.0` above the examples, and `#:package Isotope.DotNet@0.2.0` above the first one. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
-```csharp title="Example"
+```csharp title="Example: a build class"
+using Isotope;
+using Isotope.Mcp;
+
+return await IsotopeMcp.Run(new MyBuild(args));
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Restore() => DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() => DotNet.Build(noRestore: true);
+}
+```
+
+```csharp title="Example: Target values"
 using Isotope;
 using Isotope.Mcp;
 
@@ -954,7 +972,7 @@ return await IsotopeMcp.Run(args, restore, compile);
 ```
 
 ```bash title="Shell"
-dotnet run build.cs -- compile    # runs the build, as Build.Run does
+dotnet run build.cs -- compile    # runs the build as usual
 dotnet run build.cs -- --mcp      # serves the targets to an MCP client on stdio
 ```
 
