@@ -17,11 +17,13 @@ var docs = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(ScriptPath()
 var index = new StringBuilder("""
     # Isotope
 
-    > Isotope is a build automation library for .NET 11 and C# 15. A build is one `build.cs` file run with `dotnet run build.cs`: targets are plain C# records, expected failures are C# 15 `union` values the compiler makes you handle, and the library uses no reflection, so it runs under Native AOT. It ships no tool wrappers: `Sh.Run(tool, args)` starts any tool with an argument list.
+    > Isotope is a build automation library for .NET 11 and C# 15. A build is one `build.cs` file run with `dotnet run build.cs`: targets are methods of a class, or plain C# records, expected failures are C# 15 `union` values the compiler makes you handle, and the library uses no reflection, so it runs under Native AOT. It ships no tool wrappers except six short `dotnet` calls in a separate package: `Sh.Run(tool, args)` starts any tool with an argument list.
 
     - Install: put `#:package Isotope@0.2.0` on the first line of `build.cs`; `dotnet run build.cs` restores it from nuget.org. Pre-1.0, a breaking change bumps the minor version.
     - Everything is in the `Isotope` namespace: `Target`, `Step`, `Sh.Run`, `Planner.Plan`, `Executor.Run`, `Reporter.Write`, `Params`, `Build.Run` and their result types, plus `IsotopeBuild`, `[Target]`, `[After]` and `Cmd` to write the build as a class.
     - `Build.Run` exits with 0 when every target succeeded or no target was named (it then lists the targets), 1 when one failed, was skipped, cancelled or crashed, and 2 on a usage error.
+    - `Isotope.DotNet`, released with `Isotope` at the same version and starting at 0.3.0, brings `Isotope` in and adds `DotNet`: `Restore`, `Build`, `Test`, `Pack`, `Publish` and `NuGetPush`, each returning a `Cmd`.
+    - A build as a class also starts at 0.3.0. With 0.2.0, use `Target` and `Build.Run`.
     - `Isotope.Mcp`, released with `Isotope` at the same version, serves a build to agents over MCP: return `IsotopeMcp.Run` instead of `Build.Run` and start `dotnet run build.cs -- --mcp`.
     - Isotope builds itself with the `build.cs` at the root of its repository.
 
@@ -76,6 +78,7 @@ index.Append($"""
     - [Releases](https://github.com/Atypical-Consulting/Isotope/releases): tagged versions and their notes.
     - [CHANGELOG.md](https://github.com/Atypical-Consulting/Isotope/blob/main/CHANGELOG.md): what changed in each version.
     - [Isotope on NuGet](https://www.nuget.org/packages/Isotope): the library package.
+    - [Isotope.DotNet on NuGet](https://www.nuget.org/packages/Isotope.DotNet): the six `dotnet` commands, released with `Isotope` at the same version.
     - [Isotope.Mcp on NuGet](https://www.nuget.org/packages/Isotope.Mcp): the MCP server package, released with `Isotope` at the same version.
 
     ## Optional

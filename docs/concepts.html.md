@@ -127,6 +127,8 @@ The arguments go through `ProcessStartInfo.ArgumentList`, never through a comman
 
 Wrappers look friendly, but every one of them has to follow every release of the tool it wraps. NUKE generated wrappers for 62 tools, and they made up 99k of its 139k lines.
 
+There is one exception, kept small. Isotope is written for .NET, so the separate package `Isotope.DotNet` has six short calls for `dotnet`: restore, build, test, pack, publish and nuget push ([`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet)). They are written by hand, take only the common options and pass the rest through `extra`. A test fails when someone adds a command or a parameter, so the package cannot grow unnoticed.
+
 ## One file, no bootstrap
 
 A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:package Isotope@0.2.0` directive at the top of the file brings in Isotope from NuGet.
@@ -138,7 +140,7 @@ A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's f
 |  | NUKE | Isotope |
 | --- | --- | --- |
 | Size | 139k lines, 99k of them generated tool wrappers | A small core: targets, planner, process runner |
-| Tools | Generated typed wrappers for 62 tools | No wrappers: `Sh.Run(tool, args)` with an argument list |
+| Tools | Generated typed wrappers for 62 tools | No wrappers: `Sh.Run(tool, args)` with an argument list. Six short `dotnet` calls in a separate package |
 | Targets | Properties on a build class, discovered by reflection | Methods of a build class, turned into plain `Target` records at compile time, or those records written by hand |
 | Parameters | Attributes injected through reflection | Read explicitly where used, with `Option` or `Params` |
 | Failures | Exceptions | `union` values the compiler makes you handle |

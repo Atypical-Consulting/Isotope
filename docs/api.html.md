@@ -2,7 +2,7 @@
 
 # API reference
 
-Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run), which ships in its own package. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.2.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.2.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj`. A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
+Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run). [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet) and `IsotopeMcp` each ship in a package of their own. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.2.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.2.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says; for `DotNet`, `#:package Isotope.DotNet@0.2.0`, as [its section](https://atypical-consulting.github.io/Isotope/api.html#dotnet) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj` (for `DotNet`, `src/Isotope.DotNet/Isotope.DotNet.csproj`). A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
 
 ## `Target`
 
@@ -173,7 +173,7 @@ public static Task<Step> Run(
     TextWriter? output = null);
 ```
 
-Starts an external tool and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). It is the only way Isotope starts processes: there are no tool wrappers and no command string to quote. Member of the static class `Sh`, with two shorter forms that take a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd).
+Starts an external tool and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). It is the only way Isotope starts processes: there is no command string to quote. Only `dotnet` has shorter calls, in [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet). Member of the static class `Sh`, with two shorter forms that take a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd).
 
 - `tool`: The executable, looked up on `PATH`.
 - `args`: The arguments, passed verbatim through `ProcessStartInfo.ArgumentList`.
@@ -806,6 +806,125 @@ The class is not `partial`, is nested in another type, generic, abstract or `fil
 class MyBuild(string[] args) : IsotopeBuild(args)            // ISO005: must be partial
 
 partial class MyBuild(string[] args) : IsotopeBuild(args)    // fixed
+```
+
+## `DotNet`
+
+```csharp
+public static class DotNet
+{
+    public static Cmd Restore(string? project = null, IReadOnlyList<string>? extra = null);
+
+    public static Cmd Build(string? project = null, string? configuration = null, bool noRestore = false,
+        IReadOnlyList<string>? extra = null);
+
+    public static Cmd Test(string? project = null, string? configuration = null, bool noBuild = false,
+        IReadOnlyList<string>? extra = null);
+
+    public static Cmd Pack(string? project = null, string? configuration = null, bool noBuild = false,
+        string? output = null, IReadOnlyList<string>? extra = null);
+
+    public static Cmd Publish(string? project = null, string? configuration = null, bool noRestore = false,
+        string? output = null, IReadOnlyList<string>? extra = null);
+
+    public static Cmd NuGetPush(string package, string? source = null, bool skipDuplicate = false,
+        IReadOnlyList<string>? extra = null);
+}
+```
+
+The six `dotnet` commands a build uses most. Each returns a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd): nothing starts until a target returns it, or [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd) runs it. It is in the `Isotope` namespace, so one `using Isotope;` is enough.
+
+The package `Isotope.DotNet` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.DotNet@0.2.0` above the examples. **That line needs version 0.3.0 or later**, the first one of this package. If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.DotNet), the line does not work.
+
+| Method | Runs | When `configuration` is left out |
+| --- | --- | --- |
+| `Restore` | `dotnet restore` | has none |
+| `Build` | `dotnet build` | `Debug` |
+| `Test` | `dotnet test` | `Debug` |
+| `Pack` | `dotnet pack` | `Release` |
+| `Publish` | `dotnet publish` | `Release` for a project on .NET 8 or later |
+| `NuGetPush` | `dotnet nuget push` | has none |
+
+- `project`: The project, solution or folder. Without it, `dotnet` looks in the current folder.
+- `configuration`: `Debug`, `Release` or one of your own: `-c`. Pass the same one to every command: `dotnet` does not use the same default everywhere, as the table shows.
+- `noRestore`: Skips the restore: `--no-restore`. Use it after a target that ran `Restore`.
+- `noBuild`: Skips the restore and the build: `--no-build`. Use it after a target that ran `Build` with the same configuration.
+- `output`: The folder for the result: `-o`.
+- `package`: The `.nupkg` to send, or a pattern for several, such as `artifacts/*.nupkg`.
+- `source`: The server to send to: `--source`. Its address, the full path of a folder (`dotnet` refuses a relative one), or a source name from `nuget.config`.
+- `skipDuplicate`: Passes over a version the server already has, instead of failing: `--skip-duplicate`.
+- `extra`: Every other argument, one string each, added last: `extra: ["-p:Version=1.2.3"]`.
+
+There is no seventh command, and few parameters, on purpose: [No tool wrappers](https://atypical-consulting.github.io/Isotope/concepts.html#wrappers) says why. For any other `dotnet` command, write the `Cmd` yourself: `new Cmd("dotnet", "format")`.
+
+```csharp title="Example"
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration => Option("Release");   // --configuration
+
+    [Target]
+    Cmd Compile() => DotNet.Build(configuration: Configuration, extra: ["-p:ContinuousIntegrationBuild=true"]);
+
+    [Target, After(nameof(Compile))]
+    Cmd[] Pack() =>
+    [
+        DotNet.Pack("src/Core", Configuration, noBuild: true, output: "artifacts"),
+        DotNet.Pack("src/Extras", Configuration, noBuild: true, output: "artifacts"),
+    ];
+}
+```
+
+### Which tests run
+
+`dotnet test` has two test runners. VSTest is the default. Microsoft.Testing.Platform is used when `global.json` has `"test": { "runner": "Microsoft.Testing.Platform" }`. `DotNet.Test` writes a command that both accept, but what you add in `extra` depends on the runner:
+
+| Runner | To run only some tests | When no test matches |
+| --- | --- | --- |
+| VSTest | `extra: ["--filter", "FullyQualifiedName~Login"]` | passes |
+| Microsoft.Testing.Platform, with TUnit | `extra: ["--treenode-filter", "/*/*/LoginTests/*"]` | fails, with exit code 8 |
+
+### Push to nuget.org
+
+Put the API key in the `NUGET_API_KEY` environment variable before you start the build. `dotnet nuget push` reads it by itself.
+
+```csharp title="Example"
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Pack() => DotNet.Pack(output: "artifacts");
+
+    // dotnet reads the key from NUGET_API_KEY.
+    [Target, After(nameof(Pack))]
+    Cmd Push() => DotNet.NuGetPush("artifacts/*.nupkg", source: "https://api.nuget.org/v3/index.json", skipDuplicate: true);
+}
+```
+
+`NuGetPush` has no key parameter on purpose. Any program on the machine can read another program’s arguments, and they can end up in a log. Do not put the key in `extra` either. Without a key, `dotnet` prints a warning and sends the package anyway: a server that needs a key refuses it, and the target fails.
+
+The pattern sends every package in the folder, even one left from an earlier build. Start from an empty folder, as a CI job does: nuget.org never lets you replace a version.
+
+On GitHub Actions, you do not need to store a key. [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) gives each run a key that lasts about an hour. Allow your repository on nuget.org once, then:
+
+```yaml title="GitHub Actions"
+permissions:
+  contents: read
+  id-token: write   # lets the job prove to nuget.org which repository it is
+steps:
+  - uses: actions/checkout@v7
+  - uses: actions/setup-dotnet@v6
+    with:
+      dotnet-version: 11.0.x
+  - uses: NuGet/login@v1
+    id: login
+    with:
+      user: your-nuget-user-name
+  - run: dotnet run build.cs -- push
+    env:
+      NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
 ```
 
 ## `IsotopeMcp.Run`

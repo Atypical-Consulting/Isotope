@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Builds every complete C# snippet in the docs as a file-based app against src/Isotope (or
-# src/Isotope.Mcp), so a sample that drifts from the API fails CI (#24). Build only, never run: the
-# samples start real tools.
+# Builds every complete C# snippet in the docs as a file-based app against src/Isotope,
+# src/Isotope.DotNet or src/Isotope.Mcp, so a sample that drifts from the API fails CI (#24). Build
+# only, never run: the samples start real tools.
 #
 # Usage: scripts/check-doc-snippets.sh [file...]
-#        (default: README.md, src/Isotope.Mcp/README.md and docs/*.html)
+#        (default: README.md, src/*/README.md and docs/*.html)
 #
 # A snippet is complete, and built, when it is:
 #   - a ```csharp block in a .md file whose first line is `#:package Isotope@...`,
-#     `#:package Isotope.Mcp@...` or `#:project ...`;
+#     `#:package Isotope.DotNet@...`, `#:package Isotope.Mcp@...` or `#:project ...`;
 #   - a <pre data-label="build.cs"> block in an .html file with the same first line;
 #   - a <pre data-label="Example..."> block in an .html file (top-level statements; the
 #     `#:project` line, and `using Isotope;` when missing, are added).
-# The directive line is replaced with `#:project <repo>/src/Isotope/Isotope.csproj`, or with
-# src/Isotope.Mcp/Isotope.Mcp.csproj when the directive names Isotope.Mcp, or when a snippet without
-# a directive has a `using Isotope.Mcp;` line (#59), and warnings are errors, as in the repo. Other ```csharp blocks, <pre data-label="C#"> blocks and a directive
+# Each of these directives becomes a `#:project` line for the project it names, so a sample may use
+# several packages (#83). A snippet without a directive gets src/Isotope, plus src/Isotope.Mcp when it
+# has a `using Isotope.Mcp;` line (#59) and src/Isotope.DotNet when it calls `DotNet.` (#83). Warnings
+# are errors, as in the repo. Other ```csharp blocks, <pre data-label="C#"> blocks and a directive
 # alone are fragments: counted as skipped, not built. In html blocks, tags are stripped and only
 # &lt; &gt; &amp; &quot; &#39; &#x27; &apos; are decoded.
 # Exit: 0 when every complete snippet builds, 1 when one does not (each failure names file:line) or
@@ -22,9 +23,7 @@
 set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-project="$repo/src/Isotope/Isotope.csproj"
-mcp_project="$repo/src/Isotope.Mcp/Isotope.Mcp.csproj"
-if [ $# -eq 0 ]; then cd "$repo" && set -- README.md src/Isotope.Mcp/README.md docs/*.html; fi
+if [ $# -eq 0 ]; then cd "$repo" && set -- README.md src/*/README.md docs/*.html; fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -53,23 +52,33 @@ for file in "$@"; do
       return s
     }
     function open_block(kind) { n++; lines = 0; at = FNR; mode = kind }
-    function close_block(   dir, first, complete, i, using, mcp) {
+    function is_reference(line) { return line ~ /^#:(package Isotope(\.(DotNet|Mcp))?@|project .*Isotope(\.(DotNet|Mcp))?\.csproj)/ }
+    function project(name) { return "#:project " repo "/src/" name "/" name ".csproj" }
+    function project_of(line) {
+      return project(line ~ /Isotope\.Mcp/ ? "Isotope.Mcp" : line ~ /Isotope\.DotNet/ ? "Isotope.DotNet" : "Isotope")
+    }
+    function close_block(   dir, first, complete, i, using, mcp, dotnet, out) {
       dir = work "/" (start + n)
       system("mkdir -p \"" dir "\"")
       first = body[1]
-      complete = mode == "example" || (mode != "fragment" && first ~ /^#:(package Isotope(\.Mcp)?@|project )/ && lines > 1)
+      complete = mode == "example" || (mode != "fragment" && is_reference(first) && lines > 1)
       if (!complete) { print file ":" at > (dir "/fragment"); close(dir "/fragment"); mode = ""; return }
       print file ":" at > (dir "/origin")
-      mcp = first ~ /^#:(package Isotope\.Mcp@|project .*Isotope\.Mcp)/
+      out = dir "/snippet.cs"
       for (i = 1; i <= lines; i++) {
         if (body[i] == "using Isotope;") using = 1
-        if (body[i] == "using Isotope.Mcp;" && first !~ /^#:/) mcp = 1   # a directive names its own project
+        if (body[i] == "using Isotope.Mcp;") mcp = 1
+        if (body[i] ~ /(^|[^A-Za-z0-9_.])DotNet\./) dotnet = 1
+        if (is_reference(body[i])) print project_of(body[i]) > out
       }
-      print "#:project " (mcp ? mcp_project : project) > (dir "/snippet.cs")
-      print "#:property TreatWarningsAsErrors=true" > (dir "/snippet.cs")
-      if (!using) print "using Isotope;" > (dir "/snippet.cs")
-      i = (first ~ /^#:/) ? 2 : 1
-      for (; i <= lines; i++) print body[i] > (dir "/snippet.cs")
+      if (!is_reference(first)) {   # otherwise the directives name every project
+        print project("Isotope") > out
+        if (mcp) print project("Isotope.Mcp") > out
+        if (dotnet) print project("Isotope.DotNet") > out
+      }
+      print "#:property TreatWarningsAsErrors=true" > out
+      if (!using) print "using Isotope;" > out
+      for (i = 1; i <= lines; i++) if (!is_reference(body[i])) print body[i] > out
       close(dir "/snippet.cs"); close(dir "/origin"); mode = ""
     }
     # Markdown
@@ -87,7 +96,7 @@ for file in "$@"; do
       if (last) close_block()
     }
     END { if (mode != "") { print file ":" at ": the block is never closed" > "/dev/stderr"; exit 1 } }
-  ' project="$project" mcp_project="$mcp_project" "$file" || exit 2
+  ' repo="$repo" "$file" || exit 2
 done
 
 built=0; skipped=0; failed=0

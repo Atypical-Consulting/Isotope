@@ -17,11 +17,8 @@ Target testAot = new("test-aot", async ct =>
     var publish = await Sh.Run("dotnet", ["publish", "tests/Isotope.Tests", "--no-restore", "-p:BuildProjectReferences=false", "-c", config, "-o", "artifacts/aot-tests"], ct);
     return publish is Ok ? await Sh.Run(Path.Combine("artifacts", "aot-tests", "Isotope.Tests"), [], ct) : publish;
 }, compile);
-Target pack = new("pack", async ct =>
-{
-    // Isotope and Isotope.Mcp ship together, with one version (release-please-config.json).
-    var core = await Sh.Run("dotnet", ["pack", "src/Isotope", "--no-build", "-c", config, "-o", "artifacts/pkg"], ct);
-    return core is Ok ? await Sh.Run("dotnet", ["pack", "src/Isotope.Mcp", "--no-build", "-c", config, "-o", "artifacts/pkg"], ct) : core;
-}, compile);
+// The three packages ship together, with one version (release-please-config.json).
+Cmd Pack(string project) => new("dotnet", "pack", project, "--no-build", "-c", config, "-o", "artifacts/pkg");
+Target pack = new("pack", ct => Sh.Run([Pack("src/Isotope"), Pack("src/Isotope.DotNet"), Pack("src/Isotope.Mcp")], ct), compile);
 
 return await IsotopeMcp.Run(args, restore, compile, test, testAot, pack);

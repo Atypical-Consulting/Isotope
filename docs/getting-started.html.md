@@ -35,13 +35,15 @@ On GitHub Actions, for projects and tests on `net10.0`:
 
 ## Reference Isotope
 
-Isotope is the [Isotope package on NuGet](https://www.nuget.org/packages/Isotope). Your build file references it with one directive on its first line, and the first `dotnet run` restores it from nuget.org:
+Your build file names the package it uses on its first line, and the first `dotnet run` downloads it from nuget.org. [`Isotope.DotNet`](https://www.nuget.org/packages/Isotope.DotNet) is Isotope plus short `dotnet` calls:
 
 ```csharp title="build.cs"
-#:package Isotope@0.2.0
+#:package Isotope.DotNet@0.2.0
 ```
 
-Working from a clone of Isotope, to try a change before it is released? Replace that line with `#:project <clone>/src/Isotope/Isotope.csproj`.
+**This line needs version 0.3.0 or later.** If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.DotNet), the line does not work: start [without a class](https://atypical-consulting.github.io/Isotope/getting-started.html#without-class) instead, which works with 0.2.0.
+
+Working from a clone of Isotope, to try a change before it is released? Replace that line with `#:project <clone>/src/Isotope.DotNet/Isotope.DotNet.csproj`, and add [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) for the class.
 
 ## Write build.cs
 
@@ -55,7 +57,42 @@ my-app/
   tests/Hello.Tests/Hello.Tests.csproj
 ```
 
-Each target is a `Target` record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest.
+Each method marked `[Target]` is a target, and `[After]` names what must succeed before it. The method returns a `Cmd`: a command to run, not started yet. `Option` reads `--configuration` from the command line, and `Run` does the rest. The class must be `partial`, because Isotope adds the list of targets to it while your build compiles.
+
+```csharp title="build.cs"
+#:package Isotope.DotNet@0.2.0
+using Isotope;
+
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    string Configuration => Option("Release");   // --configuration
+
+    [Target]
+    Cmd Restore() => DotNet.Restore();
+
+    [Target, After(nameof(Restore))]
+    Cmd Compile() => DotNet.Build(configuration: Configuration, noRestore: true);
+
+    [Target, After(nameof(Compile))]
+    Cmd Test() => DotNet.Test(configuration: Configuration, noBuild: true);
+
+    [Target, After(nameof(Compile))]
+    Cmd Pack() => DotNet.Pack(configuration: Configuration, noBuild: true, output: "artifacts");
+
+    [Target, After(nameof(Test), nameof(Pack))]
+    Cmd Publish() => DotNet.Publish("src/Hello", Configuration, extra: ["--no-build"]);
+}
+```
+
+`Run` reads the target names from `args`, plans them with their dependencies, runs them level by level (here `restore`, then `compile`, then `test` and `pack` together, then `publish`), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.
+
+`DotNet` has [six commands](https://atypical-consulting.github.io/Isotope/api.html#dotnet): restore, build, test, pack, publish and nuget push. An option that has no parameter goes in `extra`, as `--no-build` does above. Any other tool is `new Cmd("npm", "ci")`, one string per argument. A target can also run several commands, or be a check of your own: see [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute).
+
+### Without a class
+
+The same build can be written with `Target` values, on the [`Isotope` package](https://www.nuget.org/packages/Isotope) alone. Each target is a record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest, as `Run` does above.
 
 ```csharp title="build.cs"
 #:package Isotope@0.2.0
@@ -72,10 +109,6 @@ Target publish = new("publish", ct => Sh.Run("dotnet", ["publish", "src/Hello", 
 
 return await Build.Run(args, restore, compile, test, pack, publish);
 ```
-
-`Build.Run` reads the target names from `args`, plans them with their dependencies, runs them level by level (here `restore`, then `compile`, then `test` and `pack` together, then `publish`), prints one line per target (a failing tool gets its last output lines under it) and returns the exit code.
-
-The same build can be a class whose methods are the targets, with no lambdas and each name written once. It needs a version newer than 0.2.0: see [A build as a class](https://atypical-consulting.github.io/Isotope/concepts.html#class).
 
 For a real one, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `test-aot` target runs two tools in a row: the AOT publish, then the test binary it produced.
 
