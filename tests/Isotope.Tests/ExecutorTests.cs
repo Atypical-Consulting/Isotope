@@ -429,7 +429,7 @@ public class ExecutorTests
         var error = new InvalidOperationException("boom");
         var ran = 0;
         var ok = new Target("ok", _ => new Ok());
-        var check = new Target("check", _ => new CheckFailed("x"), ok);
+        var check = new Target(Name: "check", Run: _ => new CheckFailed("x"), DependsOn: [ok]);
         var boom = new Target("boom", _ => { ran++; return ran > 0 ? throw error : new Ok(); });
         var group = new Target("group", Work);
         var choice = new Target("choice", _ => { if (ran < 0) return new CheckFailed("x"); return new Ok(); });
