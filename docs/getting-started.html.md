@@ -38,7 +38,7 @@ On GitHub Actions, for projects and tests on `net10.0`:
 Your build file names the package it uses on its first line, and the first `dotnet run` downloads it from nuget.org. [`Isotope.DotNet`](https://www.nuget.org/packages/Isotope.DotNet) is Isotope plus short `dotnet` calls:
 
 ```csharp title="build.cs"
-#:package Isotope.DotNet@0.3.0
+#:package Isotope.DotNet@0.3.1
 ```
 
 **This line needs version 0.3.0 or later.** If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.DotNet), the line does not work: start [without a class](https://atypical-consulting.github.io/Isotope/getting-started.html#without-class) instead, which works with 0.2.0.
@@ -60,7 +60,7 @@ my-app/
 Each method marked `[Target]` is a target, and `[After]` names what must succeed before it. The method returns a `Cmd`: a command to run, not started yet. `Option` reads `--configuration` from the command line, and `Run` does the rest. The class must be `partial`, because Isotope adds the list of targets to it while your build compiles.
 
 ```csharp title="build.cs"
-#:package Isotope.DotNet@0.3.0
+#:package Isotope.DotNet@0.3.1
 using Isotope;
 
 return await new MyBuild(args).Run();
@@ -97,7 +97,7 @@ For a real build class, read [`build.cs`](https://github.com/Atypical-Consulting
 The same build can be written with `Target` values, on the [`Isotope` package](https://www.nuget.org/packages/Isotope) alone. Each target is a record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest, as `Run` does above.
 
 ```csharp title="build.cs"
-#:package Isotope@0.3.0
+#:package Isotope@0.3.1
 using Isotope;
 
 var p = new Params(args);
