@@ -7,7 +7,7 @@ Short `dotnet` calls for an [Isotope](https://www.nuget.org/packages/Isotope) bu
 [NuGet](https://www.nuget.org/packages/Isotope.DotNet) yet, the line below does not work.
 
 ```csharp
-#:package Isotope.DotNet@0.3.0
+#:package Isotope.DotNet@0.3.1
 using Isotope;
 
 return await new MyBuild(args).Run();

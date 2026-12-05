@@ -168,7 +168,7 @@
 
   <main id="main" class="prose">
     <h1>API reference</h1>
-    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>. <a href="#dotnet"><code>DotNet</code></a> and <code>IsotopeMcp</code> each ship in a package of their own. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:package Isotope@0.3.0</code> above it as in <a href="getting-started.html#reference">Get started</a> (for <code>IsotopeMcp</code>, <code>#:package Isotope.Mcp@0.3.0</code> instead, as <a href="#isotopemcp-run">its section</a> says; for <code>DotNet</code>, <code>#:package Isotope.DotNet@0.3.0</code>, as <a href="#dotnet">its section</a> says). A member added on <code>main</code> since the latest release is not in that package yet: until the next one, reference a clone with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code> (for <code>DotNet</code>, <code>src/Isotope.DotNet/Isotope.DotNet.csproj</code>). A build class needs <a href="#isotopebuild-project">one more file</a> then.</p>
+    <p class="lede">Every public type and member on <code>main</code>, all in the <code>Isotope</code> namespace except <a href="#isotopemcp-run"><code>IsotopeMcp</code></a>. <a href="#dotnet"><code>DotNet</code></a> and <code>IsotopeMcp</code> each ship in a package of their own. Each example is a complete file-based app, checked with <code>dotnet run</code>; add <code>#:package Isotope@0.3.1</code> above it as in <a href="getting-started.html#reference">Get started</a> (for <code>IsotopeMcp</code>, <code>#:package Isotope.Mcp@0.3.1</code> instead, as <a href="#isotopemcp-run">its section</a> says; for <code>DotNet</code>, <code>#:package Isotope.DotNet@0.3.1</code>, as <a href="#dotnet">its section</a> says). A member added on <code>main</code> since the latest release is not in that package yet: until the next one, reference a clone with <code>#:project &lt;clone&gt;/src/Isotope/Isotope.csproj</code> (for <code>DotNet</code>, <code>src/Isotope.DotNet/Isotope.DotNet.csproj</code>). A build class needs <a href="#isotopebuild-project">one more file</a> then.</p>
 
     <!-- ============================================================ Target -->
     <h2 id="target"><code>Target</code></h2>
@@ -862,7 +862,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)    // fixed</code></pr
         IReadOnlyList&lt;string&gt;? extra = null);
 }</pre>
     <p>The six <code>dotnet</code> commands a build uses most. Each returns a <a href="#cmd"><code>Cmd</code></a>: nothing starts until a target returns it, or <a href="#sh-run-cmd"><code>Sh.Run</code></a> runs it. It is in the <code>Isotope</code> namespace, so one <code>using Isotope;</code> is enough.</p>
-    <p>The package <code>Isotope.DotNet</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.DotNet@0.3.0</code> above the examples. <strong>That line needs version 0.3.0 or later</strong>, the first one of this package. If <a href="https://www.nuget.org/packages/Isotope.DotNet">0.3.0 is not on NuGet yet</a>, the line does not work.</p>
+    <p>The package <code>Isotope.DotNet</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.DotNet@0.3.1</code> above the examples. <strong>That line needs version 0.3.0 or later</strong>, the first one of this package. If <a href="https://www.nuget.org/packages/Isotope.DotNet">0.3.0 is not on NuGet yet</a>, the line does not work.</p>
     <div class="table-wrap">
       <table>
         <caption class="sr-only">The six commands</caption>
@@ -963,7 +963,7 @@ public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
       <li><strong>Standard output</strong> carries the protocol in <code>--mcp</code> mode, so <code>Console.Out</code> is redirected to standard error until <code>Run</code> returns: a target or <code>Sh.Run</code> printing through it cannot corrupt the stream. Print nothing to standard output before calling <code>Run</code>: that output would still reach the client.</li>
       <li><strong>Tools</strong>: the three tools below, each with an <code>outputSchema</code>: two read-only ones and <code>isotope_run</code>. A result carries <code>structuredContent</code> and the same JSON as a text block. Target names match ignoring case, as on the command line.</li>
     </ul>
-    <p><code>Isotope.Mcp</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.Mcp@0.3.0</code> above the examples, and <code>#:package Isotope.DotNet@0.3.0</code> above the first one. Setting it up in a client: <a href="agents.html">Use Isotope from an agent</a>.</p>
+    <p><code>Isotope.Mcp</code> ships with <code>Isotope</code>, at the same version, and brings it in: add <code>#:package Isotope.Mcp@0.3.1</code> above the examples, and <code>#:package Isotope.DotNet@0.3.1</code> above the first one. Setting it up in a client: <a href="agents.html">Use Isotope from an agent</a>.</p>
 <pre data-label="Example: a build class"><code>using Isotope;
 using Isotope.Mcp;
 
