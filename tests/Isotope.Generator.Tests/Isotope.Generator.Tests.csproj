@@ -8,7 +8,7 @@
     <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TUnit" Version="1.90.0" />
+    <PackageReference Include="TUnit" Version="1.90.2" />
     <!-- The version the generator is pinned to, the oldest compiler that loads it. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
   </ItemGroup>
