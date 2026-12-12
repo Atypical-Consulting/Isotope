@@ -40,7 +40,9 @@ foreach (var path in Directory.GetFiles(docs, "*.html").Order(StringComparer.Ord
 {
     var name = Path.GetFileName(path);
     if (!pages.Contains(name) && File.ReadAllText(path).Contains("type=\"text/markdown\"", StringComparison.Ordinal))
+    {
         errors.Add($"docs/{name} links a Markdown companion but is not in the `pages` list of scripts/gen-llms.cs");
+    }
 }
 
 foreach (var page in pages)
@@ -50,10 +52,25 @@ foreach (var page in pages)
     var title = Regex.Match(html, "<title>(.*?) · Isotope</title>");
     var description = Regex.Match(html, "<meta name=\"description\" content=\"([^\"]*)\">");
     foreach (var (found, what) in new[] { (main.Success, "a <main> element"), (title.Success, "a '<title>… · Isotope</title>'"), (description.Success, "a '<meta name=\"description\" content=\"…\">'") })
-        if (!found) errors.Add($"docs/{page} has no {what}");
+    {
+        if (!found)
+        {
+            errors.Add($"docs/{page} has no {what}");
+        }
+    }
+
     foreach (var link in new[] { $"<link rel=\"alternate\" type=\"text/markdown\" href=\"{page}.md\">", Describedby })
-        if (!html.Contains(link, StringComparison.Ordinal)) errors.Add($"docs/{page} is missing {link} in its head");
-    if (errors.Count > 0) continue;
+    {
+        if (!html.Contains(link, StringComparison.Ordinal))
+        {
+            errors.Add($"docs/{page} is missing {link} in its head");
+        }
+    }
+
+    if (errors.Count > 0)
+    {
+        continue;
+    }
 
     var markdown = $"<!-- Generated from {page} by scripts/gen-llms.cs. Do not edit: edit the page, then run the script. -->\n\n"
         + HtmlToMarkdown.Convert(main.Groups[1].Value, Site + page);
@@ -65,7 +82,11 @@ foreach (var page in pages)
 
 if (errors.Count > 0)
 {
-    foreach (var error in errors) Console.Error.WriteLine($"error: {error}");
+    foreach (var error in errors)
+    {
+        Console.Error.WriteLine($"error: {error}");
+    }
+
     return 1;
 }
 
@@ -96,41 +117,58 @@ static string ScriptPath([System.Runtime.CompilerServices.CallerFilePath] string
 /// Converts the docs pages' own HTML subset (headings, paragraphs, lists, definition lists, tables,
 /// notes and labelled <c>pre</c> blocks) to Markdown. Not a general HTML converter.
 /// </summary>
-static class HtmlToMarkdown
+internal static class HtmlToMarkdown
 {
-    static readonly Regex Token = new(@"<!--.*?-->|<(/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>|[^<]+", RegexOptions.Singleline);
+    private static readonly Regex Token = new(@"<!--.*?-->|<(/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>|[^<]+", RegexOptions.Singleline);
 
     public static string Convert(string html, string pageUrl)
     {
         var w = new Writer(new Uri(pageUrl));
         foreach (Match m in Token.Matches(html))
         {
-            if (m.Value.StartsWith("<!--", StringComparison.Ordinal)) continue;
-            if (!m.Groups[2].Success) w.Text(WebUtility.HtmlDecode(m.Value));
-            else if (m.Groups[1].Value == "/") w.Close(m.Groups[2].Value.ToLowerInvariant());
-            else w.Open(m.Groups[2].Value.ToLowerInvariant(), m.Groups[3].Value);
+            if (m.Value.StartsWith("<!--", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (!m.Groups[2].Success)
+            {
+                w.Text(WebUtility.HtmlDecode(m.Value));
+            }
+            else if (m.Groups[1].Value == "/")
+            {
+                w.Close(m.Groups[2].Value.ToLowerInvariant());
+            }
+            else
+            {
+                w.Open(m.Groups[2].Value.ToLowerInvariant(), m.Groups[3].Value);
+            }
         }
         return w.Finish();
     }
 
-    sealed class Writer(Uri page)
+    private sealed class Writer(Uri page)
     {
-        readonly StringBuilder output = new();
-        readonly StringBuilder inline = new();
-        readonly Stack<string> links = new();
-        readonly List<List<string>> rows = [];
-        string prefix = "";
-        string lastKind = "";
-        string? skipping;
-        int skipDepth;
-        string? preLabel;
-        bool inCode, inQuote, inDt;
-        string dt = "";
+        private readonly StringBuilder output = new();
+        private readonly StringBuilder inline = new();
+        private readonly Stack<string> links = new();
+        private readonly List<List<string>> rows = [];
+        private string prefix = "";
+        private string lastKind = "";
+        private string? skipping;
+        private int skipDepth;
+        private string? preLabel;
+        private bool inCode, inQuote, inDt;
+        private string dt = "";
 
         public void Open(string tag, string attributes)
         {
-            if (skipping is not null) { if (tag == skipping) skipDepth++; return; }
-            if (preLabel is not null) return;
+            if (skipping is not null) { if (tag == skipping) { skipDepth++; } return; }
+            if (preLabel is not null)
+            {
+                return;
+            }
+
             var cls = Attribute(attributes, "class");
             switch (tag)
             {
@@ -158,8 +196,12 @@ static class HtmlToMarkdown
 
         public void Close(string tag)
         {
-            if (skipping is not null) { if (tag == skipping && --skipDepth == 0) skipping = null; return; }
-            if (preLabel is not null && tag != "pre") return;
+            if (skipping is not null) { if (tag == skipping && --skipDepth == 0) { skipping = null; } return; }
+            if (preLabel is not null && tag != "pre")
+            {
+                return;
+            }
+
             switch (tag)
             {
                 case "h1" or "h2" or "h3" or "h4" or "p" or "li" or "dd": Flush(); prefix = ""; break;
@@ -179,9 +221,17 @@ static class HtmlToMarkdown
 
         public void Text(string text)
         {
-            if (skipping is not null) return;
+            if (skipping is not null)
+            {
+                return;
+            }
+
             if (preLabel is not null) { inline.Append(text); return; }
-            if (!inCode && !inDt) text = Regex.Replace(text, @"[\\`*_\[\]<]", @"\$0");
+            if (!inCode && !inDt)
+            {
+                text = Regex.Replace(text, @"[\\`*_\[\]<]", @"\$0");
+            }
+
             inline.Append(text);
         }
 
@@ -191,7 +241,7 @@ static class HtmlToMarkdown
             return output.Append('\n').ToString();
         }
 
-        void Flush()
+        private void Flush()
         {
             var text = Collapse(inline.ToString()).Trim();
             inline.Clear();
@@ -203,7 +253,7 @@ static class HtmlToMarkdown
             }
         }
 
-        void Pre()
+        private void Pre()
         {
             var code = inline.ToString().TrimEnd('\n');
             inline.Clear();
@@ -220,27 +270,34 @@ static class HtmlToMarkdown
             preLabel = null;
         }
 
-        void Table()
+        private void Table()
         {
             var lines = new List<string>();
             for (var i = 0; i < rows.Count; i++)
             {
                 lines.Add("| " + string.Join(" | ", rows[i]) + " |");
-                if (i == 0) lines.Add("|" + string.Concat(rows[0].Select(_ => " --- |")));
+                if (i == 0)
+                {
+                    lines.Add("|" + string.Concat(rows[0].Select(_ => " --- |")));
+                }
             }
             Emit("block", string.Join('\n', lines));
         }
 
-        void Emit(string kind, string block)
+        private void Emit(string kind, string block)
         {
-            if (output.Length > 0) output.Append(kind == "item" && lastKind == "item" ? "\n" : "\n\n");
+            if (output.Length > 0)
+            {
+                output.Append(kind == "item" && lastKind == "item" ? "\n" : "\n\n");
+            }
+
             output.Append(block);
             lastKind = kind;
         }
 
-        static string Collapse(string s) => Regex.Replace(s, @"\s+", " ");
+        private static string Collapse(string s) => Regex.Replace(s, @"\s+", " ");
 
-        static string Attribute(string attributes, string name) =>
+        private static string Attribute(string attributes, string name) =>
             WebUtility.HtmlDecode(Regex.Match(attributes, $"\\s{name}=\"([^\"]*)\"").Groups[1].Value);
     }
 }

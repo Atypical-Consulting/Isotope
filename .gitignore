@@ -498,3 +498,6 @@ StrykerOutput/
 
 # Lifecycle-kit decision telemetry (decide.sh)
 .claude/decision-events.jsonl
+
+# local-ci (act) secrets: never commit
+.secrets

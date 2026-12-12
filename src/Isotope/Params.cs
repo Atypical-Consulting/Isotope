@@ -12,8 +12,8 @@ namespace Isotope;
 public sealed class Params
 {
     // A null value is a bare flag: Get reads it as "true", Require as missing.
-    readonly Dictionary<string, string?> options = new(StringComparer.OrdinalIgnoreCase);
-    readonly Func<string, string?> environment;
+    private readonly Dictionary<string, string?> options = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Func<string, string?> environment;
 
     /// <summary>Parses <paramref name="args"/>.</summary>
     /// <param name="args">The program's arguments.</param>
@@ -42,11 +42,17 @@ public sealed class Params
             var name = arg[2..];
             var equals = name.IndexOf('=', StringComparison.Ordinal);
             if (equals >= 0)
+            {
                 options[name[..equals]] = name[(equals + 1)..];
+            }
             else if (i + 1 < args.Count && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
+            {
                 options[name] = args[++i];
+            }
             else
+            {
                 options[name] = null;
+            }
         }
 
         Targets = targets;
@@ -63,7 +69,9 @@ public sealed class Params
     {
         ArgumentNullException.ThrowIfNull(name);
         if (options.TryGetValue(name, out var value))
+        {
             return value ?? "true";
+        }
 
         var fromEnvironment = environment("ISOTOPE_" + name.ToUpperInvariant().Replace('-', '_'));
         return string.IsNullOrEmpty(fromEnvironment) ? null : fromEnvironment;

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace Isotope.Generator
 {
     /// <summary>A list equal to another with the same items (ImmutableArray compares by reference).</summary>
-    readonly struct Values<T>(ImmutableArray<T> items) : IEquatable<Values<T>>
+    internal readonly struct Values<T>(ImmutableArray<T> items) : IEquatable<Values<T>>
     {
         public ImmutableArray<T> Items => items.IsDefault ? ImmutableArray<T>.Empty : items;
         public bool Equals(Values<T> other) => Items.SequenceEqual(other.Items);
@@ -16,7 +16,7 @@ namespace Isotope.Generator
     }
 
     /// <summary>A place in the source, to turn back into a Location when it is reported.</summary>
-    sealed record Place(string Path, TextSpan Span, LinePositionSpan Lines)
+    internal sealed record Place(string Path, TextSpan Span, LinePositionSpan Lines)
     {
         public static Place Of(SyntaxNodeOrToken syntax) =>
             new(syntax.SyntaxTree!.FilePath, syntax.Span, syntax.GetLocation()!.GetLineSpan().Span);
@@ -25,10 +25,10 @@ namespace Isotope.Generator
     }
 
     /// <summary>A mistake to report.</summary>
-    sealed record Problem(DiagnosticDescriptor Rule, Place Place, string Message);
+    internal sealed record Problem(DiagnosticDescriptor Rule, Place Place, string Message);
 
     /// <summary>A name in [After].</summary>
-    sealed record Dependency(string Name, Place Place);
+    internal sealed record Dependency(string Name, Place Place);
 
     /// <summary>The type that holds a target.</summary>
     /// <param name="Key">Tells two types apart.</param>
@@ -40,7 +40,7 @@ namespace Isotope.Generator
     /// <param name="NeedsDeclare">True when the compiler would report CS0534, on it or on a class deriving from it, without a Declare().</param>
     /// <param name="Wrong">Why it cannot be a build (ISO005), or null.</param>
     /// <param name="Refused">True when the compiler itself reports an error on its base class.</param>
-    sealed record BuildClass(string Key, string? BaseKey, string Namespace, string Name, string? Header, bool IsAbstract, bool NeedsDeclare, Problem? Wrong, bool Refused);
+    internal sealed record BuildClass(string Key, string? BaseKey, string Namespace, string Name, string? Header, bool IsAbstract, bool NeedsDeclare, Problem? Wrong, bool Refused);
 
     /// <summary>A method with [Target], or with [After] only.</summary>
     /// <param name="Class">Null outside any type.</param>
@@ -51,15 +51,15 @@ namespace Isotope.Generator
     /// <param name="After">The names it must run after.</param>
     /// <param name="Problems">What is wrong with the method alone.</param>
     /// <param name="Refused">True when the compiler itself reports an error on an attribute or a type.</param>
-    sealed record Method(
+    internal sealed record Method(
         BuildClass? Class, string? Name, Place Place, bool IsTarget, string? Call, Values<Dependency> After, Values<Problem> Problems, bool Refused);
 
     /// <summary>What one build class adds to the compilation: a file, problems, or both.</summary>
-    sealed record Output(string File, string? Source, Values<Problem> Problems);
+    internal sealed record Output(string File, string? Source, Values<Problem> Problems);
 }
 
 namespace System.Runtime.CompilerServices
 {
     // Records need it, and netstandard2.0 does not have it.
-    static class IsExternalInit;
+    internal static class IsExternalInit;
 }

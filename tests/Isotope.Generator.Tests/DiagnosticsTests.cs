@@ -485,7 +485,9 @@ public class DiagnosticsTests
 
         await Assert.That(errors.Select(error => error.Id).Order()).IsEquivalentTo(["ISO001", "ISO002", "ISO003", "ISO004", "ISO005"]);
         foreach (var error in errors)
+        {
             await Assert.That(error.Descriptor.HelpLinkUri).IsEqualTo($"https://atypical-consulting.github.io/Isotope/api.html#{error.Id.ToLowerInvariant()}");
+        }
     }
 
     // Else the build would compile, with no target at all.
@@ -520,6 +522,8 @@ public class DiagnosticsTests
             }
             """;
         for (var length = 0; length <= source.Length; length++)
+        {
             await Assert.That(GeneratorRun.Errors(source[..length]).Any(error => error.Id == "CS8785")).IsFalse();
+        }
     }
 }

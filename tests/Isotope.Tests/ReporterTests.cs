@@ -4,10 +4,10 @@ namespace Isotope.Tests;
 
 public class ReporterTests
 {
-    static TargetReport Report(string name, TargetOutcome outcome) =>
+    private static TargetReport Report(string name, TargetOutcome outcome) =>
         new(new Target(name, _ => Task.FromResult<Step>(new Ok())), outcome);
 
-    static (int Code, string Output) Write(params TargetReport[] reports)
+    private static (int Code, string Output) Write(params TargetReport[] reports)
     {
         using var output = new StringWriter { NewLine = "\n" };
         var code = Reporter.Write(reports, output);

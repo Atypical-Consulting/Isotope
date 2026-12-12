@@ -5,7 +5,7 @@ namespace Isotope.Tests;
 
 public class DotNetSurfaceTests
 {
-    const string Rule = "Isotope.DotNet is six dotnet commands with their common options, and stays that size: "
+    private const string Rule = "Isotope.DotNet is six dotnet commands with their common options, and stays that size: "
         + "everything else goes through `extra`. A new parameter needs two repositories that pass it through "
         + "`extra`, and an issue (see CLAUDE.md).";
 

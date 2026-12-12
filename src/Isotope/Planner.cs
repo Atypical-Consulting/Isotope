@@ -23,7 +23,9 @@ public static class Planner
         {
             walk.Visit(target);
             if (walk.Error is { } error)
+            {
                 return error;
+            }
         }
 
         return new ExecutionPlan(walk.Order
@@ -39,19 +41,21 @@ public static class Planner
     // would overflow the stack. Switch to an explicit stack if generated graphs ever get that deep.
     // Depth-first; a target's level is one above its highest dependency. `Order` is post-order,
     // so targets inside a level keep a deterministic first-completed order.
-    sealed class Walk
+    private sealed class Walk
     {
         // Reference identity: a target reached through several paths is planned once.
         public Dictionary<Target, int> Levels { get; } = new(ReferenceEqualityComparer.Instance);
         public List<Target> Order { get; } = [];
         public PlanResult? Error { get; private set; }
 
-        readonly Dictionary<string, Target> byName = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Target> byName = new(StringComparer.OrdinalIgnoreCase);
 
         public int Visit(Target target)
         {
             if (Levels.TryGetValue(target, out var known))
+            {
                 return known;
+            }
 
             if (byName.TryGetValue(target.Name, out var other) && !ReferenceEquals(other, target))
             {
@@ -66,7 +70,9 @@ public static class Planner
             {
                 level = Math.Max(level, Visit(dependency) + 1);
                 if (Error is not null)
+                {
                     return 0;
+                }
             }
 
             Levels[target] = level;

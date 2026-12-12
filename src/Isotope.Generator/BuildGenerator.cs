@@ -14,14 +14,14 @@ namespace Isotope.Generator;
 public sealed class BuildGenerator : IIncrementalGenerator
 {
     // As `global::Isotope.Cmd`, with the `?` of a nullable reference: `Cmd?` is not a target's return type.
-    static readonly SymbolDisplayFormat Qualified = SymbolDisplayFormat.FullyQualifiedFormat
+    private static readonly SymbolDisplayFormat Qualified = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
     // Without `global::` and without escaping: the parts are escaped one by one where they are written.
-    static readonly SymbolDisplayFormat Plain = new(
+    private static readonly SymbolDisplayFormat Plain = new(
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
 
-    const string BaseClass = "Isotope.IsotopeBuild";
+    private const string BaseClass = "Isotope.IsotopeBuild";
 
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -49,13 +49,18 @@ public sealed class BuildGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(classes, static (context, output) =>
         {
             foreach (var problem in output.Problems.Items)
+            {
                 context.ReportDiagnostic(Diagnostic.Create(problem.Rule, problem.Place.ToLocation(), problem.Message));
+            }
+
             if (output.Source is not null)
+            {
                 context.AddSource(output.File, output.Source);
+            }
         });
     }
 
-    static Method Read(IMethodSymbol method, GeneratorAttributeSyntaxContext found, bool isTarget, CancellationToken cancel)
+    private static Method Read(IMethodSymbol method, GeneratorAttributeSyntaxContext found, bool isTarget, CancellationToken cancel)
     {
         var problems = ImmutableArray.CreateBuilder<Problem>();
         var type = ReadClass(found.TargetNode, found.SemanticModel, cancel);
@@ -75,25 +80,33 @@ public sealed class BuildGenerator : IIncrementalGenerator
         var refused = false;
         string? call = null;
         if (isTarget)
+        {
             call = Call(method, place, problems, ref refused);
+        }
         else
+        {
             problems.Add(new(Diagnostics.WrongMethod, place, $"'{method.Name}' has [After] but is not a target; add [Target], or remove [After]"));
+        }
 
         if (Attribute(method, "Isotope.AfterAttribute") is { } attribute)
+        {
             ReadAfter(attribute, method, found.SemanticModel, after, problems, ref refused, cancel);
+        }
 
         return new Method(type, method.MethodKind == MethodKind.Ordinary ? method.Name : null, place, isTarget, call, new(after.ToImmutable()), new(problems.ToImmutable()), refused);
     }
 
-    static AttributeData? Attribute(IMethodSymbol method, string name) =>
+    private static AttributeData? Attribute(IMethodSymbol method, string name) =>
         method.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString(Plain) == name);
 
     // Null for a method outside any type: a local function of the top-level statements.
-    static BuildClass? ReadClass(SyntaxNode syntax, SemanticModel model, CancellationToken cancel)
+    private static BuildClass? ReadClass(SyntaxNode syntax, SemanticModel model, CancellationToken cancel)
     {
         var parts = syntax.Ancestors().OfType<TypeDeclarationSyntax>().Where(part => part is not ExtensionBlockDeclarationSyntax).Reverse().ToList();
         if (parts.Count == 0 || model.GetDeclaredSymbol(parts[parts.Count - 1], cancel) is not { } type)
+        {
             return null;
+        }
 
         var declaration = parts[parts.Count - 1];
         var derives = type.BaseType?.ToDisplayString(Plain) == BaseClass;
@@ -101,20 +114,40 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
         List<string> wrong = [];
         if (declaration is not ClassDeclarationSyntax)
+        {
             wrong.Add("must be a class");
+        }
+
         if (!declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+        {
             wrong.Add("must be partial");
+        }
+
         if (parts.Count > 1)
+        {
             wrong.Add("must not be nested");
+        }
+
         if (type.Arity > 0)
+        {
             wrong.Add("must not be generic");
+        }
+
         if (type is { TypeKind: TypeKind.Class, IsAbstract: true, IsStatic: false })
+        {
             wrong.Add("must not be abstract");
+        }
+
         var fileLocal = parts.Any(part => part.Modifiers.Any(SyntaxKind.FileKeyword));
         if (fileLocal)
+        {
             wrong.Add("must not be file-local");
+        }
+
         if (!derives && !refused)
+        {
             wrong.Add("must derive directly from IsotopeBuild");
+        }
 
         // Nothing can be added to a type of which a container is not partial, or is seen in its own file only.
         var open = !fileLocal && parts.All(part => !part.Identifier.IsMissing)
@@ -132,7 +165,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
             refused);
     }
 
-    static string Header(TypeDeclarationSyntax part) =>
+    private static string Header(TypeDeclarationSyntax part) =>
         "partial " + part.Keyword.Text
         + (part is RecordDeclarationSyntax record ? " " + record.ClassOrStructKeyword.Text : "")
         + " " + part.Identifier.Text
@@ -140,21 +173,26 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
     // A class that derives from IsotopeBuild, when neither it nor a class between them has a Declare(). An
     // abstract one too, for the classes deriving from it.
-    static bool NeedsDeclare(INamedTypeSymbol type)
+    private static bool NeedsDeclare(INamedTypeSymbol type)
     {
         for (var current = type; current is not null; current = current.BaseType)
         {
             if (current.ToDisplayString(Plain) == BaseClass)
+            {
                 return true;
+            }
+
             if (current.GetMembers("Declare").OfType<IMethodSymbol>().Any(member => member.IsOverride && (!member.IsAbstract || SymbolEqualityComparer.Default.Equals(current, type))))
+            {
                 return false;
+            }
         }
 
         return false;
     }
 
     // The names in [After(...)]. Read while the user types, so any argument may be missing or wrong.
-    static void ReadAfter(
+    private static void ReadAfter(
         AttributeData attribute, IMethodSymbol method, SemanticModel model, ImmutableArray<Dependency>.Builder after,
         ImmutableArray<Problem>.Builder problems, ref bool refused, CancellationToken cancel)
     {
@@ -168,26 +206,41 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
         // The attribute may be on another part of a partial method.
         if (syntax.SyntaxTree != model.SyntaxTree)
+        {
             model = model.Compilation.GetSemanticModel(syntax.SyntaxTree);
+        }
 
         var names = arguments[0].IsNull ? [] : arguments[0].Values;
         var written = Written(syntax);
         if (names.IsEmpty)
+        {
             problems.Add(NoTarget(written.Count == 1 && arguments[0].IsNull ? written[0] : syntax));
+        }
 
         for (var i = 0; i < names.Length; i++)
         {
             SyntaxNode where = written.Count == names.Length ? written[i] : syntax;
             while (where is ParenthesizedExpressionSyntax parentheses)
+            {
                 where = parentheses.Expression;
+            }
+
             if (names[i].Kind == TypedConstantKind.Error)
+            {
                 refused = true;
+            }
             else if (names[i].Value is not string name)
+            {
                 problems.Add(NoTarget(where));
+            }
             else if (where is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" }, ArgumentList.Arguments: { Count: 1 } operands })
+            {
                 ReadNameOf(operands[0].Expression, name, where, ref refused);
+            }
             else
+            {
                 after.Add(new(name, Place.Of(where)));
+            }
         }
 
         Problem NoTarget(SyntaxNode where) => new(
@@ -199,17 +252,23 @@ public sealed class BuildGenerator : IIncrementalGenerator
             var info = model.GetSymbolInfo(operand, cancel);
             var symbols = info.Symbol is { } symbol ? [symbol] : info.CandidateSymbols;
             if (symbols.IsEmpty)
+            {
                 refused = true;
+            }
             // `nameof(Other.Restore)` is the text "Restore", but it is not a target of this class.
             else if (symbols.Any(s => SymbolEqualityComparer.Default.Equals(s.ContainingType, method.ContainingType)))
+            {
                 after.Add(new(name, Place.Of(where)));
+            }
             else
+            {
                 after.Add(new(operand.ToString(), Place.Of(where)));
+            }
         }
     }
 
     // One expression per name, when it is written that way.
-    static List<ExpressionSyntax> Written(AttributeSyntax attribute)
+    private static List<ExpressionSyntax> Written(AttributeSyntax attribute)
     {
         var arguments = attribute.ArgumentList?.Arguments.Select(argument => argument.Expression).ToList() ?? [];
         return arguments.Count != 1 ? arguments : arguments[0] switch
@@ -222,7 +281,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
     }
 
     // The Task<Step> expression of the target's lambda, or null when the method has a wrong shape.
-    static string? Call(IMethodSymbol method, Place place, ImmutableArray<Problem>.Builder problems, ref bool refused)
+    private static string? Call(IMethodSymbol method, Place place, ImmutableArray<Problem>.Builder problems, ref bool refused)
     {
         // Through `this` or the class, so a target named `ct` or `t0` is not taken for the generated names.
         var owner = method.IsStatic ? method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : "this";
@@ -237,17 +296,30 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
         // The compiler already reports a type it does not know.
         if (IsUnknown(method.ReturnType) || method.Parameters.Any(p => IsUnknown(p.Type)))
+        {
             refused = true;
+        }
 
         var before = problems.Count;
         if (method.MethodKind != MethodKind.Ordinary)
+        {
             Wrong("it implements an interface explicitly; write an ordinary method");
+        }
+
         if (method.IsGenericMethod)
+        {
             Wrong("it is generic; remove its type parameters");
+        }
+
         if (method.RefKind != RefKind.None)
+        {
             Wrong("it returns a reference; remove 'ref'");
+        }
         else if (run is null && !IsUnknown(method.ReturnType))
+        {
             Wrong($"it returns '{method.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)}'; return Cmd, Cmd[], Step or Task<Step>");
+        }
+
         if (method.IsVararg || method.Parameters.Length > 1
             || method.Parameters.Any(p => p.RefKind != RefKind.None || (!IsUnknown(p.Type) && p.Type.ToDisplayString(Qualified) != "global::System.Threading.CancellationToken")))
         {
@@ -260,7 +332,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
     }
 
     // Also inside `Cmmd[]` and `Task<Stp>`.
-    static bool IsUnknown(ITypeSymbol type) => type switch
+    private static bool IsUnknown(ITypeSymbol type) => type switch
     {
         IArrayTypeSymbol array => IsUnknown(array.ElementType),
         INamedTypeSymbol named => named.TypeKind == TypeKind.Error || named.TypeArguments.Any(IsUnknown),
@@ -268,7 +340,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
     };
 
     // What to report and to add, class by class.
-    static List<Output> Check(List<Method> methods)
+    private static List<Output> Check(List<Method> methods)
     {
         var outputs = new List<Output>();
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -277,7 +349,9 @@ public sealed class BuildGenerator : IIncrementalGenerator
         {
             var problems = group.SelectMany(method => method.Problems.Items).ToList();
             if (group.Select(method => method.Class?.Wrong).FirstOrDefault(wrong => wrong is not null) is { } wrongClass)
+            {
                 problems.Add(wrongClass);
+            }
 
             var type = group.First().Class;
             var targets = group.Where(method => method is { IsTarget: true, Name: not null }).ToList();
@@ -288,7 +362,9 @@ public sealed class BuildGenerator : IIncrementalGenerator
             var file = new string([.. (type?.Key ?? "").Replace("global::", "").Select(c => char.IsLetterOrDigit(c) || c == '.' ? c : '_')]);
             // File names ignore case, class names do not; a name taken twice would throw.
             while (!files.Add(file))
+            {
                 file += "_";
+            }
 
             // With a mistake, an empty list: CS0534 would hide the message that helps.
             var wrong = problems.Count > 0 || group.Any(method => method.Refused || method.Class is { Refused: true });
@@ -299,23 +375,29 @@ public sealed class BuildGenerator : IIncrementalGenerator
         return outputs;
     }
 
-    static IEnumerable<Problem> SameNames(List<Method> targets)
+    private static IEnumerable<Problem> SameNames(List<Method> targets)
     {
         var first = new Dictionary<string, string>();
         foreach (var target in targets)
         {
             var name = Kebab.From(target.Name!);
             if (!first.TryGetValue(name, out var other))
+            {
                 first.Add(name, target.Name!);
+            }
             else if (other == target.Name)
+            {
                 yield return new(Diagnostics.SameName, target.Place, $"'{target.Name}' is already a target; give this method another name");
+            }
             else
+            {
                 yield return new(Diagnostics.SameName, target.Place, $"'{target.Name}' and '{other}' are both the target '{name}'; rename one of them");
+            }
         }
     }
 
     // A method with [After] only is reported on its own, not again by what runs after it.
-    static IEnumerable<Problem> UnknownTargets(List<Method> methods, List<Method> targets)
+    private static IEnumerable<Problem> UnknownTargets(List<Method> methods, List<Method> targets)
     {
         var known = new HashSet<string?>(methods.Select(method => method.Name));
         foreach (var method in methods)
@@ -332,19 +414,24 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
     // Each [After] name that closes a loop, met in declaration order.
     // ponytail: recursive, one stack frame per dependency, as the Planner.
-    static List<Problem> Loops(List<Method> targets)
+    private static List<Problem> Loops(List<Method> targets)
     {
         var problems = new List<Problem>();
         var done = new HashSet<Method>();
         var path = new List<string>();
         foreach (var target in targets)
+        {
             Visit(target);
+        }
+
         return problems;
 
         void Visit(Method target)
         {
             if (!done.Add(target))
+            {
                 return;
+            }
 
             path.Add(target.Name!);
             foreach (var dependency in target.After.Items)
@@ -359,7 +446,9 @@ public sealed class BuildGenerator : IIncrementalGenerator
                 {
                     // Several with one name: an ISO004, and any of them may close a loop.
                     foreach (var next in targets.Where(other => other.Name == dependency.Name))
+                    {
                         Visit(next);
+                    }
                 }
             }
 
@@ -368,7 +457,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
     }
 
     // Declaration order, dependencies first. Only for targets without a mistake: in a loop, it would not end.
-    static List<Method> Order(List<Method> targets)
+    private static List<Method> Order(List<Method> targets)
     {
         // ponytail: quadratic, fine for the tens of targets a build has
         var ordered = new List<Method>();
@@ -384,25 +473,33 @@ public sealed class BuildGenerator : IIncrementalGenerator
         return ordered;
     }
 
-    static string Write(BuildClass type, List<Method> targets, bool isSealed)
+    private static string Write(BuildClass type, List<Method> targets, bool isSealed)
     {
         var source = new StringBuilder("// <auto-generated/>\n#nullable enable\n#pragma warning disable\n\n");
         // `@` before every user name: any of them may be a keyword.
         if (type.Namespace.Length > 0)
+        {
             source.Append("namespace @").Append(type.Namespace.Replace(".", ".@")).Append(";\n\n");
+        }
 
         // Sealed, as analyzers ask (CA1852). Not when a class with targets derives from it: that one is an
         // ISO005, and the compiler's own errors about a sealed base would bury it.
         var parts = type.Header!.Split('\n');
         for (var i = 0; i < parts.Length; i++)
+        {
             source.Append(isSealed && i == parts.Length - 1 ? "sealed " : "").Append(parts[i]).Append("\n{\n");
+        }
+
         source.Append("    protected override global::System.Collections.Generic.IReadOnlyList<global::Isotope.Target> Declare()\n    {\n");
 
         for (var i = 0; i < targets.Count; i++)
         {
             source.Append($"        var t{i} = new global::Isotope.Target({SymbolDisplay.FormatLiteral(Kebab.From(targets[i].Name!), quote: true)}, ct => {targets[i].Call}");
             foreach (var dependency in targets[i].After.Items.Select(dependency => dependency.Name).Distinct())
+            {
                 source.Append($", t{targets.FindIndex(target => target.Name == dependency)}");
+            }
+
             source.Append(");\n");
         }
 

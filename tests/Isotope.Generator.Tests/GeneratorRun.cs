@@ -6,12 +6,12 @@ using Microsoft.CodeAnalysis.Text;
 namespace Isotope.Generator.Tests;
 
 /// <summary>Compiles a small source with the generator, as the user's compiler does.</summary>
-static partial class GeneratorRun
+internal static partial class GeneratorRun
 {
-    const string Usings = "global using System; global using System.Threading; global using System.Threading.Tasks;";
+    private const string Usings = "global using System; global using System.Threading; global using System.Threading.Tasks;";
 
     // The test host's own assemblies, Isotope.dll among them.
-    static readonly MetadataReference[] References =
+    private static readonly MetadataReference[] References =
         [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path))];
 
     // Roslyn 5.0.0 knows C# 14 at most: a target that returns a Step throws instead of using a C# 15
@@ -79,7 +79,7 @@ static partial class GeneratorRun
         await Assert.That(string.Join('\n', actual.Order(StringComparer.Ordinal))).IsEqualTo(string.Join('\n', expected.Order(StringComparer.Ordinal)));
     }
 
-    static string Show(string id, int start, string text) => $"{id} at {start}: {text}";
+    private static string Show(string id, int start, string text) => $"{id} at {start}: {text}";
 
     [GeneratedRegex(@"\G\{\|(?<id>[A-Z]+[0-9]+):")]
     private static partial Regex Mark();

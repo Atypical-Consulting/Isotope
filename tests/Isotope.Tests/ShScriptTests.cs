@@ -7,15 +7,15 @@ namespace Isotope.Tests;
 [RunOn(OS.Windows)]
 public class ShScriptTests
 {
-    static readonly string Child = Path.Combine(AppContext.BaseDirectory, "testchild", "Isotope.TestChild.exe");
+    private static readonly string Child = Path.Combine(AppContext.BaseDirectory, "testchild", "Isotope.TestChild.exe");
 
     // Passes its arguments on the way npm.cmd does.
-    static readonly string EchoAll = $"@\"{Child}\" echo-args %*\r\n@exit /b 7\r\n";
+    private static readonly string EchoAll = $"@\"{Child}\" echo-args %*\r\n@exit /b 7\r\n";
 
     // Reads them one by one and unquoted: the script most likely to run a piece of one.
-    const string EchoEach = "@echo off\r\n:next\r\nif \"%~1\"==\"\" exit /b 7\r\necho [%~1]\r\nshift\r\ngoto next\r\n";
+    private const string EchoEach = "@echo off\r\n:next\r\nif \"%~1\"==\"\" exit /b 7\r\necho [%~1]\r\nshift\r\ngoto next\r\n";
 
-    static string Describe(Step step) => step.Value switch
+    private static string Describe(Step step) => step.Value switch
     {
         Ok => "ok",
         ToolFailed failed => $"failed {failed.ExitCode}",
@@ -24,9 +24,9 @@ public class ShScriptTests
         var other => $"unexpected {other}",
     };
 
-    static string Lines(StringWriter output) => output.ToString().ReplaceLineEndings("\n");
+    private static string Lines(StringWriter output) => output.ToString().ReplaceLineEndings("\n");
 
-    static async Task InFolder(Func<string, Task> test, string name = "plain")
+    private static async Task InFolder(Func<string, Task> test, string name = "plain")
     {
         var root = Directory.CreateTempSubdirectory("isotope-script-");
         try
@@ -39,14 +39,14 @@ public class ShScriptTests
         }
     }
 
-    static async Task<string> Script(string folder, string file, string text)
+    private static async Task<string> Script(string folder, string file, string text)
     {
         await File.WriteAllTextAsync(Path.Combine(folder, file), text);
         return Path.Combine(folder, Path.GetFileNameWithoutExtension(file));
     }
 
     // Runs with `folders` added after the real PATH. Only used by tests that share the PATH key.
-    static async Task WithPath(string folders, Func<Task> test)
+    private static async Task WithPath(string folders, Func<Task> test)
     {
         var path = Environment.GetEnvironmentVariable("PATH");
         Environment.SetEnvironmentVariable("PATH", $"{path};{folders}");

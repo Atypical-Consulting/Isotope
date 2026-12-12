@@ -12,13 +12,13 @@ namespace Isotope.Tests;
 
 public class McpTests
 {
-    static readonly string Child = Path.Combine(
+    private static readonly string Child = Path.Combine(
         AppContext.BaseDirectory, "testchild", OperatingSystem.IsWindows() ? "Isotope.TestChild.exe" : "Isotope.TestChild");
 
-    static Target T(string name, Step result, params Target[] dependsOn) => new(name, _ => Task.FromResult(result), dependsOn);
+    private static Target T(string name, Step result, params Target[] dependsOn) => new(name, _ => Task.FromResult(result), dependsOn);
 
     // The shape of the repository's own build.cs.
-    static Target[] RepoBuild()
+    private static Target[] RepoBuild()
     {
         var restore = T("restore", new Ok());
         var compile = T("compile", new Ok(), restore);
@@ -27,7 +27,7 @@ public class McpTests
 
     // Serves `targets` over an in-memory stream pair, drives it with the SDK client, and checks the
     // server stops with 0 once its input closes.
-    static async Task<T> WithClient<T>(Func<McpClient, Task<T>> use, params Target[] targets)
+    private static async Task<T> WithClient<T>(Func<McpClient, Task<T>> use, params Target[] targets)
     {
         var toServer = new Pipe();
         var toClient = new Pipe();
@@ -36,7 +36,9 @@ public class McpTests
 
         T result;
         await using (var client = await McpClient.CreateAsync(new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream())))
+        {
             result = await use(client);
+        }
 
         // The client leaves the streams it was given open: close "stdin" the way a host does.
         await toServer.Writer.CompleteAsync();
@@ -46,16 +48,16 @@ public class McpTests
         return result;
     }
 
-    static async Task<CallToolResult> Call(McpClient client, string tool, string? arguments = null, CancellationToken ct = default) =>
+    private static async Task<CallToolResult> Call(McpClient client, string tool, string? arguments = null, CancellationToken ct = default) =>
         await client.CallToolAsync(new CallToolRequestParams
         {
             Name = tool,
             Arguments = arguments is null ? null : new Dictionary<string, JsonElement> { ["targets"] = JsonElement.Parse(arguments) },
         }, ct);
 
-    static string Text(CallToolResult result) => string.Join("\n", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+    private static string Text(CallToolResult result) => string.Join("\n", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
 
-    static string Structured(CallToolResult result) => result.StructuredContent?.GetRawText() ?? "<none>";
+    private static string Structured(CallToolResult result) => result.StructuredContent?.GetRawText() ?? "<none>";
 
     [Test]
     public async Task Run_without_mcp_returns_what_Build_Run_returns()
@@ -67,7 +69,9 @@ public class McpTests
 
         var codes = new List<string>();
         foreach (var args in cases)
+        {
             codes.Add($"{await IsotopeMcp.Run(args, ok, failing)}={await Build.Run(args, ok, failing)}");
+        }
 
         await Assert.That(string.Join(" ", codes)).IsEqualTo("0=0 1=1 2=2 2=2 2=2");
     }
@@ -86,7 +90,10 @@ public class McpTests
         {
             var node = schema!.Value;
             if (arrayProperty is not null)
+            {
                 node = node.GetProperty("properties").GetProperty(arrayProperty).GetProperty("items");
+            }
+
             return node.GetProperty("required").GetRawText();
         }
 
@@ -194,7 +201,7 @@ public class McpTests
         await Assert.That(answers.Distinct().Single()).IsEqualTo("""3 {"levels":[["a"],["b"]]}""");
     }
 
-    static ProcessStartInfo ChildStart(params string[] args)
+    private static ProcessStartInfo ChildStart(params string[] args)
     {
         var start = new ProcessStartInfo(Child, args) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
         start.Environment.Remove("ISOTOPE_API_KEY"); // it would be the option a test leaves out
@@ -203,7 +210,7 @@ public class McpTests
 
     // One MCP session with the build class of Isotope.TestChild: the tool results, in order. Reads raw
     // standard output, because a client may skip a line that is not a message: every line must be one.
-    static async Task<List<JsonElement>> ClassSession(string[] arguments, params (string Tool, string Arguments)[] calls)
+    private static async Task<List<JsonElement>> ClassSession(string[] arguments, params (string Tool, string Arguments)[] calls)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var start = ChildStart(["mcp-class", .. arguments]);
@@ -225,7 +232,9 @@ public class McpTests
                 var line = await child.StandardOutput.ReadLineAsync(timeout.Token) ?? throw new InvalidOperationException("standard output closed early");
                 var message = JsonElement.Parse(line);
                 if (message.TryGetProperty("id", out var answered) && answered.GetInt32() == id)
+                {
                     return message.GetProperty("result");
+                }
             }
         }
 
@@ -234,7 +243,9 @@ public class McpTests
 
         var results = new List<JsonElement>();
         foreach (var (tool, toolArguments) in calls)
+        {
             results.Add(await Ask(results.Count + 2, "tools/call", $$"""{"name":"{{tool}}","arguments":{{toolArguments}}}"""));
+        }
 
         child.StandardInput.Close();
         await Assert.That(await child.StandardOutput.ReadToEndAsync(timeout.Token)).IsEqualTo("");
@@ -244,10 +255,10 @@ public class McpTests
     }
 
     // Each target's name and outcome, then the reason or the missing parameter's name.
-    static string Outcomes(JsonElement result) => string.Join("; ", result.GetProperty("structuredContent").GetProperty("targets").EnumerateArray()
+    private static string Outcomes(JsonElement result) => string.Join("; ", result.GetProperty("structuredContent").GetProperty("targets").EnumerateArray()
         .Select(target => string.Join(' ', target.EnumerateObject().Where(field => field.Name != "durationMs").Select(field => field.Value.GetString()))));
 
-    static bool IsError(JsonElement result) => result.TryGetProperty("isError", out var error) && error.GetBoolean();
+    private static bool IsError(JsonElement result) => result.TryGetProperty("isError", out var error) && error.GetBoolean();
 
     [Test]
     public async Task Build_class_lists_its_targets_and_plans()
@@ -332,7 +343,10 @@ public class McpTests
                 """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"isotope_run","arguments":{"targets":["fails"]}}}""",
             ];
             foreach (var request in requests)
+            {
                 await child.StandardInput.WriteLineAsync(request);
+            }
+
             await child.StandardInput.FlushAsync(timeout.Token);
 
             var lines = new List<string>();

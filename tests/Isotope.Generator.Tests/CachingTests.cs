@@ -5,7 +5,7 @@ namespace Isotope.Generator.Tests;
 
 public class CachingTests
 {
-    const string Source = """
+    private const string Source = """
         using Isotope;
         partial class MyBuild(string[] args) : IsotopeBuild(args)
         {
@@ -60,7 +60,7 @@ public class CachingTests
         static int Line(GeneratorDriverRunResult run) => run.Diagnostics.Single().Location.GetLineSpan().StartLinePosition.Line;
     }
 
-    static (GeneratorDriverRunResult First, GeneratorDriverRunResult Second) Edit(string before, string after)
+    private static (GeneratorDriverRunResult First, GeneratorDriverRunResult Second) Edit(string before, string after)
     {
         var compilation = GeneratorRun.Compile(before);
         var tree = compilation.SyntaxTrees[0];
@@ -69,9 +69,9 @@ public class CachingTests
         return (driver.GetRunResult(), driver.RunGenerators(edited).GetRunResult());
     }
 
-    static IEnumerable<IncrementalStepRunReason> Reasons(GeneratorDriverRunResult run, string step) =>
+    private static IEnumerable<IncrementalStepRunReason> Reasons(GeneratorDriverRunResult run, string step) =>
         run.Results.Single().TrackedSteps[step].SelectMany(steps => steps.Outputs).Select(output => output.Reason);
 
-    static IEnumerable<IncrementalStepRunReason> Outputs(GeneratorDriverRunResult run) =>
+    private static IEnumerable<IncrementalStepRunReason> Outputs(GeneratorDriverRunResult run) =>
         run.Results.Single().TrackedOutputSteps.SelectMany(steps => steps.Value).SelectMany(steps => steps.Outputs).Select(output => output.Reason);
 }

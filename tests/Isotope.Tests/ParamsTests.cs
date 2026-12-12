@@ -2,7 +2,7 @@ namespace Isotope.Tests;
 
 public class ParamsTests
 {
-    static Params Of(string[] args, string? env = null) => new(args, name => name == "ISOTOPE_CONFIGURATION" ? env : null);
+    private static Params Of(string[] args, string? env = null) => new(args, name => name == "ISOTOPE_CONFIGURATION" ? env : null);
 
     [Test]
     public async Task Params_targets_then_options_reads_both()

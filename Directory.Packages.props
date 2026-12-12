@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Stays at 5.0.0: a generator built against a newer Roslyn than the user's compiler is not
+         loaded (CS9057). renovate.json disables its updates. Isotope.Generator.Tests uses the same
+         version, the oldest compiler that loads the generator. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.0" />
+    <PackageVersion Include="TUnit" Version="1.90.2" />
+  </ItemGroup>
+</Project>

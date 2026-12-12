@@ -17,21 +17,28 @@ public static class Executor
             // Task.Run: an action that blocks before its first await must not hold back its siblings.
             var finished = await Task.WhenAll(level.Select(target => Task.Run(() => RunOne(target, outcomes, ct), CancellationToken.None))).ConfigureAwait(false);
             foreach (var report in finished)
+            {
                 outcomes[report.Target.Name] = report.Outcome;
+            }
+
             reports.AddRange(finished);
         }
         return reports;
     }
 
     // Reads only outcomes of earlier levels; Run writes them between levels, never while a level runs.
-    static async Task<TargetReport> RunOne(Target target, Dictionary<string, TargetOutcome> outcomes, CancellationToken ct)
+    private static async Task<TargetReport> RunOne(Target target, Dictionary<string, TargetOutcome> outcomes, CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
+        {
             return new TargetReport(target, new Cancelled());
+        }
 
         var blocker = target.DependsOn.FirstOrDefault(dep => !(outcomes.TryGetValue(dep.Name, out var outcome) && outcome.Value is Succeeded));
         if (blocker is not null)
+        {
             return new TargetReport(target, new Skipped($"dependency '{blocker.Name}' did not succeed"));
+        }
 
         var start = Stopwatch.GetTimestamp();
 #pragma warning disable CA1031 // converting a user action's exception into Crashed is the specified behaviour
@@ -67,7 +74,7 @@ public static class Executor
 #pragma warning restore CA1031
     }
 
-    static bool OnlyCancellations(AggregateException error)
+    private static bool OnlyCancellations(AggregateException error)
     {
         var inner = error.Flatten().InnerExceptions;
         return inner.Count > 0 && inner.All(exception => exception is OperationCanceledException);
