@@ -7,5 +7,6 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <IsAotCompatible>true</IsAotCompatible>
+    <Deterministic>true</Deterministic>
   </PropertyGroup>
 </Project>
