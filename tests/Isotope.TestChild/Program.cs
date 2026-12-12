@@ -86,7 +86,10 @@ static async Task<int> Mcp()
     _ = Task.Run(async () =>
     {
         for (var waited = 0; waited < 1000 && ReferenceEquals(Console.Out, stdout); waited += 10)
+        {
             await Task.Delay(10);
+        }
+
         while (true)
         {
             Console.Write("noise");
@@ -100,7 +103,7 @@ static async Task<int> Mcp()
 }
 
 // Declared by hand: the generator is not referenced here.
-sealed class FailingBuild(string[] args) : IsotopeBuild(args)
+internal sealed class FailingBuild(string[] args) : IsotopeBuild(args)
 {
     protected override IReadOnlyList<Target> Declare() => [new("fails", _ => Task.FromResult<Step>(new CheckFailed("no")))];
 }

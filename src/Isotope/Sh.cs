@@ -9,36 +9,36 @@ namespace Isotope;
 /// <summary>Starts external tools.</summary>
 public static partial class Sh
 {
-    const int TailLines = 20;
+    private const int TailLines = 20;
 
     // How long Run keeps reading output once the tool has exited or been killed. A grandchild that
     // inherited stdout/stderr can hold them open indefinitely; what it writes after this is dropped.
     // ponytail: a constant; make it a parameter only when a real tool needs more time.
-    const int DrainGraceMs = 2000;
+    private const int DrainGraceMs = 2000;
 
     // ENOENT on Unix and ERROR_FILE_NOT_FOUND on Windows are both 2; Windows says 3 when a folder
     // in the tool's path is missing.
-    const int FileNotFound = 2;
-    const int PathNotFound = 3;
+    private const int FileNotFound = 2;
+    private const int PathNotFound = 3;
 
     // Windows: the file exists but is not a program, such as the Unix `gradlew` next to `gradlew.bat`.
-    const int BadExeFormat = 193;
+    private const int BadExeFormat = 193;
 
     // Windows runs a .cmd or .bat through cmd.exe, which reads the whole command line again with its own
     // rules. ProcessStartInfo.ArgumentList quotes for the C runtime only, so it protects nothing there.
     // Plain is all that a script picked by its bare name may receive: no character cmd.exe, or a script
     // using %1, %~1, `for` or `call`, reads as anything but itself.
-    static readonly SearchValues<char> Plain =
+    private static readonly SearchValues<char> Plain =
         SearchValues.Create(" +-./0123456789:@ABCDEFGHIJKLMNOPQRSTUVWXYZ\\_abcdefghijklmnopqrstuvwxyz~");
 
     // A line break ends the command, a NUL cuts it short; no script needs the others.
-    static readonly char[] Controls = [.. Enumerable.Range(0, 0xA0).Select(i => (char)i).Where(char.IsControl)];
+    private static readonly char[] Controls = [.. Enumerable.Range(0, 0xA0).Select(i => (char)i).Where(char.IsControl)];
 
     // What cmd.exe could run or expand. A script named in full receives the rest as it always did, so `gradlew.bat -Pa=b` works.
-    static readonly SearchValues<char> Dangerous = SearchValues.Create([.. "\"&|<>^%!()", .. Controls]);
+    private static readonly SearchValues<char> Dangerous = SearchValues.Create([.. "\"&|<>^%!()", .. Controls]);
 
     // Quoted in the path, & and () are plain text to cmd.exe; these are not.
-    static readonly SearchValues<char> DangerousInPath = SearchValues.Create([.. "\"^%!", .. Controls]);
+    private static readonly SearchValues<char> DangerousInPath = SearchValues.Create([.. "\"^%!", .. Controls]);
 
     // Windows drops trailing dots and spaces, so `x.cmd. ` starts x.cmd. Refusing too much is fine here.
     [GeneratedRegex("""\.(cmd|bat)[\s.\p{Cc}\\/]*($|:)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -274,13 +274,13 @@ public static partial class Sh
 
     // Whether Windows could start a .cmd or .bat for this name. A quote or a NUL ends the name, and Windows
     // resolves it first, so `x.cmd\sub\..` starts x.cmd. A lone quote lets the next argument be the name.
-    static bool IsScript(string tool) =>
+    private static bool IsScript(string tool) =>
         tool.Trim() == "\"" || tool.Split('"', '\0').Any(part =>
             ScriptName().IsMatch(part) || (part.Trim() is { Length: > 0 } name && ScriptName().IsMatch(Path.GetFullPath(name))));
 
     // Null when tool is not a script, or when cmd.exe cannot misread its path or arguments. The reason gives
     // an argument's position, never its text: it may be a secret, and reasons reach logs and annotations.
-    static CheckFailed? RefuseScript(string tool, IReadOnlyList<string> args, string? workingDirectory, bool namedInFull)
+    private static CheckFailed? RefuseScript(string tool, IReadOnlyList<string> args, string? workingDirectory, bool namedInFull)
     {
         if (!IsScript(tool))
         {
@@ -320,15 +320,15 @@ public static partial class Sh
         return null;
     }
 
-    static bool IsPath(string tool) => tool.IndexOfAny(['/', '\\']) >= 0;
+    private static bool IsPath(string tool) => tool.IndexOfAny(['/', '\\']) >= 0;
 
-    static IEnumerable<string> PathFolders() => (Environment.GetEnvironmentVariable("PATH") ?? "")
+    private static IEnumerable<string> PathFolders() => (Environment.GetEnvironmentVariable("PATH") ?? "")
         .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(folder => folder.Trim('"'));
 
     // For a script named in full, as FindWithPathExt does for `npm` and `sub\x`: a name in the PATH folders, a path
     // in the current folder. CreateProcess starts there too, not in workingDirectory. Trimmed as ProcessStartInfo does.
-    static string? FindScript(string tool)
+    private static string? FindScript(string tool)
     {
         var name = tool.Trim();
         IEnumerable<string> candidates = IsPath(name)
@@ -339,7 +339,7 @@ public static partial class Sh
 
     // CreateProcess appends .exe only to a bare name with no dot (Isotope.Tests has one) and never tries .com.
     // Asked only once the tool is not found as given, so a tool that starts today keeps its search order.
-    static string? FindWithPathExt(string tool)
+    private static string? FindWithPathExt(string tool)
     {
         var pathExt = (Environment.GetEnvironmentVariable("PATHEXT") ?? ".COM;.EXE;.BAT;.CMD")
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

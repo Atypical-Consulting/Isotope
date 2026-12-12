@@ -4,7 +4,7 @@ namespace Isotope.Tests;
 
 public class ExecutorPropertyTests
 {
-    static Task<Step> Act(string result) => result switch
+    private static Task<Step> Act(string result) => result switch
     {
         "Ok" => Task.FromResult<Step>(new Ok()),
         "ToolFailed" => Task.FromResult<Step>(new ToolFailed("tool", 1, "")),
@@ -45,7 +45,10 @@ public class ExecutorPropertyTests
                 $"{t.Name}={chosen[i]}->[{string.Join(",", t.DependsOn.Select(d => d.Name))}]"));
 
             if (Planner.Plan(targets).Value is not ExecutionPlan plan)
+            {
                 throw new InvalidOperationException($"expected a plan ({context})");
+            }
+
             var reports = await Executor.Run(plan);
 
             await Assert.That(string.Join(",", reports.Select(r => r.Target.Name)))
@@ -100,11 +103,18 @@ public class ExecutorPropertyTests
                 $"{t.Name}={chosen[i]}->[{string.Join(",", t.DependsOn.Select(d => d.Name))}]"));
 
             if (Planner.Plan(targets).Value is not ExecutionPlan plan)
+            {
                 throw new InvalidOperationException($"expected a plan ({context})");
+            }
+
             var level = new Dictionary<string, int>();
             for (var l = 0; l < plan.Levels.Count; l++)
+            {
                 foreach (var t in plan.Levels[l])
+                {
                     level[t.Name] = l;
+                }
+            }
 
             var reports = await Executor.Run(plan, cts.Token).WaitAsync(cancellationToken);
 
@@ -113,7 +123,10 @@ public class ExecutorPropertyTests
             var outcome = reports.ToDictionary(r => r.Target.Name, r => ExecutorTests.CaseName(r.Outcome));
             var cancelLevel = cts.IsCancellationRequested ? level[$"t{canceller}"] : int.MaxValue;
             if (cancelLevel < plan.Levels.Count - 1)
+            {
                 cancelledBeforeALaterLevel++;
+            }
+
             for (var i = 0; i < size; i++)
             {
                 var target = targets[i];

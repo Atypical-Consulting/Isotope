@@ -4,19 +4,19 @@ using Isotope.Tests.Other;
 
 namespace Isotope.Tests;
 
-static class Child
+internal static class Child
 {
-    static readonly string Path = System.IO.Path.Combine(
+    private static readonly string Path = System.IO.Path.Combine(
         AppContext.BaseDirectory, "testchild", OperatingSystem.IsWindows() ? "Isotope.TestChild.exe" : "Isotope.TestChild");
 
     public static Cmd Cmd(params string[] args) => new(Path, args);
 }
 
-sealed partial class NamesBuild(string[] args) : IsotopeBuild(args)
+internal sealed partial class NamesBuild(string[] args) : IsotopeBuild(args)
 {
     // Declared before its dependencies: the generated list is dependencies first.
     [Target, After(nameof(Compile), nameof(Restore))]
-    Step CheckCoverage() => new Ok();
+    private Step CheckCoverage() => new Ok();
 
     [Target, After(nameof(Restore))]
     internal Cmd Compile() => Child.Cmd("exit", "0");
@@ -25,60 +25,60 @@ sealed partial class NamesBuild(string[] args) : IsotopeBuild(args)
     public Cmd Restore() => Child.Cmd("exit", "0");
 
     [Target]
-    Step TestAOT() => new Ok();
+    private Step TestAOT() => new Ok();
 
     [Target]
-    Step HTTPServer() => new Ok();
+    private Step HTTPServer() => new Ok();
 
     [Target]
-    Step Net11Build() => new Ok();
+    private Step Net11Build() => new Ok();
 
     [Target]
-    Step Pack_Core() => new Ok();
+    private Step Pack_Core() => new Ok();
 
     public Step NotATarget() => new Ok();
 }
 
-sealed partial class CmdsBuild(string[] args, string path) : IsotopeBuild(args)
+internal sealed partial class CmdsBuild(string[] args, string path) : IsotopeBuild(args)
 {
     [Target]
-    Cmd[] Several() => [Child.Cmd("exit", "0"), Child.Cmd("exit", "3"), Child.Cmd("touch", path)];
+    private Cmd[] Several() => [Child.Cmd("exit", "0"), Child.Cmd("exit", "3"), Child.Cmd("touch", path)];
 
     [Target]
-    Cmd[] Nothing() => [];
+    private Cmd[] Nothing() => [];
 
     [Target]
-    Cmd One() => Child.Cmd("touch", path);
+    private Cmd One() => Child.Cmd("touch", path);
 }
 
-sealed partial class StepsBuild(string[] args) : IsotopeBuild(args)
+internal sealed partial class StepsBuild(string[] args) : IsotopeBuild(args)
 {
     public List<string> Ran { get; } = [];
     public CancellationToken Received { get; private set; }
 
     [Target]
-    Step Fails()
+    private Step Fails()
     {
         Ran.Add("fails");
         return new CheckFailed("Coverage 79% is below 80%");
     }
 
     [Target]
-    Step Throws()
+    private Step Throws()
     {
         Ran.Add("throws");
         throw new InvalidOperationException("boom");
     }
 
     [Target]
-    Cmd ThrowsBeforeTheCommand()
+    private Cmd ThrowsBeforeTheCommand()
     {
         Ran.Add("throws-before");
         throw new InvalidOperationException("no command");
     }
 
     [Target]
-    async Task<Step> Waits(CancellationToken ct)
+    private async Task<Step> Waits(CancellationToken ct)
     {
         Received = ct;
         await Task.Yield();
@@ -86,24 +86,24 @@ sealed partial class StepsBuild(string[] args) : IsotopeBuild(args)
     }
 
     [Target]
-    Step WaitsSynchronously(CancellationToken ct)
+    private Step WaitsSynchronously(CancellationToken ct)
     {
         Received = ct;
         return new Ok();
     }
 
     [Target]
-    Cmd CommandWithToken(CancellationToken ct)
+    private Cmd CommandWithToken(CancellationToken ct)
     {
         Received = ct;
         return Child.Cmd("exit", "0");
     }
 
     [Target]
-    Task<Step> WithoutToken() => Task.FromResult<Step>(new Ok());
+    private Task<Step> WithoutToken() => Task.FromResult<Step>(new Ok());
 }
 
-sealed partial class OptionsBuild(string[] args) : IsotopeBuild(args)
+internal sealed partial class OptionsBuild(string[] args) : IsotopeBuild(args)
 {
     public string Configuration => Option("Release");
     public string ApiKey => Option("none");
@@ -112,36 +112,40 @@ sealed partial class OptionsBuild(string[] args) : IsotopeBuild(args)
     public string Pushed { get; private set; } = "";
 
     [Target]
-    async Task<Step> Push(CancellationToken ct)
+    private async Task<Step> Push(CancellationToken ct)
     {
-        if (Require("api-key", out var key) is { } missing) return missing;
+        if (Require("api-key", out var key) is { } missing)
+        {
+            return missing;
+        }
+
         Pushed = key;
         return await Sh.Run(Child.Cmd("exit", "0"), ct);
     }
 }
 
-sealed partial class @class(string[] args) : IsotopeBuild(args)
+internal sealed partial class @class(string[] args) : IsotopeBuild(args)
 {
     [Target]
-    static Step Static() => new CheckFailed("the static method ran");
+    private static Step Static() => new CheckFailed("the static method ran");
 
     [Target]
-    Step @new() => new Ok();
+    private Step @new() => new Ok();
 
     // Names the generated code uses itself: they must still mean the methods.
     [Target, After(nameof(@new))]
-    Step ct(CancellationToken token) => token.CanBeCanceled ? new Ok() : new CheckFailed("not the run's token");
+    private Step ct(CancellationToken token) => token.CanBeCanceled ? new Ok() : new CheckFailed("not the run's token");
 
     [Target, After(nameof(ct))]
-    Step t0() => new Ok();
+    private Step t0() => new Ok();
 
     [Target, After(nameof(t0))]
-    Step Task() => new Ok();
+    private Step Task() => new Ok();
 }
 
 public class IsotopeBuildTests
 {
-    static async Task<(int Code, string Output)> Run(IsotopeBuild build, CancellationToken ct = default)
+    private static async Task<(int Code, string Output)> Run(IsotopeBuild build, CancellationToken ct = default)
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
@@ -150,9 +154,9 @@ public class IsotopeBuildTests
         return (code, error.ToString() + string.Join("\n", output.ToString().TrimEnd('\n').Split('\n').Select(line => line.Split(" (")[0])));
     }
 
-    static string Names(IsotopeBuild build) => string.Join(" ", build.Targets.Select(t => t.Name));
+    private static string Names(IsotopeBuild build) => string.Join(" ", build.Targets.Select(t => t.Name));
 
-    static string DependsOn(IsotopeBuild build, string name) =>
+    private static string DependsOn(IsotopeBuild build, string name) =>
         string.Join(" ", build.Targets.Single(t => t.Name == name).DependsOn.Select(t => t.Name));
 
     [Test]
@@ -196,7 +200,7 @@ public class IsotopeBuildTests
         await Assert.That(await new StepsBuild(["no-such-target"]).Run()).IsEqualTo(2);
     }
 
-    static async Task<T> WithPath<T>(Func<string, Task<T>> test)
+    private static async Task<T> WithPath<T>(Func<string, Task<T>> test)
     {
         var path = Path.Combine(AppContext.BaseDirectory, $"touch-{Guid.NewGuid():N}");
         try
@@ -276,7 +280,7 @@ public class IsotopeBuildTests
         await Assert.That(step.Value is Cancelled).IsTrue();
     }
 
-    static async Task<string> Crashes(string name)
+    private static async Task<string> Crashes(string name)
     {
         var target = new StepsBuild([]).Targets.Single(t => t.Name == name);
         var plan = (ExecutionPlan)Planner.Plan([target]).Value!;

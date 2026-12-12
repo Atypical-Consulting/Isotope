@@ -3,7 +3,7 @@ namespace Isotope.Tests;
 public class DotNetTests
 {
     // Verb, project, options, extra: in that order, one string per argument.
-    static async Task Is(Cmd command, params string[] args)
+    private static async Task Is(Cmd command, params string[] args)
     {
         await Assert.That(command.Tool).IsEqualTo("dotnet");
         await Assert.That(string.Join(" | ", command.Args)).IsEqualTo(string.Join(" | ", args));

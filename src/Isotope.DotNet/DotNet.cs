@@ -123,9 +123,9 @@ public static class DotNet
     public static Cmd NuGetPush(string package, string? source = null, bool skipDuplicate = false, IReadOnlyList<string>? extra = null) =>
         new("dotnet", ["nuget", "push", package, .. Option("--source", source), .. Flag("--skip-duplicate", skipDuplicate), .. extra ?? []]);
 
-    static string[] Value(string? value) => value is null ? [] : [value];
+    private static string[] Value(string? value) => value is null ? [] : [value];
 
-    static string[] Option(string name, string? value) => value is null ? [] : [name, value];
+    private static string[] Option(string name, string? value) => value is null ? [] : [name, value];
 
-    static string[] Flag(string name, bool on) => on ? [name] : [];
+    private static string[] Flag(string name, bool on) => on ? [name] : [];
 }

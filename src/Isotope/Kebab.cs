@@ -1,7 +1,7 @@
 namespace Isotope;
 
 // Compiled into Isotope.Generator too (netstandard2.0), through a linked file.
-static class Kebab
+internal static class Kebab
 {
     /// <summary>
     /// <c>CheckCoverage</c> to <c>check-coverage</c>, acronyms kept together (<c>TestAOT</c> to

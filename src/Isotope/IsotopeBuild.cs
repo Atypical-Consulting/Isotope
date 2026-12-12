@@ -9,7 +9,7 @@ namespace Isotope;
 /// <param name="args">The program's arguments: target names, then options, as <see cref="Params"/> reads them.</param>
 public abstract class IsotopeBuild(string[] args)
 {
-    readonly Params options = new(args);
+    private readonly Params options = new(args);
 
     /// <summary>Written by the generator: one <see cref="Target"/> per <see cref="TargetAttribute"/> method.</summary>
     protected abstract IReadOnlyList<Target> Declare();

@@ -45,10 +45,14 @@ public static class Build
     internal static async Task<int> Run(string[] args, TextWriter output, TextWriter error, bool annotate, CancellationToken ct, params Target[] targets)
     {
         if (args is ["--help"])
+        {
             args = []; // help is the target list
+        }
 
         if (Plan(targets, error) is not { } all)
+        {
             return 2;
+        }
 
         // Every target reachable from `targets` can be named, in plan order: dependencies first.
         var known = all.Levels.SelectMany(level => level).ToList();
@@ -58,7 +62,9 @@ public static class Build
             // Options but no target: a flag placed before the target swallowed it as its value.
             // Fail rather than exit 0 having run nothing.
             if (args.Length > 0)
+            {
                 error.WriteLine("error: no target named (put target names before options, or after --)");
+            }
 
             output.WriteLine("Targets:");
             foreach (var target in known)
@@ -85,16 +91,21 @@ public static class Build
 
         // A subset of a graph that planned cleanly plans cleanly too.
         if (Plan(requested, error) is not { } plan)
+        {
             return 2;
+        }
 
         var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
         var exitCode = Reporter.WriteSummary(reports, output, annotate);
         if (annotate)
+        {
             Reporter.Annotate(reports, output, ct.IsCancellationRequested);
+        }
+
         return exitCode;
     }
 
-    static ExecutionPlan? Plan(IReadOnlyList<Target> targets, TextWriter error)
+    private static ExecutionPlan? Plan(IReadOnlyList<Target> targets, TextWriter error)
     {
         var result = Planner.Plan(targets);
         var message = result switch
@@ -103,7 +114,10 @@ public static class Build
             DuplicateTargetName duplicate => $"two targets are named '{duplicate.Name}'",
         };
         if (message is not null)
+        {
             error.WriteLine($"error: {message}");
+        }
+
         return result.Value as ExecutionPlan;
     }
 }

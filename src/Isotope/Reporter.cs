@@ -24,12 +24,17 @@ public static class Reporter
         foreach (var report in reports)
         {
             if (report.Outcome.Value is not Succeeded)
+            {
                 exitCode = 1;
+            }
+
             output.WriteLine(Show(Line(report)));
             if (report.Outcome.Value is ToolFailed failed && !string.IsNullOrWhiteSpace(failed.OutputTail))
             {
                 foreach (var tailLine in Show(failed.OutputTail).ReplaceLineEndings("\n").Split('\n'))
+                {
                     output.WriteLine($"    {tailLine}".TrimEnd());
+                }
             }
         }
 
@@ -41,7 +46,7 @@ public static class Reporter
     // GitHub obeyed the orders of a tool when it printed them: the copy in the summary is plain text. GitHub
     // reads `::name` at the start of a line, after any white space, and `##[name]` anywhere in a line
     // (actions/runner, ActionCommand.TryParseV2 and TryParse).
-    static string Disarm(string line)
+    private static string Disarm(string line)
     {
         // A mask stays an order: when a tool writes to its own writer, GitHub never read it live, and this copy
         // is what hides the secret. GitHub may then hide text a tool masked between `::stop-commands::` lines.
@@ -50,7 +55,10 @@ public static class Reporter
         if (start.StartsWith("::", StringComparison.Ordinal))
         {
             if (IsMask(start[2..], "::"))
+            {
                 return line;
+            }
+
             prefix = "| ";
         }
 
@@ -79,7 +87,10 @@ public static class Reporter
                 null => true, // default(TargetOutcome): a caller bug, never a pass
             };
             if (!failed)
+            {
                 continue;
+            }
+
             var title = Escape(report.Target.Name).Replace(":", "%3A", StringComparison.Ordinal).Replace(",", "%2C", StringComparison.Ordinal);
             output.WriteLine($"::error title={title}::{Escape(Line(report))}");
         }
@@ -89,7 +100,7 @@ public static class Reporter
             .Replace("\r", "%0D", StringComparison.Ordinal).Replace("\n", "%0A", StringComparison.Ordinal);
     }
 
-    static string Line(TargetReport report)
+    private static string Line(TargetReport report)
     {
         var name = report.Target.Name;
         return report.Outcome switch
@@ -107,5 +118,5 @@ public static class Reporter
         };
     }
 
-    static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+    private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 }

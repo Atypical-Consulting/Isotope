@@ -28,7 +28,9 @@ public static class IsotopeMcp
     {
         ArgumentNullException.ThrowIfNull(args);
         if (new Params(args, _ => null).Get("mcp") is null)
+        {
             return await Build.Run(args, targets).ConfigureAwait(false);
+        }
 
         // The one process-wide write, and only in this mode: the transport writes the raw stdout
         // stream, everything that prints through Console.Out lands on stderr until Run returns.
@@ -94,7 +96,7 @@ public static class IsotopeMcp
     }
 
     // Hand-written schemas: no reflection-based inference, so the server stays AOT-clean.
-    static List<Tool> Tools() =>
+    private static List<Tool> Tools() =>
     [
         new()
         {
@@ -137,26 +139,28 @@ public static class IsotopeMcp
         },
     ];
 
-    static CallToolResult Targets(ExecutionPlan all)
+    private static CallToolResult Targets(ExecutionPlan all)
     {
         var targets = new JsonArray();
         for (var level = 0; level < all.Levels.Count; level++)
         {
             foreach (var target in all.Levels[level])
+            {
                 targets.Add((JsonNode)new JsonObject { ["name"] = target.Name, ["dependsOn"] = Names(target.DependsOn), ["level"] = level });
+            }
         }
 
         return Structured(new JsonObject { ["targets"] = targets });
     }
 
-    static CallToolResult Plan(List<Target> known, IDictionary<string, JsonElement>? arguments) =>
+    private static CallToolResult Plan(List<Target> known, IDictionary<string, JsonElement>? arguments) =>
         Resolve(known, arguments, out var plan)
         ?? Structured(new JsonObject { ["levels"] = new JsonArray([.. plan.Levels.Select(level => (JsonNode)Names(level))]) });
 
-    static JsonArray Names(IEnumerable<Target> targets) => new([.. targets.Select(target => (JsonNode)target.Name)]);
+    private static JsonArray Names(IEnumerable<Target> targets) => new([.. targets.Select(target => (JsonNode)target.Name)]);
 
     // structuredContent plus the same JSON as a text block, for clients that only read text, after an optional block for humans.
-    static CallToolResult Structured(JsonObject result, bool isError = false, string? summary = null)
+    private static CallToolResult Structured(JsonObject result, bool isError = false, string? summary = null)
     {
         // Relaxed escaping: a skip reason reads 'restore', not \u0027restore\u0027. Never embedded in HTML.
         var json = result.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
@@ -170,7 +174,7 @@ public static class IsotopeMcp
         };
     }
 
-    static CallToolResult Failure(string message) =>
+    private static CallToolResult Failure(string message) =>
         new() { IsError = true, Content = [new TextContentBlock { Text = message }] };
 
     // One entry per TargetOutcome case: the switch has no default arm, so a new case fails to compile
@@ -202,19 +206,24 @@ public static class IsotopeMcp
             : new([.. tail.ReplaceLineEndings("\n").Split('\n').Select(line => (JsonNode)line.TrimEnd())]);
     }
 
-    static CallToolResult? Resolve(List<Target> known, IDictionary<string, JsonElement>? arguments, out ExecutionPlan plan)
+    private static CallToolResult? Resolve(List<Target> known, IDictionary<string, JsonElement>? arguments, out ExecutionPlan plan)
     {
         // The plan of the named targets, or the tool error that says why there is none.
         plan = null!;
         if (arguments is null || !arguments.TryGetValue("targets", out var names) || names.ValueKind != JsonValueKind.Array
             || names.GetArrayLength() == 0 || names.EnumerateArray().Any(name => name.ValueKind != JsonValueKind.String))
+        {
             return Failure("'targets' must be a non-empty array of target names");
+        }
 
         var requested = new List<Target>();
         foreach (var name in names.EnumerateArray().Select(name => name.GetString()))
         {
             if (known.Find(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } target)
+            {
                 return Failure($"unknown target '{name}'; known targets: {string.Join(", ", known.Select(t => t.Name))}");
+            }
+
             requested.Add(target);
         }
 
@@ -227,11 +236,16 @@ public static class IsotopeMcp
     {
         // Runs as Build.Run does; the reporter's lines come first, in a text block of their own, for humans.
         if (Resolve(known, arguments, out var plan) is { } error)
+        {
             return error;
+        }
 
         // One run at a time: two would race on the same outputs (obj/, bin/).
         if (!oneRun.Wait(0, CancellationToken.None))
+        {
             return Failure("a run is already in progress; wait for its result before starting another");
+        }
+
         try
         {
             var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
@@ -246,7 +260,7 @@ public static class IsotopeMcp
         }
     }
 
-    static JsonElement TargetsInput => JsonElement.Parse("""
+    private static JsonElement TargetsInput => JsonElement.Parse("""
         {"type":"object","properties":{"targets":{"type":"array","items":{"type":"string"},"minItems":1,
         "description":"Target names, as listed by isotope_targets."}},"required":["targets"]}
         """);

@@ -3,64 +3,64 @@
 
 using Isotope;
 
-sealed partial class GlobalBuild(string[] args) : IsotopeBuild(args)
+internal sealed partial class GlobalBuild(string[] args) : IsotopeBuild(args)
 {
     [Target]
-    Step One() => new Ok();
+    private Step One() => new Ok();
 }
 
 // The targets of a partial class may be spread over several parts.
-sealed partial class GlobalBuild
+internal sealed partial class GlobalBuild
 {
     [Target, Isotope.After(nameof(One))] // TUnit has an After too, and outside namespace Isotope neither wins
-    Step Two() => new Ok();
+    private Step Two() => new Ok();
 }
 
 namespace Isotope.Tests.Other
 {
-    sealed partial class OtherBuild(string[] args) : IsotopeBuild(args)
+    internal sealed partial class OtherBuild(string[] args) : IsotopeBuild(args)
     {
         [Target]
-        Step Elsewhere() => new Ok();
+        private Step Elsewhere() => new Ok();
     }
 
     // Every way to write the names of [After].
-    sealed partial class AfterBuild(string[] args) : IsotopeBuild(args)
+    internal sealed partial class AfterBuild(string[] args) : IsotopeBuild(args)
     {
         [Target]
-        Step A() => new Ok();
+        private Step A() => new Ok();
 
         [Target]
-        Step B() => new Ok();
+        private Step B() => new Ok();
 
         [Target, Isotope.After(nameof(AfterBuild.A), "B")]
-        Step Plain() => new Ok();
+        private Step Plain() => new Ok();
 
         [Target, Isotope.After("" + "A", (nameof(B)))]
-        Step Expression() => new Ok();
+        private Step Expression() => new Ok();
 
         [Target, Isotope.After([nameof(A), nameof(B)])]
-        Step Collection() => new Ok();
+        private Step Collection() => new Ok();
 
         [Target, Isotope.After(new[] { nameof(A), nameof(B) })]
-        Step Array() => new Ok();
+        private Step Array() => new Ok();
 
         [Target, Isotope.After(targets: [nameof(A), nameof(B)])]
-        Step Named() => new Ok();
+        private Step Named() => new Ok();
 
         [Target, Isotope.After(nameof(A), nameof(B), nameof(A))]
-        Step Repeated() => new Ok();
+        private Step Repeated() => new Ok();
     }
 
-    sealed partial class GlobalBuild(string[] args) : IsotopeBuild(args)
+    internal sealed partial class GlobalBuild(string[] args) : IsotopeBuild(args)
     {
         [Target]
-        Step Three() => new Ok();
+        private Step Three() => new Ok();
     }
 
-    sealed partial class Globalbuild(string[] args) : IsotopeBuild(args)
+    internal sealed partial class Globalbuild(string[] args) : IsotopeBuild(args)
     {
         [Target]
-        Step Four() => new Ok();
+        private Step Four() => new Ok();
     }
 }

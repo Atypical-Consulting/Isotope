@@ -4,15 +4,15 @@ namespace Isotope.Tests;
 
 public class BuildTests
 {
-    static readonly string Child = Path.Combine(
+    private static readonly string Child = Path.Combine(
         AppContext.BaseDirectory, "testchild", OperatingSystem.IsWindows() ? "Isotope.TestChild.exe" : "Isotope.TestChild");
 
-    static Target T(string name, params Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
+    private static Target T(string name, params Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
 
-    static async Task<(int Code, string Output, string Error)> Run(string[] args, params Target[] targets) =>
+    private static async Task<(int Code, string Output, string Error)> Run(string[] args, params Target[] targets) =>
         await Run(args, CancellationToken.None, targets);
 
-    static async Task<(int Code, string Output, string Error)> Run(string[] args, CancellationToken ct, params Target[] targets)
+    private static async Task<(int Code, string Output, string Error)> Run(string[] args, CancellationToken ct, params Target[] targets)
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
@@ -21,7 +21,7 @@ public class BuildTests
     }
 
     // What a run on GitHub Actions adds after the same run's usual output.
-    static async Task<string> Annotations(params Target[] targets)
+    private static async Task<string> Annotations(params Target[] targets)
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
@@ -35,14 +35,14 @@ public class BuildTests
         return string.Join("\n", added).TrimEnd('\n');
     }
 
-    static Target Returns(string name, Step step) => new(name, _ => Task.FromResult(step));
+    private static Target Returns(string name, Step step) => new(name, _ => Task.FromResult(step));
 
     // Durations vary: keep each line up to its duration.
-    static string Shape(string output) =>
+    private static string Shape(string output) =>
         string.Join("\n", output.TrimEnd('\n').Split('\n').Select(line => line.Split(" (")[0]));
 
     // The README example, with each Sh.Run replaced by an in-process action that records its arguments.
-    static async Task<(int Code, string Output, string Error, string Ran)> Readme(string[] args, Step compileResult)
+    private static async Task<(int Code, string Output, string Error, string Ran)> Readme(string[] args, Step compileResult)
     {
         var ran = new List<string>();
         Task<Step> Sh(Step result, params string[] command)
@@ -197,7 +197,11 @@ public class BuildTests
         var p = new Params(args, _ => null);
         Target stamp = new("stamp", async _ =>
         {
-            if (p.Require("version", out var version) is { } missing) return missing;
+            if (p.Require("version", out var version) is { } missing)
+            {
+                return missing;
+            }
+
             await Task.Yield();
             return new CheckFailed($"stamped {version}");
         });
@@ -280,7 +284,7 @@ public class BuildTests
             + "::error title=test::FAIL   test: dotnet exited with code 1\n");
     }
 
-    static async Task<string> Printed(bool annotate, Target target)
+    private static async Task<string> Printed(bool annotate, Target target)
     {
         using var output = new StringWriter { NewLine = "\n" };
         using var error = new StringWriter { NewLine = "\n" };
@@ -357,7 +361,10 @@ public class BuildTests
         var start = new ProcessStartInfo(Child, ["build", "fails"]) { RedirectStandardOutput = true };
         start.Environment.Remove("GITHUB_ACTIONS");
         if (variable is not null)
+        {
             start.Environment["GITHUB_ACTIONS"] = variable;
+        }
+
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         using var child = Process.Start(start)!;
         try

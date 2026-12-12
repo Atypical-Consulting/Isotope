@@ -2,9 +2,9 @@ namespace Isotope.Tests;
 
 public class ExecutorTests
 {
-    static Target T(string name, params Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
+    private static Target T(string name, params Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
 
-    static async Task<string> RunShape(params Target[] requested) => Shape(await RunReports(requested));
+    private static async Task<string> RunShape(params Target[] requested) => Shape(await RunReports(requested));
 
     [Test]
     public async Task Run_all_actions_ok_gives_only_Succeeded_in_plan_order()
@@ -18,12 +18,12 @@ public class ExecutorTests
         await Assert.That(shape).IsEqualTo("restore:Succeeded, lint:Succeeded, compile:Succeeded, test:Succeeded");
     }
 
-    static Task<IReadOnlyList<TargetReport>> RunReports(params Target[] requested) => Executor.Run(PlanOf(requested));
+    private static Task<IReadOnlyList<TargetReport>> RunReports(params Target[] requested) => Executor.Run(PlanOf(requested));
 
-    static string Shape(IEnumerable<TargetReport> reports) =>
+    private static string Shape(IEnumerable<TargetReport> reports) =>
         string.Join(", ", reports.Select(r => $"{r.Target.Name}:{CaseName(r.Outcome)}"));
 
-    static TargetOutcome OutcomeOf(IReadOnlyList<TargetReport> reports, string name) => reports.Single(r => r.Target.Name == name).Outcome;
+    private static TargetOutcome OutcomeOf(IReadOnlyList<TargetReport> reports, string name) => reports.Single(r => r.Target.Name == name).Outcome;
 
     [Test]
     public async Task Run_dependency_fails_dependent_Skipped_and_independent_Succeeded()
@@ -68,7 +68,7 @@ public class ExecutorTests
         await Assert.That((OutcomeOf(reports, "boom").Value as Crashed)?.Error).IsSameReferenceAs(error);
     }
 
-    static ExecutionPlan PlanOf(params Target[] requested) =>
+    private static ExecutionPlan PlanOf(params Target[] requested) =>
         Planner.Plan(requested).Value as ExecutionPlan ?? throw new InvalidOperationException("test graph did not plan");
 
     [Test]
@@ -135,7 +135,7 @@ public class ExecutorTests
         await Assert.That(async () => { await Executor.Run(null!); }).ThrowsExactly<ArgumentNullException>();
     }
 
-    sealed class CountingContext : SynchronizationContext
+    private sealed class CountingContext : SynchronizationContext
     {
         public int Posts;
 
@@ -432,7 +432,7 @@ public class ExecutorTests
         var check = new Target(Name: "check", Run: _ => new CheckFailed("x"), DependsOn: [ok]);
         var boom = new Target("boom", _ => { ran++; return ran > 0 ? throw error : new Ok(); });
         var group = new Target("group", Work);
-        var choice = new Target("choice", _ => { if (ran < 0) return new CheckFailed("x"); return new Ok(); });
+        var choice = new Target("choice", _ => { if (ran < 0) { return new CheckFailed("x"); } return new Ok(); });
 
         await Assert.That(ran).IsEqualTo(0);
 

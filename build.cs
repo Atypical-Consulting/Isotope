@@ -7,24 +7,24 @@ using Isotope.Mcp;
 
 return await IsotopeMcp.Run(new RepoBuild(args));
 
-partial class RepoBuild(string[] args) : IsotopeBuild(args)
+internal partial class RepoBuild(string[] args) : IsotopeBuild(args)
 {
-    string Configuration => Option("Release");   // --configuration
+    private string Configuration => Option("Release");   // --configuration
 
     [Target]
-    Cmd Restore() => DotNet.Restore();
+    private Cmd Restore() => DotNet.Restore();
 
     [Target, After(nameof(Restore))]
-    Cmd Compile() => DotNet.Build(configuration: Configuration, noRestore: true);
+    private Cmd Compile() => DotNet.Build(configuration: Configuration, noRestore: true);
 
     [Target, After(nameof(Compile))]
-    Cmd Test() => DotNet.Test(configuration: Configuration, noBuild: true);
+    private Cmd Test() => DotNet.Test(configuration: Configuration, noBuild: true);
 
     // Runs beside Test and Pack, which read the same bin/obj: Restore and Compile already wrote them
     // (Restore carries the host RID because the test project sets PublishAot), so the publish writes
     // only its own RID folders and artifacts/aot-tests (#39).
     [Target, After(nameof(Compile))]
-    Cmd[] TestAot() =>
+    private Cmd[] TestAot() =>
     [
         DotNet.Publish("tests/Isotope.Tests", Configuration, noRestore: true, output: "artifacts/aot-tests", extra: ["-p:BuildProjectReferences=false"]),
         new(Path.Combine("artifacts", "aot-tests", "Isotope.Tests")),
@@ -32,7 +32,7 @@ partial class RepoBuild(string[] args) : IsotopeBuild(args)
 
     // The three packages ship together, with one version (release-please-config.json).
     [Target, After(nameof(Compile))]
-    Cmd[] Pack() => [PackOne("src/Isotope"), PackOne("src/Isotope.DotNet"), PackOne("src/Isotope.Mcp")];
+    private Cmd[] Pack() => [PackOne("src/Isotope"), PackOne("src/Isotope.DotNet"), PackOne("src/Isotope.Mcp")];
 
-    Cmd PackOne(string project) => DotNet.Pack(project, Configuration, noBuild: true, output: "artifacts/pkg");
+    private Cmd PackOne(string project) => DotNet.Pack(project, Configuration, noBuild: true, output: "artifacts/pkg");
 }

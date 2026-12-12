@@ -7,10 +7,10 @@ namespace Isotope.Tests;
 
 public class ShTests
 {
-    static readonly string Child = Path.Combine(
+    private static readonly string Child = Path.Combine(
         AppContext.BaseDirectory, "testchild", OperatingSystem.IsWindows() ? "Isotope.TestChild.exe" : "Isotope.TestChild");
 
-    static string Describe(Step step) => step.Value switch
+    private static string Describe(Step step) => step.Value switch
     {
         Ok => "ok",
         ToolFailed failed => $"failed {failed.ExitCode}",
@@ -248,10 +248,10 @@ public class ShTests
             .Throws<ArgumentOutOfRangeException>();
     }
 
-    static int GrandchildPid(string output) =>
+    private static int GrandchildPid(string output) =>
         int.Parse(output.ReplaceLineEndings("\n").Split('\n').First(l => l.StartsWith("grandchild ", StringComparison.Ordinal))[11..], CultureInfo.InvariantCulture);
 
-    static void KillIfRunning(string output)
+    private static void KillIfRunning(string output)
     {
         if (!output.Contains("grandchild ", StringComparison.Ordinal))
         {
@@ -275,7 +275,7 @@ public class ShTests
     }
 
     // A killed process can linger briefly until it is reaped; give it a few seconds.
-    static async Task<bool> IsAliveAfterGrace(int pid)
+    private static async Task<bool> IsAliveAfterGrace(int pid)
     {
         for (var attempt = 0; attempt < 50; attempt++)
         {
@@ -298,7 +298,7 @@ public class ShTests
         return true;
     }
 
-    sealed class WatchingWriter(Action<string> onLine) : StringWriter(CultureInfo.InvariantCulture)
+    private sealed class WatchingWriter(Action<string> onLine) : StringWriter(CultureInfo.InvariantCulture)
     {
         public override void WriteLine(string? value)
         {

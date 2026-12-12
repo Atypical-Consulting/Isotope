@@ -5,7 +5,7 @@ namespace Isotope.Tests;
 // One test per TargetOutcome case, through the mapper isotope_run builds its result with.
 public class McpOutcomeTests
 {
-    static string Entry(TargetOutcome outcome) =>
+    private static string Entry(TargetOutcome outcome) =>
         IsotopeMcp.Entry(new TargetReport(new Target("x", _ => Task.FromResult<Step>(new Ok())), outcome)).ToJsonString();
 
     [Test]

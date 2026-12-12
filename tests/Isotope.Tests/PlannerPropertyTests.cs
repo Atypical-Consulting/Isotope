@@ -2,13 +2,13 @@ namespace Isotope.Tests;
 
 public class PlannerPropertyTests
 {
-    static Target T(string name, Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
+    private static Target T(string name, Target[] dependsOn) => new(name, _ => Task.FromResult<Step>(new Ok()), dependsOn);
 
     // Edges only point to lower indices, so every generated graph is acyclic.
-    static Target[] RandomDag(Random rng, int size) => RandomDag(rng, size, out _);
+    private static Target[] RandomDag(Random rng, int size) => RandomDag(rng, size, out _);
 
     // Also hands back the array each target was built from, so a property can change it afterwards.
-    static Target[] RandomDag(Random rng, int size, out Target[][] arrays)
+    private static Target[] RandomDag(Random rng, int size, out Target[][] arrays)
     {
         var targets = new Target[size];
         arrays = new Target[size][];
@@ -23,14 +23,14 @@ public class PlannerPropertyTests
         return targets;
     }
 
-    static string Shape(PlanResult result) => result switch
+    private static string Shape(PlanResult result) => result switch
     {
         ExecutionPlan plan => string.Join(" / ", plan.Levels.Select(level => string.Join(",", level.Select(t => t.Name)))),
         DuplicateTargetName duplicate => $"duplicate {duplicate.Name}",
     };
 
     // Never the same spelling: an exact-case duplicate is covered by PlannerTests.
-    static string RandomCase(Random rng, string name)
+    private static string RandomCase(Random rng, string name)
     {
         var variant = string.Concat(name.Select(c => rng.Next(2) == 0 ? char.ToUpperInvariant(c) : c));
         return variant == name ? name.ToUpperInvariant() : variant;
@@ -50,12 +50,16 @@ public class PlannerPropertyTests
             // Point dependency slots at the target itself or a later one: each would close a loop.
             var edges = new List<string>();
             for (var i = 0; i < arrays.Length; i++)
+            {
                 for (var slot = 0; slot < arrays[i].Length; slot++)
+                {
                     if (rng.NextDouble() < 0.5)
                     {
                         arrays[i][slot] = targets[rng.Next(i, targets.Length)];
                         edges.Add($"{targets[i].Name}->{arrays[i][slot].Name}");
                     }
+                }
+            }
 
             await Assert.That(Shape(Planner.Plan(targets))).IsEqualTo(before)
                 .Because($"seed {seed}, run {run}: back-edges [{string.Join(",", edges)}]");
@@ -84,7 +88,7 @@ public class PlannerPropertyTests
         }
     }
 
-    static string Describe(Target[] targets)
+    private static string Describe(Target[] targets)
         => string.Join("; ", targets.Select(t => $"{t.Name}->[{string.Join(",", t.DependsOn.Select(d => d.Name))}]"));
 
     [Test]
@@ -101,16 +105,32 @@ public class PlannerPropertyTests
 
             var result = Planner.Plan(requested);
             if (result.Value is not ExecutionPlan plan)
+            {
                 throw new InvalidOperationException($"expected a plan, got {result.Value} ({context})");
+            }
 
             var level = new Dictionary<string, int>();
             for (var i = 0; i < plan.Levels.Count; i++)
+            {
                 foreach (var target in plan.Levels[i])
+                {
                     level.Add(target.Name, i);  // throws on a target planned twice
+                }
+            }
 
             var reachable = new HashSet<string>();
-            void Reach(Target t) { if (reachable.Add(t.Name)) foreach (var d in t.DependsOn) Reach(d); }
-            foreach (var t in requested) Reach(t);
+            void Reach(Target t) { if (reachable.Add(t.Name))
+                {
+                    foreach (var d in t.DependsOn)
+                    {
+                        Reach(d);
+                    }
+                }
+            }
+            foreach (var t in requested)
+            {
+                Reach(t);
+            }
 
             await Assert.That(string.Join(",", level.Keys.Order())).IsEqualTo(string.Join(",", reachable.Order())).Because(context);
             foreach (var target in targets.Where(t => reachable.Contains(t.Name)))
