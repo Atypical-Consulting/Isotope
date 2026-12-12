@@ -38,7 +38,7 @@ On GitHub Actions, for projects and tests on `net10.0`:
 Your build file names the package it uses on its first line, and the first `dotnet run` downloads it from nuget.org. [`Isotope.DotNet`](https://www.nuget.org/packages/Isotope.DotNet) is Isotope plus short `dotnet` calls:
 
 ```csharp title="build.cs"
-#:package Isotope.DotNet@0.3.0
+#:package Isotope.DotNet@0.3.1
 ```
 
 **This line needs version 0.3.0 or later.** If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.DotNet), the line does not work: start [without a class](https://atypical-consulting.github.io/Isotope/getting-started.html#without-class) instead, which works with 0.2.0.
@@ -60,7 +60,7 @@ my-app/
 Each method marked `[Target]` is a target, and `[After]` names what must succeed before it. The method returns a `Cmd`: a command to run, not started yet. `Option` reads `--configuration` from the command line, and `Run` does the rest. The class must be `partial`, because Isotope adds the list of targets to it while your build compiles.
 
 ```csharp title="build.cs"
-#:package Isotope.DotNet@0.3.0
+#:package Isotope.DotNet@0.3.1
 using Isotope;
 
 return await new MyBuild(args).Run();
@@ -97,7 +97,7 @@ For a real build class, read [`build.cs`](https://github.com/Atypical-Consulting
 The same build can be written with `Target` values, on the [`Isotope` package](https://www.nuget.org/packages/Isotope) alone. Each target is a record: a name, the work to do, and the targets it depends on. The work returns a `Step`, and `Sh.Run` starts a tool with an argument list and returns one. `Params` reads options from the command line, and `Build.Run` does the rest, as `Run` does above.
 
 ```csharp title="build.cs"
-#:package Isotope@0.3.0
+#:package Isotope@0.3.1
 using Isotope;
 
 var p = new Params(args);
@@ -323,7 +323,7 @@ There is one exception, kept small. Isotope is written for .NET, so the separate
 
 ## One file, no bootstrap
 
-A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:package Isotope@0.3.0` directive at the top of the file brings in Isotope from NuGet.
+A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:package Isotope@0.3.1` directive at the top of the file brings in Isotope from NuGet.
 
 ## Isotope and NUKE
 
@@ -346,7 +346,7 @@ A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's f
 
 # API reference
 
-Every public type and member on `dev`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run). [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet) and `IsotopeMcp` each ship in a package of their own. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.3.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.3.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says; for `DotNet`, `#:package Isotope.DotNet@0.3.0`, as [its section](https://atypical-consulting.github.io/Isotope/api.html#dotnet) says). A member added on `dev` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj` (for `DotNet`, `src/Isotope.DotNet/Isotope.DotNet.csproj`). A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
+Every public type and member on `dev`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run). [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet) and `IsotopeMcp` each ship in a package of their own. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.3.1` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.3.1` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says; for `DotNet`, `#:package Isotope.DotNet@0.3.1`, as [its section](https://atypical-consulting.github.io/Isotope/api.html#dotnet) says). A member added on `dev` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj` (for `DotNet`, `src/Isotope.DotNet/Isotope.DotNet.csproj`). A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
 
 ## `Target`
 
@@ -1190,7 +1190,7 @@ public static class DotNet
 
 The six `dotnet` commands a build uses most. Each returns a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd): nothing starts until a target returns it, or [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd) runs it. It is in the `Isotope` namespace, so one `using Isotope;` is enough.
 
-The package `Isotope.DotNet` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.DotNet@0.3.0` above the examples. **That line needs version 0.3.0 or later**, the first one of this package. If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.DotNet), the line does not work.
+The package `Isotope.DotNet` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.DotNet@0.3.1` above the examples. **That line needs version 0.3.0 or later**, the first one of this package. If [0.3.0 is not on NuGet yet](https://www.nuget.org/packages/Isotope.DotNet), the line does not work.
 
 | Method | Runs | When `configuration` is left out |
 | --- | --- | --- |
@@ -1298,7 +1298,7 @@ Serves a build’s targets to an agent over the [Model Context Protocol](https:/
 - **Standard output** carries the protocol in `--mcp` mode, so `Console.Out` is redirected to standard error until `Run` returns: a target or `Sh.Run` printing through it cannot corrupt the stream. Print nothing to standard output before calling `Run`: that output would still reach the client.
 - **Tools**: the three tools below, each with an `outputSchema`: two read-only ones and `isotope_run`. A result carries `structuredContent` and the same JSON as a text block. Target names match ignoring case, as on the command line.
 
-`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.3.0` above the examples, and `#:package Isotope.DotNet@0.3.0` above the first one. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
+`Isotope.Mcp` ships with `Isotope`, at the same version, and brings it in: add `#:package Isotope.Mcp@0.3.1` above the examples, and `#:package Isotope.DotNet@0.3.1` above the first one. Setting it up in a client: [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
 ```csharp title="Example: a build class"
 using Isotope;
@@ -1391,8 +1391,8 @@ An agent that runs `dotnet run build.cs -- test` gets a log back and has to gues
 Add the [`Isotope.Mcp` package](https://www.nuget.org/packages/Isotope.Mcp) and `using Isotope.Mcp;`, then return [`IsotopeMcp.Run(new MyBuild(args))`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) instead of `new MyBuild(args).Run()`. The class does not change:
 
 ```csharp title="build.cs"
-#:package Isotope.Mcp@0.3.0
-#:package Isotope.DotNet@0.3.0
+#:package Isotope.Mcp@0.3.1
+#:package Isotope.DotNet@0.3.1
 using Isotope;
 using Isotope.Mcp;
 
@@ -1427,7 +1427,7 @@ Without `--mcp` nothing changes: same output, same exit codes, so CI keeps runni
 A build made of `Target` values returns `IsotopeMcp.Run` instead of `Build.Run`, with the same arguments:
 
 ```csharp title="build.cs"
-#:package Isotope.Mcp@0.3.0
+#:package Isotope.Mcp@0.3.1
 using Isotope;
 using Isotope.Mcp;
 

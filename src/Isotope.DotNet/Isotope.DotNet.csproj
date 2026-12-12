@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Isotope.DotNet</PackageId>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <RootNamespace>Isotope</RootNamespace>
     <Description>Six short dotnet commands for an Isotope build: restore, build, test, pack, publish and nuget push.</Description>
     <Authors>Atypical Consulting</Authors>

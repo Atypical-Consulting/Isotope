@@ -131,7 +131,7 @@ There is one exception, kept small. Isotope is written for .NET, so the separate
 
 ## One file, no bootstrap
 
-A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:package Isotope@0.3.0` directive at the top of the file brings in Isotope from NuGet.
+A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's file-based apps. There is no `build.sh`, `build.ps1` or `build.cmd` to keep in sync, and no extra build project in your solution. The `#:package Isotope@0.3.1` directive at the top of the file brings in Isotope from NuGet.
 
 ## Isotope and NUKE
 
