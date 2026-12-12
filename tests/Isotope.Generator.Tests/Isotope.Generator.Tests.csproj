@@ -8,9 +8,9 @@
     <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TUnit" Version="1.90.2" />
+    <PackageReference Include="TUnit" />
     <!-- The version the generator is pinned to, the oldest compiler that loads it. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Isotope/Isotope.csproj" />

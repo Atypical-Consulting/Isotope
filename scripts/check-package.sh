@@ -108,7 +108,8 @@ echo "OK     mistakes are compile errors"
 # Isotope.DotNet alone, the same way (#83). Its six commands run for real on a library and a test project:
 # a later SDK that refuses one of their arguments fails here.
 [ -f "$feed/Isotope.DotNet.$version.nupkg" ] || fail "no Isotope.DotNet.$version.nupkg in $feed"
-tunit=$(sed -n 's:.*Include="TUnit" Version="\([^"]*\)".*:\1:p' "$repo/tests/Isotope.Tests/Isotope.Tests.csproj")
+tunit=$(sed -n 's:.*Include="TUnit" Version="\([^"]*\)".*:\1:p' "$repo/Directory.Packages.props")
+[ -n "$tunit" ] || fail "no TUnit version in Directory.Packages.props"
 app="$work/dotnet"
 mkdir -p "$app/src/Lib" "$app/tests/T" "$app/feed"
 cp "$work/app/nuget.config" "$app"
