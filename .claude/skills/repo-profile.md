@@ -6,7 +6,7 @@
 
 ## Identity
 - **Repo:** Atypical-Consulting/Isotope
-- **Default branch:** main
+- **Default branch:** dev
 
 ## Commit identity
 - **Author line:** `git -c user.email=phmatray@gmail.com -c user.name="Philippe Matray"`
@@ -36,7 +36,7 @@
   (`squash_merge_commit_title: PR_TITLE`) that release-please parses: `feat` → Added (minor bump pre-1.0), `fix` → Fixed,
   `deps` → Dependencies; `chore`/`style`/`test` are hidden and cut no release. Derive the type from the issue label
   (`bug`→`fix`, `enhancement`→`feat`); title ends in `(#issue)`; squash appends `(#PR)`
-- **Releases:** release-please (`.github/workflows/release-please.yml`) keeps a release PR open on `main`; merging it tags
+- **Releases:** release-please (`.github/workflows/release-please.yml`) keeps a release PR open on `dev`; merging it tags
   `vX.Y.Z`, writes `CHANGELOG.md` and `<Version>` in `src/Isotope`, `src/Isotope.DotNet` and `src/Isotope.Mcp`, publishes the three `.nupkg` files to nuget.org (Trusted Publishing via OIDC, `NUGET_USER` secret) and attaches them to the Release.
   Never edit `<Version>` or `CHANGELOG.md` by hand.
 - **Branch naming:** `feat/<issue>-<slug>` · `fix/<issue>-<slug>`
@@ -69,10 +69,10 @@
 - `CLAUDE.md` (design rules: no reflection, no mutable static state, failures as flat unions, `ArgumentList` only)
 - `Directory.Build.props`: `TreatWarningsAsErrors`, `AnalysisLevel=latest-recommended`, `EnforceCodeStyleInBuild`, `IsAotCompatible`
 
-## Conflict hot-spots (merge-with-main resolutions)
+## Conflict hot-spots (merge-with-dev resolutions)
 | File | Why it collides | Resolution |
 |------|-----------------|------------|
-| `src/Isotope/Isotope.csproj` (`<Version>`), `CHANGELOG.md`, `.release-please-manifest.json` | release-please owns them | take **main**'s; never hand-edit |
+| `src/Isotope/Isotope.csproj` (`<Version>`), `CHANGELOG.md`, `.release-please-manifest.json` | release-please owns them | take **dev**'s; never hand-edit |
 | `README.md` | parallel features document themselves | **union** |
 | `Isotope.slnx`, `.csproj` item groups | both add projects/items | **union** |
 | Test files | both append tests | **union** |

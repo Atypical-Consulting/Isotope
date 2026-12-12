@@ -95,9 +95,9 @@ index.Append($"""
     ## Source
 
     - [GitHub repository](https://github.com/Atypical-Consulting/Isotope): the library, its tests and these docs.
-    - [build.cs](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs): Isotope building, testing and packing itself.
+    - [build.cs](https://github.com/Atypical-Consulting/Isotope/blob/dev/build.cs): Isotope building, testing and packing itself.
     - [Releases](https://github.com/Atypical-Consulting/Isotope/releases): tagged versions and their notes.
-    - [CHANGELOG.md](https://github.com/Atypical-Consulting/Isotope/blob/main/CHANGELOG.md): what changed in each version.
+    - [CHANGELOG.md](https://github.com/Atypical-Consulting/Isotope/blob/dev/CHANGELOG.md): what changed in each version.
     - [Isotope on NuGet](https://www.nuget.org/packages/Isotope): the library package.
     - [Isotope.DotNet on NuGet](https://www.nuget.org/packages/Isotope.DotNet): the six `dotnet` commands, released with `Isotope` at the same version.
     - [Isotope.Mcp on NuGet](https://www.nuget.org/packages/Isotope.Mcp): the MCP server package, released with `Isotope` at the same version.

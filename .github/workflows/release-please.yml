@@ -1,12 +1,12 @@
 name: release-please
 
-# On every push to main, release-please keeps one release PR up to date (CHANGELOG.md,
+# On every push to dev, release-please keeps one release PR up to date (CHANGELOG.md,
 # .release-please-manifest.json and <Version> in src/Isotope, src/Isotope.DotNet and src/Isotope.Mcp). Merging that PR tags
 # vX.Y.Z and creates the GitHub Release; `release_created` then gates the publish job in this same
 # run. It must be the same run: a tag created with GITHUB_TOKEN never triggers `on: push: tags`.
 on:
   push:
-    branches: [main]
+    branches: [dev]
   # Manual recovery when a push-triggered run failed. With no merged release PR waiting,
   # release_created stays false and the publish job skips.
   workflow_dispatch:
@@ -35,12 +35,12 @@ jobs:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         id: release
         with:
-          target-branch: main
+          target-branch: dev
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
   # Puts the new version in the docs of the release PR (#72), so merging that PR changes the docs and
-  # publishes the packages together. release-please rebuilds its branch from main on every push
+  # publishes the packages together. release-please rebuilds its branch from dev on every push
   # (`always-update` in its config, so a pin added by a hidden `chore:` commit is there too) and
   # force-pushes it, which drops this commit: the job runs after every release-please run. It looks the
   # branch up by name in this repository, so no action output and no fork branch can steer it.
@@ -51,7 +51,7 @@ jobs:
     permissions:
       contents: write # push one commit to the release PR branch
     env:
-      BRANCH: release-please--branches--main--components--isotope
+      BRANCH: release-please--branches--dev--components--isotope
     steps:
       - uses: actions/checkout@v7
         with:

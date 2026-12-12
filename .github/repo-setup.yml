@@ -109,7 +109,7 @@ settings:
   # GitHub's default is false. On a repo without it, every merge run from an implement-issue
   # worktree leaks the remote branch permanently — see #185, which this setting is the cause of.
   delete_branch_on_merge: true
-  # The kit's integration style is squash-only: a linear main whose every subject ends in (#N),
+  # The kit's integration style is squash-only: a linear dev whose every subject ends in (#N),
   # which is what release-please parses and what the PR-title gate assumes.
   allow_squash_merge: true
   allow_merge_commit: false
@@ -133,8 +133,8 @@ topics:
   - native-aot
   - nuke
 
-# The documentation site (docs/) is served as-is from main.
+# The documentation site (docs/) is served as-is from dev.
 pages:
   source:
-    branch: main
+    branch: dev
     path: /docs
