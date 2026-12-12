@@ -1,0 +1,7 @@
+# Text files are stored and checked out with LF, whatever the contributor's Git settings.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.woff2 binary
