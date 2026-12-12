@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.1](https://github.com/Atypical-Consulting/Isotope/compare/v0.3.0...v0.3.1) (2026-12-12)
+
+
+### Fixed
+
+* **cli:** answer --help with the target list ([#103](https://github.com/Atypical-Consulting/Isotope/issues/103)) ([d6bdc6a](https://github.com/Atypical-Consulting/Isotope/commit/d6bdc6a58e709c905f77580650ec01ca9212e004))
+
+
+### Changed
+
+* follow the default branch to dev (ADR 0012) ([#108](https://github.com/Atypical-Consulting/Isotope/issues/108)) ([a21cc03](https://github.com/Atypical-Consulting/Isotope/commit/a21cc03f603b0c33e287fd509314069e38543120))
+
+
+### Dependencies
+
+* Update dependency TUnit to 1.90.2 ([#105](https://github.com/Atypical-Consulting/Isotope/issues/105)) ([1453aa2](https://github.com/Atypical-Consulting/Isotope/commit/1453aa2e1d81788436aa024a2001109d58c7baea))
+
 ## [0.3.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
