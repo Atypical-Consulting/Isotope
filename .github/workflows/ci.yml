@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [dev]
   pull_request:
   schedule:
     # Weekly drift watch: catches SDK/runner changes before users do.

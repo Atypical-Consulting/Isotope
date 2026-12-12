@@ -1,6 +1,6 @@
 name: PR title
 
-# The PR title becomes the squash commit on main (squash_merge_commit_title: PR_TITLE), and
+# The PR title becomes the squash commit on dev (squash_merge_commit_title: PR_TITLE), and
 # release-please parses that subject for the version bump and the changelog entry. A title with no
 # Conventional Commits type produces no release entry, silently; this check turns that into a red PR.
 # `deps` is allowed for Renovate PRs (renovate.json), listed under Dependencies in the changelog.

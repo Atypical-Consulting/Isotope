@@ -139,7 +139,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 <pre data-label="Shell"><code>dotnet run build.cs -- test     # runs the build as usual
 dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio</code></pre>
-    <p>Without <code>--mcp</code> nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope&rsquo;s own <a href="https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs"><code>build.cs</code></a> is a class served this way.</p>
+    <p>Without <code>--mcp</code> nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope&rsquo;s own <a href="https://github.com/Atypical-Consulting/Isotope/blob/dev/build.cs"><code>build.cs</code></a> is a class served this way.</p>
 
     <h3 id="without-class">Without a class</h3>
     <p>A build made of <code>Target</code> values returns <code>IsotopeMcp.Run</code> instead of <code>Build.Run</code>, with the same arguments:</p>

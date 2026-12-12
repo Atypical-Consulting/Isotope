@@ -90,7 +90,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 `DotNet` has [six commands](https://atypical-consulting.github.io/Isotope/api.html#dotnet): restore, build, test, pack, publish and nuget push. An option that has no parameter goes in `extra`, as `--no-build` does above. Any other tool is `new Cmd("npm", "ci")`, one string per argument. A target can also run several commands, or be a check of your own: see [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute).
 
-For a real build class, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `TestAot` method runs two tools in a row: the AOT publish, then the test binary it produced.
+For a real build class, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/dev/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `TestAot` method runs two tools in a row: the AOT publish, then the test binary it produced.
 
 ### Without a class
 

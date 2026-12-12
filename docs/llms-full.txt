@@ -90,7 +90,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 `DotNet` has [six commands](https://atypical-consulting.github.io/Isotope/api.html#dotnet): restore, build, test, pack, publish and nuget push. An option that has no parameter goes in `extra`, as `--no-build` does above. Any other tool is `new Cmd("npm", "ci")`, one string per argument. A target can also run several commands, or be a check of your own: see [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute).
 
-For a real build class, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `TestAot` method runs two tools in a row: the AOT publish, then the test binary it produced.
+For a real build class, read [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/dev/build.cs) at the root of the Isotope repository: Isotope builds, tests and packs itself with it, in CI on Linux, macOS and Windows and for every release. Its `TestAot` method runs two tools in a row: the AOT publish, then the test binary it produced.
 
 ### Without a class
 
@@ -346,7 +346,7 @@ A build is a single `build.cs` run with `dotnet run build.cs`, using the SDK's f
 
 # API reference
 
-Every public type and member on `main`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run). [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet) and `IsotopeMcp` each ship in a package of their own. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.3.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.3.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says; for `DotNet`, `#:package Isotope.DotNet@0.3.0`, as [its section](https://atypical-consulting.github.io/Isotope/api.html#dotnet) says). A member added on `main` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj` (for `DotNet`, `src/Isotope.DotNet/Isotope.DotNet.csproj`). A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
+Every public type and member on `dev`, all in the `Isotope` namespace except [`IsotopeMcp`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run). [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet) and `IsotopeMcp` each ship in a package of their own. Each example is a complete file-based app, checked with `dotnet run`; add `#:package Isotope@0.3.0` above it as in [Get started](https://atypical-consulting.github.io/Isotope/getting-started.html#reference) (for `IsotopeMcp`, `#:package Isotope.Mcp@0.3.0` instead, as [its section](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run) says; for `DotNet`, `#:package Isotope.DotNet@0.3.0`, as [its section](https://atypical-consulting.github.io/Isotope/api.html#dotnet) says). A member added on `dev` since the latest release is not in that package yet: until the next one, reference a clone with `#:project <clone>/src/Isotope/Isotope.csproj` (for `DotNet`, `src/Isotope.DotNet/Isotope.DotNet.csproj`). A build class needs [one more file](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-project) then.
 
 ## `Target`
 
@@ -1420,7 +1420,7 @@ dotnet run build.cs -- test     # runs the build as usual
 dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio
 ```
 
-Without `--mcp` nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope’s own [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) is a class served this way.
+Without `--mcp` nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope’s own [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/dev/build.cs) is a class served this way.
 
 ### Without a class
 

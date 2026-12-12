@@ -17,7 +17,7 @@ program, and keeps the core small enough to stay maintained:
 - **Parallel by default.** Independent targets run together; the dependency graph is the only limit.
 - **No bootstrap scripts.** A build is a single file run with `dotnet run build.cs`.
 
-> Status: released on [NuGet](https://www.nuget.org/packages/Isotope) ([changelog](https://github.com/Atypical-Consulting/Isotope/blob/main/CHANGELOG.md)). Pre-1.0, so a breaking change bumps the minor version. Requires the .NET 11 SDK. Your projects can stay on an older .NET ([how that works](https://atypical-consulting.github.io/Isotope/getting-started.html#older-dotnet)).
+> Status: released on [NuGet](https://www.nuget.org/packages/Isotope) ([changelog](https://github.com/Atypical-Consulting/Isotope/blob/dev/CHANGELOG.md)). Pre-1.0, so a breaking change bumps the minor version. Requires the .NET 11 SDK. Your projects can stay on an older .NET ([how that works](https://atypical-consulting.github.io/Isotope/getting-started.html#older-dotnet)).
 
 Documentation: [atypical-consulting.github.io/Isotope](https://atypical-consulting.github.io/Isotope/) (getting started, concepts, API reference, agents).
 
@@ -58,7 +58,7 @@ Each method marked `[Target]` is a target:
 and brings `Isotope` in. Any other tool runs with `new Cmd("npm", "ci")`.
 
 Isotope builds itself with a class:
-[`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) at the root of this
+[`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/dev/build.cs) at the root of this
 repository is the build that CI and the release run.
 
 Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
@@ -70,7 +70,7 @@ options: every argument after it is a target name. Reference:
 [`Reporter`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write),
 [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run),
 [`Executor`](https://atypical-consulting.github.io/Isotope/api.html#executor-run)
-(source in [`docs/api.html`](https://github.com/Atypical-Consulting/Isotope/blob/main/docs/api.html)).
+(source in [`docs/api.html`](https://github.com/Atypical-Consulting/Isotope/blob/dev/docs/api.html)).
 
 ### Without a class
 
@@ -95,7 +95,7 @@ return await Build.Run(args, restore, compile, test);
 Add the package `Isotope.Mcp` and `using Isotope.Mcp;`, return `IsotopeMcp.Run(new MyBuild(args))`, and
 `dotnet run build.cs -- --mcp` serves the same targets to Claude Code or any MCP client: three tools
 that list, plan and run them, with one typed outcome per target instead of a log. This repository
-does it with its own [`.mcp.json`](https://github.com/Atypical-Consulting/Isotope/blob/main/.mcp.json). Setup and timeouts:
+does it with its own [`.mcp.json`](https://github.com/Atypical-Consulting/Isotope/blob/dev/.mcp.json). Setup and timeouts:
 [Use Isotope from an agent](https://atypical-consulting.github.io/Isotope/agents.html).
 
 ## Development
@@ -106,7 +106,7 @@ dotnet run build.cs -- pack             # the three NuGet packages, in artifacts
 ```
 
 Every change follows TDD with [TUnit](https://tunit.dev). CI runs `dotnet run build.cs -- test test-aot pack`
-on Linux, macOS and Windows. See [CLAUDE.md](https://github.com/Atypical-Consulting/Isotope/blob/main/CLAUDE.md) for the design rules.
+on Linux, macOS and Windows. See [CLAUDE.md](https://github.com/Atypical-Consulting/Isotope/blob/dev/CLAUDE.md) for the design rules.
 
 ## License
 

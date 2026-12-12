@@ -38,7 +38,7 @@ dotnet run build.cs -- test     # runs the build as usual
 dotnet run build.cs -- --mcp    # serves the targets to an MCP client on stdio
 ```
 
-Without `--mcp` nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope’s own [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/main/build.cs) is a class served this way.
+Without `--mcp` nothing changes: same output, same exit codes, so CI keeps running the file as before. Isotope’s own [`build.cs`](https://github.com/Atypical-Consulting/Isotope/blob/dev/build.cs) is a class served this way.
 
 ### Without a class
 
