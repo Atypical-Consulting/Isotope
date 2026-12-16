@@ -40,10 +40,19 @@ public sealed class BuildGenerator : IIncrementalGenerator
                 ? Read(method, found, isTarget: false, cancel)
                 : null);
 
+        // The same for [RunsAfter] only; a method with both is read once, through [After].
+        var waiting = context.SyntaxProvider.ForAttributeWithMetadataName(
+            "Isotope.RunsAfterAttribute",
+            static (_, _) => true,
+            static (found, cancel) => found.TargetSymbol is IMethodSymbol { MethodKind: not (MethodKind.Constructor or MethodKind.StaticConstructor) } method
+                && Attribute(method, "Isotope.TargetAttribute") is null && Attribute(method, "Isotope.AfterAttribute") is null
+                ? Read(method, found, isTarget: false, cancel)
+                : null);
+
         // Places move while the user types in a method above, so this step runs again; its outputs hold a
         // place only when there is a mistake, so they stay equal and nothing after it runs.
-        var classes = targets.Collect().Combine(others.Collect())
-            .SelectMany(static (found, _) => Check([.. found.Left.Concat(found.Right).OfType<Method>()]))
+        var classes = targets.Collect().Combine(others.Collect()).Combine(waiting.Collect())
+            .SelectMany(static (found, _) => Check([.. found.Left.Left.Concat(found.Left.Right).Concat(found.Right).OfType<Method>()]))
             .WithTrackingName("Classes");
 
         context.RegisterSourceOutput(classes, static (context, output) =>
@@ -71,7 +80,8 @@ public sealed class BuildGenerator : IIncrementalGenerator
             SyntaxNodeOrToken where = found.TargetNode is LocalFunctionStatementSyntax function
                 ? function.Identifier
                 : found.Attributes[0].ApplicationSyntaxReference!.GetSyntax(cancel);
-            problems.Add(new(Diagnostics.WrongMethod, Place.Of(where), $"[{(isTarget ? "Target" : "After")}] cannot be used here; write the target as a method of the build class"));
+            var shown = isTarget ? "Target" : Attribute(method, "Isotope.AfterAttribute") is null ? "RunsAfter" : "After";
+            problems.Add(new(Diagnostics.WrongMethod, Place.Of(where), $"[{shown}] cannot be used here; write the target as a method of the build class"));
             return new Method(type, null, Place.Of(where), isTarget, null, default, new(problems.ToImmutable()), Refused: false);
         }
 
@@ -85,12 +95,18 @@ public sealed class BuildGenerator : IIncrementalGenerator
         }
         else
         {
-            problems.Add(new(Diagnostics.WrongMethod, place, $"'{method.Name}' has [After] but is not a target; add [Target], or remove [After]"));
+            var shown = Attribute(method, "Isotope.AfterAttribute") is null ? "RunsAfter" : "After";
+            problems.Add(new(Diagnostics.WrongMethod, place, $"'{method.Name}' has [{shown}] but is not a target; add [Target], or remove [{shown}]"));
         }
 
         if (Attribute(method, "Isotope.AfterAttribute") is { } attribute)
         {
-            ReadAfter(attribute, method, found.SemanticModel, after, problems, ref refused, cancel);
+            ReadAfter(attribute, orderOnly: false, method, found.SemanticModel, after, problems, ref refused, cancel);
+        }
+
+        if (Attribute(method, "Isotope.RunsAfterAttribute") is { } runsAfter)
+        {
+            ReadAfter(runsAfter, orderOnly: true, method, found.SemanticModel, after, problems, ref refused, cancel);
         }
 
         return new Method(type, method.MethodKind == MethodKind.Ordinary ? method.Name : null, place, isTarget, call, new(after.ToImmutable()), new(problems.ToImmutable()), refused);
@@ -191,9 +207,10 @@ public sealed class BuildGenerator : IIncrementalGenerator
         return false;
     }
 
-    // The names in [After(...)]. Read while the user types, so any argument may be missing or wrong.
+    // The names in [After(...)], or in [RunsAfter(...)] when orderOnly. Read while the user types, so any
+    // argument may be missing or wrong.
     private static void ReadAfter(
-        AttributeData attribute, IMethodSymbol method, SemanticModel model, ImmutableArray<Dependency>.Builder after,
+        AttributeData attribute, bool orderOnly, IMethodSymbol method, SemanticModel model, ImmutableArray<Dependency>.Builder after,
         ImmutableArray<Problem>.Builder problems, ref bool refused, CancellationToken cancel)
     {
         if (attribute.AttributeConstructor is null
@@ -210,6 +227,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
             model = model.Compilation.GetSemanticModel(syntax.SyntaxTree);
         }
 
+        var shown = orderOnly ? "RunsAfter" : "After";
         var names = arguments[0].IsNull ? [] : arguments[0].Values;
         var written = Written(syntax);
         if (names.IsEmpty)
@@ -239,13 +257,13 @@ public sealed class BuildGenerator : IIncrementalGenerator
             }
             else
             {
-                after.Add(new(name, Place.Of(where)));
+                after.Add(new(name, Place.Of(where), orderOnly));
             }
         }
 
         Problem NoTarget(SyntaxNode where) => new(
             Diagnostics.UnknownTarget, Place.Of(where),
-            $"[After] names no target; write nameof with a [Target] method of '{method.ContainingType.Name}', or remove [After]");
+            $"[{shown}] names no target; write nameof with a [Target] method of '{method.ContainingType.Name}', or remove [{shown}]");
 
         void ReadNameOf(ExpressionSyntax operand, string name, SyntaxNode where, ref bool refused)
         {
@@ -258,11 +276,11 @@ public sealed class BuildGenerator : IIncrementalGenerator
             // `nameof(Other.Restore)` is the text "Restore", but it is not a target of this class.
             else if (symbols.Any(s => SymbolEqualityComparer.Default.Equals(s.ContainingType, method.ContainingType)))
             {
-                after.Add(new(name, Place.Of(where)));
+                after.Add(new(name, Place.Of(where), orderOnly));
             }
             else
             {
-                after.Add(new(operand.ToString(), Place.Of(where)));
+                after.Add(new(operand.ToString(), Place.Of(where), orderOnly));
             }
         }
     }
@@ -440,7 +458,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
                 if (start >= 0)
                 {
                     var loop = string.Join(" -> ", path.Skip(start).Append(dependency.Name));
-                    problems.Add(new(Diagnostics.Loop, dependency.Place, $"Targets wait for each other: {loop}; remove one of these [After] names"));
+                    problems.Add(new(Diagnostics.Loop, dependency.Place, $"Targets wait for each other: {loop}; remove one of these [{(dependency.OrderOnly ? "RunsAfter" : "After")}] names"));
                 }
                 else
                 {
@@ -495,12 +513,21 @@ public sealed class BuildGenerator : IIncrementalGenerator
         for (var i = 0; i < targets.Count; i++)
         {
             source.Append($"        var t{i} = new global::Isotope.Target({SymbolDisplay.FormatLiteral(Kebab.From(targets[i].Name!), quote: true)}, ct => {targets[i].Call}");
-            foreach (var dependency in targets[i].After.Items.Select(dependency => dependency.Name).Distinct())
+            var dependencies = targets[i].After.Items.Where(dependency => !dependency.OrderOnly).Select(dependency => dependency.Name).Distinct().ToList();
+            foreach (var dependency in dependencies)
             {
                 source.Append($", t{targets.FindIndex(target => target.Name == dependency)}");
             }
 
-            source.Append(");\n");
+            source.Append(')');
+            // A name in both attributes is a dependency, which already orders.
+            var waits = targets[i].After.Items.Where(dependency => dependency.OrderOnly && !dependencies.Contains(dependency.Name)).Select(dependency => dependency.Name).Distinct().ToList();
+            if (waits.Count > 0)
+            {
+                source.Append(" { RunsAfter = [").Append(string.Join(", ", waits.Select(wait => $"t{targets.FindIndex(target => target.Name == wait)}"))).Append("] }");
+            }
+
+            source.Append(";\n");
         }
 
         return source

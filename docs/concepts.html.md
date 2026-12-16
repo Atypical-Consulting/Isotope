@@ -45,7 +45,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 While this compiles, a source generator in the `Isotope` package reads the attributes and writes the ordinary `Target` list shown above, as C# code added to your class. So the planner, the executor and the rules on this page are the same for both forms. Because it happens at compile time, there is still no reflection, and the build still works as a Native AOT binary.
 
-A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, or the result itself as a `Step` or a `Task<Step>`. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
+A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, or the result itself as a `Step` or a `Task<Step>`. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling; `[RunsAfter(...)]` orders a target after another only when both run. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
 
 ## Plan levels and parallelism
 

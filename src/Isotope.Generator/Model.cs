@@ -27,8 +27,8 @@ namespace Isotope.Generator
     /// <summary>A mistake to report.</summary>
     internal sealed record Problem(DiagnosticDescriptor Rule, Place Place, string Message);
 
-    /// <summary>A name in [After].</summary>
-    internal sealed record Dependency(string Name, Place Place);
+    /// <summary>A name in [After], or in [RunsAfter] when <paramref name="OrderOnly"/>.</summary>
+    internal sealed record Dependency(string Name, Place Place, bool OrderOnly = false);
 
     /// <summary>The type that holds a target.</summary>
     /// <param name="Key">Tells two types apart.</param>
@@ -48,7 +48,7 @@ namespace Isotope.Generator
     /// <param name="Place">Where its name is.</param>
     /// <param name="IsTarget">False when it has only [After].</param>
     /// <param name="Call">The Task&lt;Step&gt; expression of the target's lambda, or null when it cannot be called.</param>
-    /// <param name="After">The names it must run after.</param>
+    /// <param name="After">The names it must run after: its dependencies, and the targets it only waits for.</param>
     /// <param name="Problems">What is wrong with the method alone.</param>
     /// <param name="Refused">True when the compiler itself reports an error on an attribute or a type.</param>
     internal sealed record Method(

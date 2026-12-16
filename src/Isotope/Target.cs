@@ -33,4 +33,16 @@ public sealed record Target(string Name, Func<CancellationToken, Task<Step>> Run
         get;
         init => field = [.. value ?? throw new ArgumentNullException(nameof(value))];
     } = [.. DependsOn ?? throw new ArgumentNullException(nameof(DependsOn))];
+
+    /// <summary>
+    /// Targets this one waits for when they are in the same run, without depending on them: they are not added
+    /// to a run because of this one, and their outcome does not matter (a failed or skipped one still lets this
+    /// one run). Set it with an object initializer or <c>with</c>; a read-only copy is taken, as for
+    /// <see cref="DependsOn"/>, so no ordering cycle can be built either.
+    /// </summary>
+    public IReadOnlyList<Target> RunsAfter
+    {
+        get;
+        init => field = [.. value ?? throw new ArgumentNullException(nameof(value))];
+    } = [];
 }

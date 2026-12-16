@@ -237,7 +237,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 While this compiles, a source generator in the `Isotope` package reads the attributes and writes the ordinary `Target` list shown above, as C# code added to your class. So the planner, the executor and the rules on this page are the same for both forms. Because it happens at compile time, there is still no reflection, and the build still works as a Native AOT binary.
 
-A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, or the result itself as a `Step` or a `Task<Step>`. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
+A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, or the result itself as a `Step` or a `Task<Step>`. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling; `[RunsAfter(...)]` orders a target after another only when both run. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
 
 ## Plan levels and parallelism
 
@@ -354,6 +354,8 @@ Every public type and member on `dev`, all in the `Isotope` namespace except [`I
 public sealed record Target(string Name, Func<CancellationToken, Task<Step>> Run, params IReadOnlyList<Target> DependsOn);
 
 public Target(string Name, Func<CancellationToken, Step> Run, params IReadOnlyList<Target> DependsOn); // synchronous work
+
+public IReadOnlyList<Target> RunsAfter { get; init; } // ordering only, empty by default
 ```
 
 A named unit of build work and the targets it depends on. In a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), you write methods instead and the generator makes these for you.
@@ -362,6 +364,7 @@ A named unit of build work and the targets it depends on. In a [build class](htt
 - `Func<CancellationToken, Task<Step>> Run`: The work. It receives the run's cancellation token and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). Return a value for every expected failure; an exception is treated as a bug and reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed) by the executor. Honouring the token by throwing `OperationCanceledException` (for example through `Task.Delay(delay, ct)`) is fine: once the run is cancelled, that is reported as [`Cancelled`](https://atypical-consulting.github.io/Isotope/api.html#cancelled), and so is the `AggregateException` a blocking `.Wait()` wraps it in.
 - `Target(string Name, Func<CancellationToken, Step> Run, ...)`: For work that has nothing to `await`: return the `Step` itself, with no `Task.FromResult`. The work runs when the target runs, not when it is built, and `Run` still returns a `Task<Step>`. Exceptions and cancellation follow the same rules. A call that fits both constructors, such as `ct => throw ...`, uses the first one.
 - `IReadOnlyList<Target> DependsOn`: The targets that must succeed before this one runs. They are references, not names, so a typo does not compile. The target keeps a read-only copy, taken when it is built or set through `with`: changing the array you passed in afterwards changes nothing. So a target can only depend on targets that already exist, and no dependency cycle can be built. `null` throws `ArgumentNullException`. Each target holds its own list, which record equality compares by reference, so compare targets by reference rather than with `==`. Changed from earlier builds: `DependsOn` was the caller's own `Target[]`, a loop could be made by writing into that array, and `Planner.Plan` reported it as `DependencyCycle`. That type is gone from `PlanResult`; use `.Count` where you used `.Length`.
+- `IReadOnlyList<Target> RunsAfter`: The targets this one waits for **when they are in the same run**, without depending on them: they are not added to a run because of this one, and their outcome does not matter, so a failed one still lets this one run. Use it for an order that only holds when both run: `clean` before `restore`, a coverage gate after the test targets it reads, two heavy targets that must not run at once. Set it with an object initializer or `with`; it is empty by default, and copied like `DependsOn`, so it cannot close a loop either. NUKE calls it `TryAfter`. In a build class, write [`[RunsAfter]`](https://atypical-consulting.github.io/Isotope/api.html#runsafter-attribute).
 
 ```csharp title="Example"
 Target restore = new("restore", ct => Task.FromResult<Step>(new Ok()));
@@ -377,6 +380,9 @@ Console.WriteLine(compile.DependsOn[0].Name); // restore
 Step step = await compile.Run(CancellationToken.None);
 Console.WriteLine(step.Value);                // Ok { }
 Console.WriteLine((await stamp.Run(default)).Value); // Ok { }
+
+Target clean = new("clean", ct => new Ok());
+Target fresh = new("fresh", ct => new Ok()) { RunsAfter = [clean] }; // after clean, when both run
 ```
 
 ## `Step`
@@ -613,6 +619,7 @@ public static PlanResult Plan(IReadOnlyList<Target> requested);
 Plans the requested targets and all their transitive dependencies. Member of the static class `Planner`.
 
 - A target with no dependencies is on level 0; any other target is one level above its deepest dependency. Targets of the same level never depend on each other.
+- A target is also one level above every target of its [`RunsAfter`](https://atypical-consulting.github.io/Isotope/api.html#target) that is in the plan. A `RunsAfter` target that is not requested, and that no planned target depends on, is not planned.
 - Targets are identified by reference: a target reached through several paths, or requested twice, is planned once.
 - Within a level, targets keep the order in which the walk finished them (dependencies first, in the order you listed them).
 - An empty list gives an `ExecutionPlan` with no levels.
@@ -1092,14 +1099,43 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 In a project that also uses TUnit, which has an `After` attribute of its own, write `[Isotope.After(...)]`.
 
+## `[RunsAfter]`
+
+```csharp
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class RunsAfterAttribute(params string[] targets) : Attribute
+{
+    public IReadOnlyList<string> Targets { get; }
+}
+```
+
+Names the targets this one waits for when they are in the same run, by method name, and fills [`Target.RunsAfter`](https://atypical-consulting.github.io/Isotope/api.html#target). Unlike [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute), it adds nothing to a run and ignores their outcome. The names follow the same rules: a typo is an [`ISO001`](https://atypical-consulting.github.io/Isotope/api.html#iso001), and a loop through `[After]` and `[RunsAfter]` together an [`ISO002`](https://atypical-consulting.github.io/Isotope/api.html#iso002). A name in both attributes is a dependency.
+
+```csharp title="Example"
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Clean() => new("git", "clean", "-xdf", "artifacts");
+
+    // `restore` alone does not clean; `clean restore` cleans first.
+    [Target, RunsAfter(nameof(Clean))]
+    Cmd Restore() => new("dotnet", "restore");
+
+    [Target, After(nameof(Clean), nameof(Restore))]
+    Cmd Ci() => new("dotnet", "build", "--no-restore");
+}
+```
+
 ## Build class errors
 
 A mistake in a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild) stops the compilation, with an error at the place to fix. All the mistakes of a class are reported at once, and `NoWarn` does not hide them.
 
 | Error | What is wrong | Where it is shown |
 | --- | --- | --- |
-| [`ISO001`](https://atypical-consulting.github.io/Isotope/api.html#iso001) | `[After]` does not name a target of the class | the name in `[After]` |
-| [`ISO002`](https://atypical-consulting.github.io/Isotope/api.html#iso002) | targets wait for each other | the name in `[After]` that closes the loop |
+| [`ISO001`](https://atypical-consulting.github.io/Isotope/api.html#iso001) | `[After]` or `[RunsAfter]` does not name a target of the class | the name in the attribute |
+| [`ISO002`](https://atypical-consulting.github.io/Isotope/api.html#iso002) | targets wait for each other | the name in `[After]` or `[RunsAfter]` that closes the loop |
 | [`ISO003`](https://atypical-consulting.github.io/Isotope/api.html#iso003) | the method cannot be a target | the method name |
 | [`ISO004`](https://atypical-consulting.github.io/Isotope/api.html#iso004) | two targets have the same name | the second method name |
 | [`ISO005`](https://atypical-consulting.github.io/Isotope/api.html#iso005) | the class cannot be a build | the class name |
@@ -1110,7 +1146,7 @@ In `dotnet build`, an error looks like this, with a link to its section here:
 build.cs(12,20): error ISO001: 'Restor' is not a [Target] method of 'MyBuild'; the other targets are: Restore, Test
 ```
 
-### ISO001: `[After]` does not name a target
+### ISO001: `[After]` or `[RunsAfter]` does not name a target
 
 The name is misspelled, the method has no `[Target]`, it belongs to another class, or there is no name at all. Use `nameof` with a target of the same class. A name `nameof` cannot find is the compiler's own error CS0103.
 
@@ -1124,7 +1160,7 @@ Cmd Compile() => new("dotnet", "build");
 
 ### ISO002: targets wait for each other
 
-Each target must run after the other, so neither can start. The message shows the loop: `Compile -> Test -> Compile`. Remove one of these names from `[After]`. A target that names itself is a loop too.
+Each target must run after the other, so neither can start. The message shows the loop: `Compile -> Test -> Compile`. Remove one of these names from `[After]` or `[RunsAfter]`: the message names the attribute of the one that closes the loop. A target that names itself is a loop too.
 
 ```csharp title="C#"
 [Target, After(nameof(Test))]       // fix: remove this After
@@ -1136,7 +1172,7 @@ Cmd Test() => new("dotnet", "test");
 
 ### ISO003: the method cannot be a target
 
-A target is an ordinary method that returns `Cmd`, `Cmd[]`, `Step` or `Task<Step>`, takes nothing or one `CancellationToken`, and is not generic. ISO003 is also reported for `[After]` without `[Target]`, and for `[Target]` on something else, such as a local function: move it into the class.
+A target is an ordinary method that returns `Cmd`, `Cmd[]`, `Step` or `Task<Step>`, takes nothing or one `CancellationToken`, and is not generic. ISO003 is also reported for `[After]` or `[RunsAfter]` without `[Target]`, and for `[Target]` on something else, such as a local function: move it into the class.
 
 ```csharp title="C#"
 [Target]

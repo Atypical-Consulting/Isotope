@@ -39,6 +39,21 @@ internal sealed partial class NamesBuild(string[] args) : IsotopeBuild(args)
     public Step NotATarget() => new Ok();
 }
 
+internal sealed partial class WaitsBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target, After(nameof(Compile)), RunsAfter(nameof(Clean))]
+    private Step Test() => new Ok();
+
+    [Target, RunsAfter(nameof(Clean), nameof(Restore))]
+    private Step Compile() => new Ok();
+
+    [Target]
+    private Step Restore() => new Ok();
+
+    [Target]
+    private Step Clean() => new Ok();
+}
+
 internal sealed partial class CmdsBuild(string[] args, string path) : IsotopeBuild(args)
 {
     [Target]
@@ -173,6 +188,19 @@ public class IsotopeBuildTests
         await Assert.That(DependsOn(build, "check-coverage")).IsEqualTo("compile restore");
         await Assert.That(DependsOn(build, "compile")).IsEqualTo("restore");
         await Assert.That(DependsOn(build, "restore")).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task RunsAfter_becomes_RunsAfter_and_a_dependency_stays_one()
+    {
+        var targets = new WaitsBuild([]).Targets;
+        string Waits(string name) => string.Join(" ", targets.Single(t => t.Name == name).RunsAfter.Select(t => t.Name));
+
+        await Assert.That(Waits("test")).IsEqualTo("clean");
+        await Assert.That(Waits("compile")).IsEqualTo("clean restore");
+        await Assert.That(string.Join(" ", targets.Single(t => t.Name == "test").DependsOn.Select(t => t.Name))).IsEqualTo("compile");
+        // Every target comes after the ones it waits for, as Target needs them built first.
+        await Assert.That(string.Join(" ", targets.Select(t => t.Name))).IsEqualTo("restore clean compile test");
     }
 
     [Test]
