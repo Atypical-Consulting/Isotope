@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.3.1...v0.4.0) (2026-12-16)
+
+
+### Added
+
+* **cli:** --skip targets, and target names as written in C# ([#112](https://github.com/Atypical-Consulting/Isotope/issues/112)) ([#117](https://github.com/Atypical-Consulting/Isotope/issues/117)) ([b0679c1](https://github.com/Atypical-Consulting/Isotope/commit/b0679c100dfe8e391833ecaae84c8510ba71afd6))
+* **core:** order a target after another without depending on it ([#111](https://github.com/Atypical-Consulting/Isotope/issues/111)) ([#115](https://github.com/Atypical-Consulting/Isotope/issues/115)) ([2e2ec4c](https://github.com/Atypical-Consulting/Isotope/commit/2e2ec4cc06f588cd9eb8f40a5238322a922e5fcf))
+* **process:** give a tool environment variables, and its stderr a writer of its own ([#110](https://github.com/Atypical-Consulting/Isotope/issues/110)) ([#114](https://github.com/Atypical-Consulting/Isotope/issues/114)) ([317992b](https://github.com/Atypical-Consulting/Isotope/commit/317992bb3ea45acf1682413e3746e78545769d8c))
+
+
+### Dependencies
+
+* Update non-major dependencies ([#106](https://github.com/Atypical-Consulting/Isotope/issues/106)) ([5dc7b8e](https://github.com/Atypical-Consulting/Isotope/commit/5dc7b8eef230d22fd0ecf5c792fe7858483f5154))
+
 ## [0.3.1](https://github.com/Atypical-Consulting/Isotope/compare/v0.3.0...v0.3.1) (2026-12-12)
 
 
