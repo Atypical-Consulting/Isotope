@@ -20,9 +20,13 @@ public static class Planner
     /// the plan.
     /// </summary>
     /// <remarks>Target names compare case-insensitively, as they do on the command line.</remarks>
-    public static PlanResult Plan(IReadOnlyList<Target> requested)
+    public static PlanResult Plan(IReadOnlyList<Target> requested) =>
+        Plan(requested, new HashSet<Target>(ReferenceEqualityComparer.Instance));
+
+    // `--skip`: a skipped target is planned, but not the dependencies it alone brings in.
+    internal static PlanResult Plan(IReadOnlyList<Target> requested, IReadOnlySet<Target> skip)
     {
-        var walk = new Walk();
+        var walk = new Walk(skip);
         foreach (var target in requested)
         {
             walk.Collect(target);
@@ -51,7 +55,7 @@ public static class Planner
     // stack. Switch to an explicit stack if generated graphs ever get that deep.
     // Depth-first through dependencies; `Order` is post-order, so targets inside a level keep a deterministic
     // first-completed order. A target's level is one above its highest dependency or planned RunsAfter target.
-    private sealed class Walk
+    private sealed class Walk(IReadOnlySet<Target> skip)
     {
         // Reference identity: a target reached through several paths is planned once.
         public Dictionary<Target, int> Levels { get; } = new(ReferenceEqualityComparer.Instance);
@@ -76,7 +80,7 @@ public static class Planner
 
             byName[target.Name] = target;
             planned.Add(target);
-            foreach (var dependency in target.DependsOn)
+            foreach (var dependency in skip.Contains(target) ? [] : target.DependsOn)
             {
                 Collect(dependency);
             }
@@ -95,7 +99,7 @@ public static class Planner
             }
 
             var level = 0;
-            foreach (var before in target.DependsOn.Concat(target.RunsAfter.Where(planned.Contains)))
+            foreach (var before in target.DependsOn.Concat(target.RunsAfter).Where(planned.Contains))
             {
                 level = Math.Max(level, Level(before) + 1);
             }

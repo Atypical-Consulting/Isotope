@@ -620,7 +620,8 @@ return await Build.Run(args, stamp);</code></pre>
 <pre class="sig">public static Task&lt;int&gt; Run(string[] args, params Target[] targets);</pre>
     <p>The entry point of a build program: resolves the target names in <code>args</code>, plans them with their dependencies, runs them with <a href="#executor-run"><code>Executor.Run</code></a>, prints the summary with <a href="#reporter-write"><code>Reporter.Write</code></a> and returns the process exit code. Member of the static class <code>Build</code>.</p>
     <ul>
-      <li><strong>Target names</strong> come from <code>args</code> as <code>Params</code> reads them (names first, options after, and everything after a bare <code>--</code>). They match, ignoring case, any target passed to <code>Run</code> or reachable through <code>DependsOn</code>.</li>
+      <li><strong>Target names</strong> come from <code>args</code> as <code>Params</code> reads them (names first, options after, and everything after a bare <code>--</code>). They match, ignoring case, any target passed to <code>Run</code> or reachable through <code>DependsOn</code>. A name that matches none is also tried without its dashes, so the method name of a <a href="#isotopebuild">build class</a> works as written in C#: <code>DeployServer</code> and <code>deployserver</code> name <code>deploy-server</code>, as they did in NUKE. When that gives several targets, the name is refused: write one in full.</li>
+      <li><strong><code>--skip a,b</code></strong> plans the named targets without running them: each reports <code>SKIP   a: --skip</code>, counts as succeeded for the targets after it, and does not fail the run. The dependencies only a skipped target needs are not planned at all: <code>deploy --skip docker-build</code> deploys the images already built, without building the solution again. The names follow the rules above and are separated by commas. So <code>--skip</code> is an option of every build: a build of its own does not read it.</li>
       <li><strong>No arguments</strong>, or only <code>--help</code>, prints the targets, dependencies first, and returns <code>0</code>.</li>
       <li><strong>Output</strong>: the target list and the summary lines go to standard output, <code>error:</code> lines to standard error.</li>
       <li><strong>On GitHub Actions</strong> (the environment variable <code>GITHUB_ACTIONS</code> is <code>true</code>), the summary is followed by one <code>::error</code> line on standard output per target that failed or crashed, and GitHub shows it as an error on the run's page: <code>::error title=test::FAIL   test: dotnet exited with code 1</code>. A skipped target, or one cancelled with the whole run, gets none: it is not the cause, and GitHub shows at most 10 errors per step. A target that cancelled itself gets one. GitHub obeys an order such as <code>::warning::text</code> when a tool prints it, so the summary shows its copy as plain text, and GitHub does not obey it twice: a line that starts with <code>::</code>, after any white space, gets <code>|</code> in front, and <code>##[</code> becomes <code>##[\</code>. An <code>add-mask</code> order stays an order, so a secret it hides stays hidden. The text of an order GitHub does not print, such as <code>::debug::</code>, is visible in the summary. Anywhere else <code>Build.Run</code> adds nothing, and <code>Reporter.Write</code> never does.</li>
@@ -632,9 +633,9 @@ return await Build.Run(args, stamp);</code></pre>
         <caption class="sr-only">Build.Run exit codes</caption>
         <thead><tr><th scope="col">Exit code</th><th scope="col">When</th></tr></thead>
         <tbody>
-          <tr><td><code>0</code></td><td>every target <code>Succeeded</code>, or there were no arguments or only <code>--help</code> (target list)</td></tr>
-          <tr><td><code>1</code></td><td>any other outcome: failed, skipped, cancelled, crashed</td></tr>
-          <tr><td><code>2</code></td><td>options without a target, unknown target, or duplicate name</td></tr>
+          <tr><td><code>0</code></td><td>every target <code>Succeeded</code> or was named in <code>--skip</code>, or there were no arguments or only <code>--help</code> (target list)</td></tr>
+          <tr><td><code>1</code></td><td>any other outcome: failed, skipped because a dependency did not succeed, cancelled, crashed</td></tr>
+          <tr><td><code>2</code></td><td>options without a target, an unknown or ambiguous target name (in <code>--skip</code> too), or duplicate name</td></tr>
         </tbody>
       </table>
     </div>
@@ -647,7 +648,8 @@ Target test    = new("test",    ct =&gt; Sh.Run("dotnet", ["test", "--no-build",
 
 return await Build.Run(args, restore, compile, test);</code></pre>
 <pre data-label="Shell"><code>dotnet run build.cs                              <span class="c"># lists the targets</span>
-dotnet run build.cs -- test --configuration Debug</code></pre>
+dotnet run build.cs -- test --configuration Debug
+dotnet run build.cs -- Test --skip Restore           <span class="c"># test without restoring: compile, then test</span></code></pre>
 
     <!-- ===================================================== IsotopeBuild -->
     <h2 id="isotopebuild"><code>IsotopeBuild</code></h2>
