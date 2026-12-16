@@ -95,6 +95,98 @@ public class BuildTests
     }
 
     [Test]
+    [Arguments("DeployServer")]
+    [Arguments("deployserver")]
+    [Arguments("DEPLOY-SERVER")]
+    public async Task Run_target_named_as_in_CSharp_runs_the_kebab_target(string name)
+    {
+        var (code, output, error) = await Run([name], T("deploy-server"));
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(Shape(output)).IsEqualTo("OK     deploy-server");
+        await Assert.That(error).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task Run_exact_name_wins_over_a_name_without_dashes()
+    {
+        var (code, output, _) = await Run(["ab"], T("a-b"), T("ab"));
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(Shape(output)).IsEqualTo("OK     ab");
+    }
+
+    [Test]
+    public async Task Run_name_matching_several_targets_without_dashes_returns_2()
+    {
+        var (code, output, error) = await Run(["AB"], T("a-b"), T("ab-"));
+
+        await Assert.That(code).IsEqualTo(2);
+        await Assert.That(output).IsEqualTo("");
+        await Assert.That(error).IsEqualTo("error: 'AB' names several targets: a-b, ab- (write one in full)\n");
+    }
+
+    [Test]
+    public async Task Run_skip_does_not_run_the_target_nor_its_own_dependencies_and_returns_0()
+    {
+        var ran = new List<string>();
+        Target Counted(string name, params Target[] dependsOn) => new(name, _ => { lock (ran) { ran.Add(name); } return new Ok(); }, dependsOn);
+        var restore = Counted("restore");
+        var compile = Counted("compile", restore);
+        var docker = Counted("docker-build", compile);
+        var version = Counted("version");
+        var deploy = Counted("deploy-server", docker, version);
+
+        var (code, output, error) = await Run(["DeployServer", "--skip", "DockerBuild"], deploy);
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(Shape(output)).IsEqualTo("SKIP   docker-build: --skip\nOK     version\nOK     deploy-server");
+        await Assert.That(string.Join(",", ran.Order(StringComparer.Ordinal))).IsEqualTo("deploy-server,version");
+        await Assert.That(error).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task Run_skip_keeps_a_dependency_another_target_still_needs()
+    {
+        var restore = T("restore");
+        var clean = T("clean");
+        var ci = T("ci", clean, T("compile", restore));
+
+        var (code, output, _) = await Run(["ci", "--skip", "clean"], ci);
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(Shape(output)).IsEqualTo("SKIP   clean: --skip\nOK     restore\nOK     compile\nOK     ci");
+    }
+
+    [Test]
+    public async Task Run_skip_takes_several_names_separated_by_commas()
+    {
+        var (code, output, _) = await Run(["c", "--skip", "a, B"], T("c", T("a"), T("b")));
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(Shape(output)).IsEqualTo("SKIP   a: --skip\nSKIP   b: --skip\nOK     c");
+    }
+
+    [Test]
+    public async Task Run_skip_of_an_unknown_target_returns_2_and_runs_nothing()
+    {
+        var (code, output, error) = await Run(["a", "--skip", "nope"], T("a"));
+
+        await Assert.That(code).IsEqualTo(2);
+        await Assert.That(output).IsEqualTo("");
+        await Assert.That(error).IsEqualTo("error: unknown target 'nope' in --skip (run with no arguments to list them)\n");
+    }
+
+    [Test]
+    public async Task Run_skip_of_a_requested_target_skips_it()
+    {
+        var (code, output, _) = await Run(["a", "b", "--skip", "a"], T("a"), T("b"));
+
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(Shape(output)).IsEqualTo("SKIP   a: --skip\nOK     b");
+    }
+
+    [Test]
     public async Task Run_no_target_lists_targets_with_dependencies_and_returns_0()
     {
         var restore = T("restore");

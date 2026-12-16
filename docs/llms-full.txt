@@ -906,7 +906,8 @@ public static Task<int> Run(string[] args, params Target[] targets);
 
 The entry point of a build program: resolves the target names in `args`, plans them with their dependencies, runs them with [`Executor.Run`](https://atypical-consulting.github.io/Isotope/api.html#executor-run), prints the summary with [`Reporter.Write`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write) and returns the process exit code. Member of the static class `Build`.
 
-- **Target names** come from `args` as `Params` reads them (names first, options after, and everything after a bare `--`). They match, ignoring case, any target passed to `Run` or reachable through `DependsOn`.
+- **Target names** come from `args` as `Params` reads them (names first, options after, and everything after a bare `--`). They match, ignoring case, any target passed to `Run` or reachable through `DependsOn`. A name that matches none is also tried without its dashes, so the method name of a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild) works as written in C#: `DeployServer` and `deployserver` name `deploy-server`, as they did in NUKE. When that gives several targets, the name is refused: write one in full.
+- **`--skip a,b`** plans the named targets without running them: each reports `SKIP a: --skip`, counts as succeeded for the targets after it, and does not fail the run. The dependencies only a skipped target needs are not planned at all: `deploy --skip docker-build` deploys the images already built, without building the solution again. The names follow the rules above and are separated by commas. So `--skip` is an option of every build: a build of its own does not read it.
 - **No arguments**, or only `--help`, prints the targets, dependencies first, and returns `0`.
 - **Output**: the target list and the summary lines go to standard output, `error:` lines to standard error.
 - **On GitHub Actions** (the environment variable `GITHUB_ACTIONS` is `true`), the summary is followed by one `::error` line on standard output per target that failed or crashed, and GitHub shows it as an error on the run's page: `::error title=test::FAIL test: dotnet exited with code 1`. A skipped target, or one cancelled with the whole run, gets none: it is not the cause, and GitHub shows at most 10 errors per step. A target that cancelled itself gets one. GitHub obeys an order such as `::warning::text` when a tool prints it, so the summary shows its copy as plain text, and GitHub does not obey it twice: a line that starts with `::`, after any white space, gets `|` in front, and `##[` becomes `##[\`. An `add-mask` order stays an order, so a secret it hides stays hidden. The text of an order GitHub does not print, such as `::debug::`, is visible in the summary. Anywhere else `Build.Run` adds nothing, and `Reporter.Write` never does.
@@ -915,9 +916,9 @@ The entry point of a build program: resolves the target names in `args`, plans t
 
 | Exit code | When |
 | --- | --- |
-| `0` | every target `Succeeded`, or there were no arguments or only `--help` (target list) |
-| `1` | any other outcome: failed, skipped, cancelled, crashed |
-| `2` | options without a target, unknown target, or duplicate name |
+| `0` | every target `Succeeded` or was named in `--skip`, or there were no arguments or only `--help` (target list) |
+| `1` | any other outcome: failed, skipped because a dependency did not succeed, cancelled, crashed |
+| `2` | options without a target, an unknown or ambiguous target name (in `--skip` too), or duplicate name |
 
 ```csharp title="Example"
 var p = new Params(args);
@@ -933,6 +934,7 @@ return await Build.Run(args, restore, compile, test);
 ```bash title="Shell"
 dotnet run build.cs                              # lists the targets
 dotnet run build.cs -- test --configuration Debug
+dotnet run build.cs -- Test --skip Restore           # test without restoring: compile, then test
 ```
 
 ## `IsotopeBuild`

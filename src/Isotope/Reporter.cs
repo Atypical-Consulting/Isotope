@@ -12,10 +12,12 @@ public static class Reporter
     /// parallel tools interleaved their output. A blank tail adds nothing.
     /// </summary>
     /// <returns><c>0</c> when every outcome is <see cref="Succeeded"/>, otherwise <c>1</c>.</returns>
-    public static int Write(IReadOnlyList<TargetReport> reports, TextWriter output) => WriteSummary(reports, output, annotate: false);
+    public static int Write(IReadOnlyList<TargetReport> reports, TextWriter output) =>
+        WriteSummary(reports, output, annotate: false, new HashSet<Target>(ReferenceEqualityComparer.Instance));
 
     // `annotate`: GitHub Actions reads the output.
-    internal static int WriteSummary(IReadOnlyList<TargetReport> reports, TextWriter output, bool annotate)
+    // `skip`: the targets --skip named, whose Skipped is asked for, not a failure.
+    internal static int WriteSummary(IReadOnlyList<TargetReport> reports, TextWriter output, bool annotate, IReadOnlySet<Target> skip)
     {
         ArgumentNullException.ThrowIfNull(reports);
         ArgumentNullException.ThrowIfNull(output);
@@ -23,7 +25,7 @@ public static class Reporter
         var exitCode = 0;
         foreach (var report in reports)
         {
-            if (report.Outcome.Value is not Succeeded)
+            if (report.Outcome.Value is not Succeeded && !skip.Contains(report.Target))
             {
                 exitCode = 1;
             }

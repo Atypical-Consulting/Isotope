@@ -64,7 +64,9 @@ repository is the build that CI and the release run.
 Run with no arguments to list the targets. The exit code is `0` when every target succeeded, `1` when
 one did not, and `2` for a usage error (no or unknown target name) or a broken graph. Usage errors
 go to standard error, so they still show when standard output is redirected. A bare `--` ends the
-options: every argument after it is a target name. Reference:
+options: every argument after it is a target name. A target can also be named as its method is written
+(`CheckCoverage` for `check-coverage`), and `--skip a,b` runs a target without some of its dependencies,
+as in NUKE. Reference:
 [`Params`](https://atypical-consulting.github.io/Isotope/api.html#params),
 [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run),
 [`Reporter`](https://atypical-consulting.github.io/Isotope/api.html#reporter-write),

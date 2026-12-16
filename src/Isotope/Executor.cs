@@ -5,8 +5,14 @@ namespace Isotope;
 /// <summary>Runs an <see cref="ExecutionPlan"/> and reports each target's outcome.</summary>
 public static class Executor
 {
+    internal const string SkipReason = "--skip";
+
     /// <summary>Runs the plan level by level; targets of a level run in parallel. Reports come in plan order.</summary>
-    public static async Task<IReadOnlyList<TargetReport>> Run(ExecutionPlan plan, CancellationToken ct = default)
+    public static Task<IReadOnlyList<TargetReport>> Run(ExecutionPlan plan, CancellationToken ct = default) =>
+        Run(plan, new HashSet<Target>(ReferenceEqualityComparer.Instance), ct);
+
+    // `--skip`: a skipped target does not run, reports Skipped, and counts as succeeded for the targets after it.
+    internal static async Task<IReadOnlyList<TargetReport>> Run(ExecutionPlan plan, IReadOnlySet<Target> skip, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(plan);
         var reports = new List<TargetReport>();
@@ -15,7 +21,7 @@ public static class Executor
         foreach (var level in plan.Levels)
         {
             // Task.Run: an action that blocks before its first await must not hold back its siblings.
-            var finished = await Task.WhenAll(level.Select(target => Task.Run(() => RunOne(target, outcomes, ct), CancellationToken.None))).ConfigureAwait(false);
+            var finished = await Task.WhenAll(level.Select(target => Task.Run(() => RunOne(target, outcomes, skip, ct), CancellationToken.None))).ConfigureAwait(false);
             foreach (var report in finished)
             {
                 outcomes[report.Target.Name] = report.Outcome;
@@ -27,14 +33,19 @@ public static class Executor
     }
 
     // Reads only outcomes of earlier levels; Run writes them between levels, never while a level runs.
-    private static async Task<TargetReport> RunOne(Target target, Dictionary<string, TargetOutcome> outcomes, CancellationToken ct)
+    private static async Task<TargetReport> RunOne(Target target, Dictionary<string, TargetOutcome> outcomes, IReadOnlySet<Target> skip, CancellationToken ct)
     {
+        if (skip.Contains(target))
+        {
+            return new TargetReport(target, new Skipped(SkipReason));
+        }
+
         if (ct.IsCancellationRequested)
         {
             return new TargetReport(target, new Cancelled());
         }
 
-        var blocker = target.DependsOn.FirstOrDefault(dep => !(outcomes.TryGetValue(dep.Name, out var outcome) && outcome.Value is Succeeded));
+        var blocker = target.DependsOn.FirstOrDefault(dep => !skip.Contains(dep) && !(outcomes.TryGetValue(dep.Name, out var outcome) && outcome.Value is Succeeded));
         if (blocker is not null)
         {
             return new TargetReport(target, new Skipped($"dependency '{blocker.Name}' did not succeed"));

@@ -80,29 +80,60 @@ public static class Build
         var requested = new List<Target>();
         foreach (var name in names)
         {
-            if (known.Find(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } target)
+            if (Find(known, name, "", error) is not { } target)
             {
-                error.WriteLine($"error: unknown target '{name}' (run with no arguments to list them)");
                 return 2;
             }
 
             requested.Add(target);
         }
 
+        var skip = new HashSet<Target>(ReferenceEqualityComparer.Instance);
+        foreach (var name in (new Params(args).Get("skip") ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (Find(known, name, " in --skip", error) is not { } target)
+            {
+                return 2;
+            }
+
+            skip.Add(target);
+        }
+
         // A subset of a graph that planned cleanly plans cleanly too.
-        if (Plan(requested, error) is not { } plan)
+        if (Planner.Plan(requested, skip).Value is not ExecutionPlan plan)
         {
             return 2;
         }
 
-        var reports = await Executor.Run(plan, ct).ConfigureAwait(false);
-        var exitCode = Reporter.WriteSummary(reports, output, annotate);
+        var reports = await Executor.Run(plan, skip, ct).ConfigureAwait(false);
+        var exitCode = Reporter.WriteSummary(reports, output, annotate, skip);
         if (annotate)
         {
             Reporter.Annotate(reports, output, ct.IsCancellationRequested);
         }
 
         return exitCode;
+    }
+
+    // A name as written on the command line: the target's own name ignoring case, else the one target whose name
+    // is the same without dashes, so that `DeployServer` names `deploy-server`.
+    private static Target? Find(List<Target> known, string name, string where, TextWriter error)
+    {
+        if (known.Find(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) is { } exact)
+        {
+            return exact;
+        }
+
+        var loose = known.FindAll(t => string.Equals(t.Name.Replace("-", "", StringComparison.Ordinal), name.Replace("-", "", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
+        if (loose.Count == 1)
+        {
+            return loose[0];
+        }
+
+        error.WriteLine(loose.Count == 0
+            ? $"error: unknown target '{name}'{where} (run with no arguments to list them)"
+            : $"error: '{name}' names several targets: {string.Join(", ", loose.Select(t => t.Name))} (write one in full)");
+        return null;
     }
 
     private static ExecutionPlan? Plan(IReadOnlyList<Target> targets, TextWriter error)
