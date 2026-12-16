@@ -175,7 +175,9 @@ public static Task<Step> Run(
     CancellationToken ct = default,
     TimeSpan? timeout = null,
     string? workingDirectory = null,
-    TextWriter? output = null);
+    TextWriter? output = null,
+    IReadOnlyDictionary<string, string?>? environment = null,
+    TextWriter? errorOutput = null);
 ```
 
 Starts an external tool and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). It is the only way Isotope starts processes: there is no command string to quote. Only `dotnet` has shorter calls, in [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet). Member of the static class `Sh`, with two shorter forms that take a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd).
@@ -185,7 +187,9 @@ Starts an external tool and returns a [`Step`](https://atypical-consulting.githu
 - `ct`: Cancels the run; the whole process tree is killed.
 - `timeout`: Optional limit; when it elapses the whole process tree is killed.
 - `workingDirectory`: Optional; the current directory when `null`.
-- `output`: Where each output line is written as it arrives; `Console.Out` when `null`.
+- `output`: Where each stdout line is written as it arrives; `Console.Out` when `null`.
+- `environment`: Optional changes to the tool's environment, which is otherwise the build's: each entry sets a variable, and a `null` value removes one. The build's own environment never changes, so parallel targets cannot see each other's. Use it for a secret, which a command line would show to `ps` and to logs.
+- `errorOutput`: Where each stderr line is written; `output` when `null`. Give it its own writer to read stdout alone, as when a target parses what `git` prints.
 
 | Situation | Result |
 | --- | --- |
@@ -230,6 +234,12 @@ Console.WriteLine(step switch
 // Capture the output instead of printing it.
 var log = new StringWriter();
 Step quiet = await Sh.Run("git", ["log", "-1", "--format=%s"], ct, workingDirectory: "../Isotope", output: log);
+
+// stdout alone, stderr printed; a secret in the environment, not on the command line.
+var changed = new StringWriter();
+Step diff = await Sh.Run("git", ["diff", "--name-only", "HEAD~1"], ct, output: changed, errorOutput: Console.Error);
+Step migrate = await Sh.Run("dotnet", ["run", "--project", "tools/Migrate"], ct,
+    environment: new Dictionary<string, string?> { ["MIGRATE_CONNECTION"] = Environment.GetEnvironmentVariable("DB") });
 ```
 
 ### `Sh.Run` with a `Cmd`

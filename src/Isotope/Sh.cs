@@ -46,7 +46,10 @@ public static partial class Sh
 
     /// <summary>
     /// Runs <paramref name="tool"/> with <paramref name="args"/> passed verbatim (no quoting) and
-    /// streams every stdout and stderr line to <paramref name="output"/> (default <see cref="Console.Out"/>).
+    /// streams every stdout line to <paramref name="output"/> (default <see cref="Console.Out"/>) and every
+    /// stderr line to <paramref name="errorOutput"/> (default <paramref name="output"/>). The tool inherits
+    /// the build's environment, changed by <paramref name="environment"/>: each entry sets a variable, or
+    /// removes it when its value is <see langword="null"/>; the build's own environment never changes.
     /// Stdin is closed, so a tool waiting for input sees EOF instead of hanging. When
     /// <paramref name="timeout"/> elapses or <paramref name="ct"/> is cancelled, the whole process tree
     /// is killed and <see cref="ToolTimedOut"/> or <see cref="Cancelled"/> is returned.
@@ -75,7 +78,9 @@ public static partial class Sh
         CancellationToken ct = default,
         TimeSpan? timeout = null,
         string? workingDirectory = null,
-        TextWriter? output = null)
+        TextWriter? output = null,
+        IReadOnlyDictionary<string, string?>? environment = null,
+        TextWriter? errorOutput = null)
     {
         ArgumentNullException.ThrowIfNull(tool);
         ArgumentNullException.ThrowIfNull(args);
@@ -103,6 +108,7 @@ public static partial class Sh
         }
 
         var writer = output ?? Console.Out;
+        var errorWriter = errorOutput ?? writer;
         var startInfo = new ProcessStartInfo(tool)
         {
             RedirectStandardInput = true,
@@ -115,13 +121,27 @@ public static partial class Sh
             startInfo.ArgumentList.Add(arg);
         }
 
+        foreach (var (name, value) in environment ?? new Dictionary<string, string?>())
+        {
+            if (value is null)
+            {
+                startInfo.Environment.Remove(name);
+            }
+            else
+            {
+                startInfo.Environment[name] = value;
+            }
+        }
+
         using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
         var tail = new Queue<string>(TailLines);
         var finished = false;
+        // Guards tail and finished. Taken before a writer's lock, never after: no two runs wait on each other.
+        var gate = new object();
         var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var stdoutClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var stderrClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        void OnLine(string? line, TaskCompletionSource closed)
+        void OnLine(string? line, TextWriter target, TaskCompletionSource closed)
         {
             if (line is null)
             {
@@ -129,8 +149,7 @@ public static partial class Sh
                 return;
             }
 
-            // One lock for both streams, and for every run sharing the writer: lines never interleave.
-            lock (writer)
+            lock (gate)
             {
                 // A grandchild still holding the pipe after Run returned: its lines are dropped.
                 if (finished)
@@ -138,7 +157,12 @@ public static partial class Sh
                     return;
                 }
 
-                writer.WriteLine(line);
+                // Every run sharing a writer locks it: lines never interleave.
+                lock (target)
+                {
+                    target.WriteLine(line);
+                }
+
                 if (tail.Count == TailLines)
                 {
                     tail.Dequeue();
@@ -148,8 +172,8 @@ public static partial class Sh
             }
         }
 
-        process.OutputDataReceived += (_, e) => OnLine(e.Data, stdoutClosed);
-        process.ErrorDataReceived += (_, e) => OnLine(e.Data, stderrClosed);
+        process.OutputDataReceived += (_, e) => OnLine(e.Data, writer, stdoutClosed);
+        process.ErrorDataReceived += (_, e) => OnLine(e.Data, errorWriter, stderrClosed);
         process.Exited += (_, _) => exited.TrySetResult();
         bool Started(string fileName)
         {
@@ -208,7 +232,7 @@ public static partial class Sh
             await Task.WhenAll(exited.Task, stdoutClosed.Task, stderrClosed.Task)
                 .WaitAsync(TimeSpan.FromMilliseconds(DrainGraceMs))
                 .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            lock (writer)
+            lock (gate)
             {
                 finished = true;
             }
@@ -225,7 +249,7 @@ public static partial class Sh
             .WaitAsync(TimeSpan.FromMilliseconds(DrainGraceMs))
             .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
-        lock (writer)
+        lock (gate)
         {
             finished = true;
             if (process.ExitCode == 0)
@@ -238,7 +262,7 @@ public static partial class Sh
     }
 
     /// <summary>
-    /// Runs <paramref name="command"/> as <see cref="Run(string, IReadOnlyList{string}, CancellationToken, TimeSpan?, string?, TextWriter?)"/>
+    /// Runs <paramref name="command"/> as <see cref="Run(string, IReadOnlyList{string}, CancellationToken, TimeSpan?, string?, TextWriter?, IReadOnlyDictionary{string, string?}?, TextWriter?)"/>
     /// does, with its default options.
     /// </summary>
     public static Task<Step> Run(Cmd command, CancellationToken ct = default)
