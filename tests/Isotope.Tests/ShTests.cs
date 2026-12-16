@@ -60,6 +60,55 @@ public class ShTests
     }
 
     [Test]
+    public async Task Run_environment_sets_a_variable_for_the_tool_only()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        var name = $"ISOTOPE_TEST_{Guid.NewGuid():N}";
+
+        var step = await Sh.Run(Child, ["env", name], environment: new Dictionary<string, string?> { [name] = "a b=c" }, output: output);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+        await Assert.That(output.ToString().Trim()).IsEqualTo("a b=c");
+        await Assert.That(Environment.GetEnvironmentVariable(name)).IsNull();
+    }
+
+    [Test]
+    public async Task Run_environment_null_value_removes_an_inherited_variable()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+        // PATH is set in every environment the tests run in.
+        await Sh.Run(Child, ["env", "PATH"], environment: new Dictionary<string, string?> { ["PATH"] = null }, output: output);
+
+        await Assert.That(output.ToString().Trim()).IsEqualTo("<unset>");
+    }
+
+    [Test]
+    public async Task Run_without_environment_the_tool_inherits_the_build_environment()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+
+        await Sh.Run(Child, ["env", "PATH"], output: output);
+
+        await Assert.That(output.ToString().Trim()).IsEqualTo(Environment.GetEnvironmentVariable("PATH"));
+    }
+
+    [Test]
+    public async Task Run_errorOutput_receives_stderr_and_output_keeps_stdout_alone()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        using var errors = new StringWriter(CultureInfo.InvariantCulture);
+
+        var step = await Sh.Run(Child, ["both", "to-out", "to-err", "5"], output: output, errorOutput: errors);
+
+        await Assert.That(Describe(step)).IsEqualTo("failed 5");
+        await Assert.That(output.ToString().Trim()).IsEqualTo("to-out");
+        await Assert.That(errors.ToString().Trim()).IsEqualTo("to-err");
+        // The tail still holds both streams: it explains the failure.
+        await Assert.That(step.Value is ToolFailed f ? string.Join(",", f.OutputTail.Split('\n').Order(StringComparer.Ordinal)) : "").IsEqualTo("to-err,to-out");
+    }
+
+    [Test]
     public async Task Run_starts_the_tool_in_the_working_directory()
     {
         var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"cwd-{Guid.NewGuid():N}")).FullName;

@@ -294,7 +294,9 @@ Console.WriteLine(build.Args.Count); <span class="c">// 3</span></code></pre>
     CancellationToken ct = default,
     TimeSpan? timeout = null,
     string? workingDirectory = null,
-    TextWriter? output = null);</pre>
+    TextWriter? output = null,
+    IReadOnlyDictionary&lt;string, string?&gt;? environment = null,
+    TextWriter? errorOutput = null);</pre>
     <p>Starts an external tool and returns a <a href="#step"><code>Step</code></a>. It is the only way Isotope starts processes: there is no command string to quote. Only <code>dotnet</code> has shorter calls, in <a href="#dotnet"><code>DotNet</code></a>. Member of the static class <code>Sh</code>, with two shorter forms that take a <a href="#sh-run-cmd"><code>Cmd</code></a>.</p>
     <dl class="members">
       <dt>tool</dt><dd>The executable, looked up on <code>PATH</code>.</dd>
@@ -302,7 +304,9 @@ Console.WriteLine(build.Args.Count); <span class="c">// 3</span></code></pre>
       <dt>ct</dt><dd>Cancels the run; the whole process tree is killed.</dd>
       <dt>timeout</dt><dd>Optional limit; when it elapses the whole process tree is killed.</dd>
       <dt>workingDirectory</dt><dd>Optional; the current directory when <code>null</code>.</dd>
-      <dt>output</dt><dd>Where each output line is written as it arrives; <code>Console.Out</code> when <code>null</code>.</dd>
+      <dt>output</dt><dd>Where each stdout line is written as it arrives; <code>Console.Out</code> when <code>null</code>.</dd>
+      <dt>environment</dt><dd>Optional changes to the tool's environment, which is otherwise the build's: each entry sets a variable, and a <code>null</code> value removes one. The build's own environment never changes, so parallel targets cannot see each other's. Use it for a secret, which a command line would show to <code>ps</code> and to logs.</dd>
+      <dt>errorOutput</dt><dd>Where each stderr line is written; <code>output</code> when <code>null</code>. Give it its own writer to read stdout alone, as when a target parses what <code>git</code> prints.</dd>
     </dl>
     <div class="table-wrap">
       <table>
@@ -351,7 +355,13 @@ Console.WriteLine(step switch
 
 <span class="c">// Capture the output instead of printing it.</span>
 var log = new StringWriter();
-Step quiet = await Sh.Run("git", ["log", "-1", "--format=%s"], ct, workingDirectory: "../Isotope", output: log);</code></pre>
+Step quiet = await Sh.Run("git", ["log", "-1", "--format=%s"], ct, workingDirectory: "../Isotope", output: log);
+
+<span class="c">// stdout alone, stderr printed; a secret in the environment, not on the command line.</span>
+var changed = new StringWriter();
+Step diff = await Sh.Run("git", ["diff", "--name-only", "HEAD~1"], ct, output: changed, errorOutput: Console.Error);
+Step migrate = await Sh.Run("dotnet", ["run", "--project", "tools/Migrate"], ct,
+    environment: new Dictionary&lt;string, string?&gt; { ["MIGRATE_CONNECTION"] = Environment.GetEnvironmentVariable("DB") });</code></pre>
 
     <h3 id="sh-run-cmd"><code>Sh.Run</code> with a <code>Cmd</code></h3>
 <pre class="sig">public static Task&lt;Step&gt; Run(Cmd command, CancellationToken ct = default);

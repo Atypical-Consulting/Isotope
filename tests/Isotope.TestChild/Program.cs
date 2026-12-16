@@ -12,6 +12,8 @@ using Isotope.Mcp;
 //   spawn-and-exit      start a grandchild (sleep 60000) that inherits stdout/stderr, print its PID, exit 0
 //   read-stdin          read stdin to EOF, print "eof"
 //   cwd                 print the current directory
+//   env <name>          print the environment variable's value, or <unset>
+//   both <out> <err>    print <out> on stdout and <err> on stderr
 //   touch <path>        create an empty file
 //   mcp                 serve targets a <- b and a failing one over MCP stdio (IsotopeMcp.Run) while spamming Console.Out (McpTests)
 //   build <name>        run a target of a build class: `fails` (BuildTests)
@@ -56,6 +58,13 @@ switch (args[0])
         Console.In.ReadToEnd();
         Console.WriteLine("eof");
         return 0;
+    case "env":
+        Console.WriteLine(Environment.GetEnvironmentVariable(args[1]) ?? "<unset>");
+        return 0;
+    case "both":
+        Console.Out.WriteLine(args[1]);
+        Console.Error.WriteLine(args[2]);
+        return args.Length > 3 ? Int(args[3]) : 0;
     case "cwd":
         Console.WriteLine(Environment.CurrentDirectory);
         return 0;
