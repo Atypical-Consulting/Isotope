@@ -88,9 +88,12 @@ public class ShTests
     {
         using var output = new StringWriter(CultureInfo.InvariantCulture);
 
-        await Sh.Run(Child, ["env", "PATH"], output: output);
+        // Not PATH: a host may append to it for its child (seen on a Windows runner).
+        string variable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
 
-        await Assert.That(output.ToString().Trim()).IsEqualTo(Environment.GetEnvironmentVariable("PATH"));
+        await Sh.Run(Child, ["env", variable], output: output);
+
+        await Assert.That(output.ToString().Trim()).IsEqualTo(Environment.GetEnvironmentVariable(variable));
     }
 
     [Test]
