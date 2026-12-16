@@ -47,6 +47,51 @@ public class PlannerTests
     }
 
     [Test]
+    public async Task Plan_RunsAfter_target_in_the_plan_comes_first()
+    {
+        var clean = T("clean");
+        var restore = T("restore") with { RunsAfter = [clean] };
+
+        await Assert.That(Shape(Planner.Plan([restore, clean]))).IsEqualTo("clean / restore");
+    }
+
+    [Test]
+    public async Task Plan_RunsAfter_target_not_requested_is_not_planned()
+    {
+        var restore = T("restore") with { RunsAfter = [T("clean")] };
+
+        await Assert.That(Shape(Planner.Plan([restore]))).IsEqualTo("restore");
+    }
+
+    [Test]
+    public async Task Plan_RunsAfter_reached_through_another_dependency_orders_the_chain()
+    {
+        var clean = T("clean");
+        var restore = T("restore") with { RunsAfter = [clean] };
+        var ci = T("ci", clean, T("test", T("compile", restore)));
+
+        await Assert.That(Shape(Planner.Plan([ci]))).IsEqualTo("clean / restore / compile / test / ci");
+    }
+
+    [Test]
+    public async Task Plan_array_given_to_RunsAfter_and_changed_after_does_not_change_the_plan()
+    {
+        var clean = T("clean");
+        var waits = new[] { clean };
+        var restore = T("restore") with { RunsAfter = waits };
+        waits[0] = restore;
+
+        await Assert.That(Shape(Planner.Plan([clean, restore]))).IsEqualTo("clean / restore");
+    }
+
+    [Test]
+    public async Task Target_RunsAfter_is_empty_by_default_and_refuses_null()
+    {
+        await Assert.That(T("a").RunsAfter.Count).IsEqualTo(0);
+        await Assert.That(() => T("a") with { RunsAfter = null! }).Throws<ArgumentNullException>();
+    }
+
+    [Test]
     public async Task Plan_two_targets_with_same_name_gives_DuplicateTargetName()
     {
         var result = Planner.Plan([T("x"), T("x")]);

@@ -26,6 +26,19 @@ public class ExecutorTests
     private static TargetOutcome OutcomeOf(IReadOnlyList<TargetReport> reports, string name) => reports.Single(r => r.Target.Name == name).Outcome;
 
     [Test]
+    public async Task Run_RunsAfter_target_fails_the_waiting_one_still_runs_after_it()
+    {
+        var order = new List<string>();
+        var clean = new Target("clean", async ct => { await Task.Delay(50, ct); lock (order) { order.Add("clean"); } return new CheckFailed("dirty"); });
+        var restore = new Target("restore", _ => { lock (order) { order.Add("restore"); } return new Ok(); }) { RunsAfter = [clean] };
+
+        var reports = await RunReports(restore, clean);
+
+        await Assert.That(Shape(reports)).IsEqualTo("clean:CheckFailed, restore:Succeeded");
+        await Assert.That(string.Join(",", order)).IsEqualTo("clean,restore");
+    }
+
+    [Test]
     public async Task Run_dependency_fails_dependent_Skipped_and_independent_Succeeded()
     {
         var compile = new Target("compile", _ => Task.FromResult<Step>(new ToolFailed("dotnet", 3, "error CS0001")));

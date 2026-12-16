@@ -141,4 +141,67 @@ public class PlannerPropertyTests
             }
         }
     }
+
+    [Test]
+    [Arguments(42)]
+    [Arguments(2026)]
+    public async Task Plan_random_RunsAfter_edges_order_planned_targets_and_add_none(int seed)
+    {
+        var rng = new Random(seed);
+        for (var run = 0; run < 1_000; run++)
+        {
+            // Dependencies and RunsAfter both point to lower indices, as built targets can only do.
+            var size = rng.Next(1, 30);
+            var targets = new Target[size];
+            for (var i = 0; i < size; i++)
+            {
+                targets[i] = T($"target{i}", [.. Enumerable.Range(0, i).Where(_ => rng.NextDouble() < 0.15).Select(j => targets[j])])
+                    with { RunsAfter = [.. Enumerable.Range(0, i).Where(_ => rng.NextDouble() < 0.15).Select(j => targets[j])] };
+            }
+
+            var requested = targets.Where(_ => rng.NextDouble() < 0.3).DefaultIfEmpty(targets[^1]).ToArray();
+            var context = $"seed {seed}, run {run}: {Describe(targets)} waits {string.Join("; ", targets.Select(t => $"{t.Name}~>[{string.Join(",", t.RunsAfter.Select(d => d.Name))}]"))} requested [{string.Join(",", requested.Select(t => t.Name))}]";
+
+            if (Planner.Plan(requested).Value is not ExecutionPlan plan)
+            {
+                throw new InvalidOperationException($"expected a plan ({context})");
+            }
+
+            var level = new Dictionary<string, int>();
+            for (var i = 0; i < plan.Levels.Count; i++)
+            {
+                foreach (var target in plan.Levels[i])
+                {
+                    level.Add(target.Name, i);
+                }
+            }
+
+            // RunsAfter adds nothing: the plan is the dependency closure.
+            var reachable = new HashSet<string>();
+            void Reach(Target t)
+            {
+                if (reachable.Add(t.Name))
+                {
+                    foreach (var d in t.DependsOn)
+                    {
+                        Reach(d);
+                    }
+                }
+            }
+
+            foreach (var t in requested)
+            {
+                Reach(t);
+            }
+
+            await Assert.That(string.Join(",", level.Keys.Order())).IsEqualTo(string.Join(",", reachable.Order())).Because(context);
+            foreach (var target in targets.Where(t => reachable.Contains(t.Name)))
+            {
+                // Exactly one level above the highest dependency or planned RunsAfter target.
+                var before = target.DependsOn.Concat(target.RunsAfter.Where(t => reachable.Contains(t.Name))).ToList();
+                var expected = before.Count == 0 ? 0 : before.Max(d => level[d.Name]) + 1;
+                await Assert.That(level[target.Name]).IsEqualTo(expected).Because(context);
+            }
+        }
+    }
 }

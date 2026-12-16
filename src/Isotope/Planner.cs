@@ -14,18 +14,28 @@ public union PlanResult(ExecutionPlan, DuplicateTargetName);
 /// <summary>Turns requested targets into an <see cref="ExecutionPlan"/>.</summary>
 public static class Planner
 {
-    /// <summary>Plans <paramref name="requested"/> and all their transitive dependencies.</summary>
+    /// <summary>
+    /// Plans <paramref name="requested"/> and all their transitive dependencies. A target is placed one level
+    /// above its highest dependency, and above every target of its <see cref="Target.RunsAfter"/> that is in
+    /// the plan.
+    /// </summary>
     /// <remarks>Target names compare case-insensitively, as they do on the command line.</remarks>
     public static PlanResult Plan(IReadOnlyList<Target> requested)
     {
         var walk = new Walk();
         foreach (var target in requested)
         {
-            walk.Visit(target);
+            walk.Collect(target);
             if (walk.Error is { } error)
             {
                 return error;
             }
+        }
+
+        // Only now is it known which RunsAfter targets are in the plan.
+        foreach (var target in walk.Order)
+        {
+            walk.Level(target);
         }
 
         return new ExecutionPlan(walk.Order
@@ -35,12 +45,12 @@ public static class Planner
             .ToList());
     }
 
-    // ponytail: no cycle check. Target copies its dependencies, so a loop needs reflection on the backing
+    // ponytail: no cycle check. Target copies DependsOn and RunsAfter, so a loop needs reflection on a backing
     // field, and would then overflow the stack; add an in-progress set if that ever becomes reachable.
-    // ponytail: recursive DFS, one stack frame per dependency edge; a chain thousands of targets deep
-    // would overflow the stack. Switch to an explicit stack if generated graphs ever get that deep.
-    // Depth-first; a target's level is one above its highest dependency. `Order` is post-order,
-    // so targets inside a level keep a deterministic first-completed order.
+    // ponytail: recursive DFS, one stack frame per edge; a chain thousands of targets deep would overflow the
+    // stack. Switch to an explicit stack if generated graphs ever get that deep.
+    // Depth-first through dependencies; `Order` is post-order, so targets inside a level keep a deterministic
+    // first-completed order. A target's level is one above its highest dependency or planned RunsAfter target.
     private sealed class Walk
     {
         // Reference identity: a target reached through several paths is planned once.
@@ -48,35 +58,49 @@ public static class Planner
         public List<Target> Order { get; } = [];
         public PlanResult? Error { get; private set; }
 
+        private readonly HashSet<Target> planned = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<string, Target> byName = new(StringComparer.OrdinalIgnoreCase);
 
-        public int Visit(Target target)
+        public void Collect(Target target)
+        {
+            if (Error is not null || planned.Contains(target))
+            {
+                return;
+            }
+
+            if (byName.TryGetValue(target.Name, out var other) && !ReferenceEquals(other, target))
+            {
+                Error = new DuplicateTargetName(target.Name);
+                return;
+            }
+
+            byName[target.Name] = target;
+            planned.Add(target);
+            foreach (var dependency in target.DependsOn)
+            {
+                Collect(dependency);
+            }
+
+            if (Error is null)
+            {
+                Order.Add(target);
+            }
+        }
+
+        public int Level(Target target)
         {
             if (Levels.TryGetValue(target, out var known))
             {
                 return known;
             }
 
-            if (byName.TryGetValue(target.Name, out var other) && !ReferenceEquals(other, target))
-            {
-                Error = new DuplicateTargetName(target.Name);
-                return 0;
-            }
-
-            byName[target.Name] = target;
-
             var level = 0;
-            foreach (var dependency in target.DependsOn)
+            foreach (var before in target.DependsOn.Concat(target.RunsAfter.Where(planned.Contains)))
             {
-                level = Math.Max(level, Visit(dependency) + 1);
-                if (Error is not null)
-                {
-                    return 0;
-                }
+                level = Math.Max(level, Level(before) + 1);
             }
 
             Levels[target] = level;
-            Order.Add(target);
             return level;
         }
     }

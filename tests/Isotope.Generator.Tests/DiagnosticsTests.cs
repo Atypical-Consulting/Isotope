@@ -195,6 +195,45 @@ public class DiagnosticsTests
         }
         """)).IsEqualTo("Targets wait for each other: Compile -> Test -> Compile; remove one of these [After] names");
 
+    [Test]
+    public async Task RunsAfter_unknown_target_is_iso001() => await GeneratorRun.Reports("""
+        using Isotope;
+        partial class MyBuild(string[] args) : IsotopeBuild(args)
+        {
+            [Target, RunsAfter({|ISO001:"Clen"|})] Cmd Restore() => new("dotnet");
+            [Target] Cmd Clean() => new("dotnet");
+        }
+        """);
+
+    [Test]
+    public async Task RunsAfter_without_a_name_is_iso001() => await GeneratorRun.Reports("""
+        using Isotope;
+        partial class MyBuild(string[] args) : IsotopeBuild(args)
+        {
+            [Target, {|ISO001:RunsAfter|}] Cmd Restore() => new("dotnet");
+        }
+        """);
+
+    [Test]
+    public async Task Loop_through_RunsAfter_is_iso002() => await Assert.That(GeneratorRun.Message("""
+        using Isotope;
+        partial class MyBuild(string[] args) : IsotopeBuild(args)
+        {
+            [Target, After(nameof(Clean))] Cmd Restore() => new("dotnet");
+            [Target, RunsAfter(nameof(Restore))] Cmd Clean() => new("dotnet");
+        }
+        """)).IsEqualTo("Targets wait for each other: Restore -> Clean -> Restore; remove one of these [RunsAfter] names");
+
+    [Test]
+    public async Task RunsAfter_without_Target_is_iso003() => await Assert.That(GeneratorRun.Message("""
+        using Isotope;
+        partial class MyBuild(string[] args) : IsotopeBuild(args)
+        {
+            [Target] Cmd Clean() => new("dotnet");
+            [RunsAfter(nameof(Clean))] Cmd Restore() => new("dotnet");
+        }
+        """)).IsEqualTo("'Restore' has [RunsAfter] but is not a target; add [Target], or remove [RunsAfter]");
+
     // ---- ISO003: a method that cannot be a target
 
     [Test]

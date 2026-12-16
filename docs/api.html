@@ -143,6 +143,7 @@
       </li>
       <li><a href="#target-attribute">[Target]</a></li>
       <li><a href="#after-attribute">[After]</a></li>
+      <li><a href="#runsafter-attribute">[RunsAfter]</a></li>
       <li><a href="#build-errors">Build class errors</a></li>
       <li><a href="#dotnet">DotNet</a>
         <ul>
@@ -174,7 +175,9 @@
     <h2 id="target"><code>Target</code></h2>
 <pre class="sig">public sealed record Target(string Name, Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn);
 
-public Target(string Name, Func&lt;CancellationToken, Step&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn); // synchronous work</pre>
+public Target(string Name, Func&lt;CancellationToken, Step&gt; Run, params IReadOnlyList&lt;Target&gt; DependsOn); // synchronous work
+
+public IReadOnlyList&lt;Target&gt; RunsAfter { get; init; } // ordering only, empty by default</pre>
     <p>A named unit of build work and the targets it depends on. In a <a href="#isotopebuild">build class</a>, you write methods instead and the generator makes these for you.</p>
     <dl class="members">
       <dt>string Name</dt>
@@ -185,6 +188,8 @@ public Target(string Name, Func&lt;CancellationToken, Step&gt; Run, params IRead
       <dd>For work that has nothing to <code>await</code>: return the <code>Step</code> itself, with no <code>Task.FromResult</code>. The work runs when the target runs, not when it is built, and <code>Run</code> still returns a <code>Task&lt;Step&gt;</code>. Exceptions and cancellation follow the same rules. A call that fits both constructors, such as <code>ct =&gt; throw ...</code>, uses the first one.</dd>
       <dt>IReadOnlyList&lt;Target&gt; DependsOn</dt>
       <dd>The targets that must succeed before this one runs. They are references, not names, so a typo does not compile. The target keeps a read-only copy, taken when it is built or set through <code>with</code>: changing the array you passed in afterwards changes nothing. So a target can only depend on targets that already exist, and no dependency cycle can be built. <code>null</code> throws <code>ArgumentNullException</code>. Each target holds its own list, which record equality compares by reference, so compare targets by reference rather than with <code>==</code>. Changed from earlier builds: <code>DependsOn</code> was the caller's own <code>Target[]</code>, a loop could be made by writing into that array, and <code>Planner.Plan</code> reported it as <code>DependencyCycle</code>. That type is gone from <code>PlanResult</code>; use <code>.Count</code> where you used <code>.Length</code>.</dd>
+      <dt>IReadOnlyList&lt;Target&gt; RunsAfter</dt>
+      <dd>The targets this one waits for <strong>when they are in the same run</strong>, without depending on them: they are not added to a run because of this one, and their outcome does not matter, so a failed one still lets this one run. Use it for an order that only holds when both run: <code>clean</code> before <code>restore</code>, a coverage gate after the test targets it reads, two heavy targets that must not run at once. Set it with an object initializer or <code>with</code>; it is empty by default, and copied like <code>DependsOn</code>, so it cannot close a loop either. NUKE calls it <code>TryAfter</code>. In a build class, write <a href="#runsafter-attribute"><code>[RunsAfter]</code></a>.</dd>
     </dl>
 <pre data-label="Example"><code>Target restore = new("restore", ct =&gt; Task.FromResult&lt;Step&gt;(new Ok()));
 Target compile = new("compile", async ct =&gt;
@@ -198,7 +203,10 @@ Console.WriteLine(compile.Name);              <span class="c">// compile</span>
 Console.WriteLine(compile.DependsOn[0].Name); <span class="c">// restore</span>
 Step step = await compile.Run(CancellationToken.None);
 Console.WriteLine(step.Value);                <span class="c">// Ok { }</span>
-Console.WriteLine((await stamp.Run(default)).Value); <span class="c">// Ok { }</span></code></pre>
+Console.WriteLine((await stamp.Run(default)).Value); <span class="c">// Ok { }</span>
+
+Target clean = new("clean", ct =&gt; new Ok());
+Target fresh = new("fresh", ct =&gt; new Ok()) { RunsAfter = [clean] }; <span class="c">// after clean, when both run</span></code></pre>
 
     <!-- ============================================================== Step -->
     <h2 id="step"><code>Step</code></h2>
@@ -380,6 +388,7 @@ Console.WriteLine(none.Value); <span class="c">// CheckFailed { Reason = no comm
     <p>Plans the requested targets and all their transitive dependencies. Member of the static class <code>Planner</code>.</p>
     <ul>
       <li>A target with no dependencies is on level 0; any other target is one level above its deepest dependency. Targets of the same level never depend on each other.</li>
+      <li>A target is also one level above every target of its <a href="#target"><code>RunsAfter</code></a> that is in the plan. A <code>RunsAfter</code> target that is not requested, and that no planned target depends on, is not planned.</li>
       <li>Targets are identified by reference: a target reached through several paths, or requested twice, is planned once.</li>
       <li>Within a level, targets keep the order in which the walk finished them (dependencies first, in the order you listed them).</li>
       <li>An empty list gives an <code>ExecutionPlan</code> with no levels.</li>
@@ -787,6 +796,28 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 }</code></pre>
     <p>In a project that also uses TUnit, which has an <code>After</code> attribute of its own, write <code>[Isotope.After(...)]</code>.</p>
 
+    <h2 id="runsafter-attribute"><code>[RunsAfter]</code></h2>
+<pre class="sig">[AttributeUsage(AttributeTargets.Method)]
+public sealed class RunsAfterAttribute(params string[] targets) : Attribute
+{
+    public IReadOnlyList&lt;string&gt; Targets { get; }
+}</pre>
+    <p>Names the targets this one waits for when they are in the same run, by method name, and fills <a href="#target"><code>Target.RunsAfter</code></a>. Unlike <a href="#after-attribute"><code>[After]</code></a>, it adds nothing to a run and ignores their outcome. The names follow the same rules: a typo is an <a href="#iso001"><code>ISO001</code></a>, and a loop through <code>[After]</code> and <code>[RunsAfter]</code> together an <a href="#iso002"><code>ISO002</code></a>. A name in both attributes is a dependency.</p>
+<pre data-label="Example"><code>return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    [Target]
+    Cmd Clean() =&gt; new("git", "clean", "-xdf", "artifacts");
+
+    <span class="c">// `restore` alone does not clean; `clean restore` cleans first.</span>
+    [Target, RunsAfter(nameof(Clean))]
+    Cmd Restore() =&gt; new("dotnet", "restore");
+
+    [Target, After(nameof(Clean), nameof(Restore))]
+    Cmd Ci() =&gt; new("dotnet", "build", "--no-restore");
+}</code></pre>
+
     <!-- ================================================= Build class errors -->
     <h2 id="build-errors">Build class errors</h2>
     <p>A mistake in a <a href="#isotopebuild">build class</a> stops the compilation, with an error at the place to fix. All the mistakes of a class are reported at once, and <code>NoWarn</code> does not hide them.</p>
@@ -795,8 +826,8 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
         <caption class="sr-only">Errors in a build class</caption>
         <thead><tr><th scope="col">Error</th><th scope="col">What is wrong</th><th scope="col">Where it is shown</th></tr></thead>
         <tbody>
-          <tr><td><a href="#iso001"><code>ISO001</code></a></td><td><code>[After]</code> does not name a target of the class</td><td>the name in <code>[After]</code></td></tr>
-          <tr><td><a href="#iso002"><code>ISO002</code></a></td><td>targets wait for each other</td><td>the name in <code>[After]</code> that closes the loop</td></tr>
+          <tr><td><a href="#iso001"><code>ISO001</code></a></td><td><code>[After]</code> or <code>[RunsAfter]</code> does not name a target of the class</td><td>the name in the attribute</td></tr>
+          <tr><td><a href="#iso002"><code>ISO002</code></a></td><td>targets wait for each other</td><td>the name in <code>[After]</code> or <code>[RunsAfter]</code> that closes the loop</td></tr>
           <tr><td><a href="#iso003"><code>ISO003</code></a></td><td>the method cannot be a target</td><td>the method name</td></tr>
           <tr><td><a href="#iso004"><code>ISO004</code></a></td><td>two targets have the same name</td><td>the second method name</td></tr>
           <tr><td><a href="#iso005"><code>ISO005</code></a></td><td>the class cannot be a build</td><td>the class name</td></tr>
@@ -806,7 +837,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
     <p>In <code>dotnet build</code>, an error looks like this, with a link to its section here:</p>
 <pre data-label="Output"><code>build.cs(12,20): error ISO001: 'Restor' is not a [Target] method of 'MyBuild'; the other targets are: Restore, Test</code></pre>
 
-    <h3 id="iso001">ISO001: <code>[After]</code> does not name a target</h3>
+    <h3 id="iso001">ISO001: <code>[After]</code> or <code>[RunsAfter]</code> does not name a target</h3>
     <p>The name is misspelled, the method has no <code>[Target]</code>, it belongs to another class, or there is no name at all. Use <code>nameof</code> with a target of the same class. A name <code>nameof</code> cannot find is the compiler's own error CS0103.</p>
 <pre data-label="C#"><code>[Target, After("Restor")]           // ISO001: it is Restore
 Cmd Compile() =&gt; new("dotnet", "build");
@@ -815,7 +846,7 @@ Cmd Compile() =&gt; new("dotnet", "build");
 Cmd Compile() =&gt; new("dotnet", "build");</code></pre>
 
     <h3 id="iso002">ISO002: targets wait for each other</h3>
-    <p>Each target must run after the other, so neither can start. The message shows the loop: <code>Compile -&gt; Test -&gt; Compile</code>. Remove one of these names from <code>[After]</code>. A target that names itself is a loop too.</p>
+    <p>Each target must run after the other, so neither can start. The message shows the loop: <code>Compile -&gt; Test -&gt; Compile</code>. Remove one of these names from <code>[After]</code> or <code>[RunsAfter]</code>: the message names the attribute of the one that closes the loop. A target that names itself is a loop too.</p>
 <pre data-label="C#"><code>[Target, After(nameof(Test))]       // fix: remove this After
 Cmd Compile() =&gt; new("dotnet", "build");
 
@@ -823,7 +854,7 @@ Cmd Compile() =&gt; new("dotnet", "build");
 Cmd Test() =&gt; new("dotnet", "test");</code></pre>
 
     <h3 id="iso003">ISO003: the method cannot be a target</h3>
-    <p>A target is an ordinary method that returns <code>Cmd</code>, <code>Cmd[]</code>, <code>Step</code> or <code>Task&lt;Step&gt;</code>, takes nothing or one <code>CancellationToken</code>, and is not generic. ISO003 is also reported for <code>[After]</code> without <code>[Target]</code>, and for <code>[Target]</code> on something else, such as a local function: move it into the class.</p>
+    <p>A target is an ordinary method that returns <code>Cmd</code>, <code>Cmd[]</code>, <code>Step</code> or <code>Task&lt;Step&gt;</code>, takes nothing or one <code>CancellationToken</code>, and is not generic. ISO003 is also reported for <code>[After]</code> or <code>[RunsAfter]</code> without <code>[Target]</code>, and for <code>[Target]</code> on something else, such as a local function: move it into the class.</p>
 <pre data-label="C#"><code>[Target]
 int Count() =&gt; 1;                   // ISO003: it returns int
 
