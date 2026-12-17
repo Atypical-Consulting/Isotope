@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/Atypical-Consulting/Isotope/compare/v0.5.0...v0.5.1) (2026-12-17)
+
+
+### Dependencies
+
+* Update non-major dependencies ([#127](https://github.com/Atypical-Consulting/Isotope/issues/127)) ([ed786c9](https://github.com/Atypical-Consulting/Isotope/commit/ed786c97307c13386f2129f1ab55e7df1ef03c7f))
+
 ## [0.5.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.4.0...v0.5.0) (2026-12-17)
 
 
