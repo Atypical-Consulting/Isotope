@@ -111,6 +111,7 @@
       <li><a href="#sh-run">Sh.Run</a>
         <ul>
           <li><a href="#sh-run-cmd">With a Cmd</a></li>
+          <li><a href="#sh-capture">Sh.Capture</a></li>
         </ul>
       </li>
       <li><a href="#planner-plan">Planner.Plan</a></li>
@@ -327,7 +328,8 @@ Console.WriteLine(build.Args.Count); <span class="c">// 3</span></code></pre>
     string? workingDirectory = null,
     TextWriter? output = null,
     IReadOnlyDictionary&lt;string, string?&gt;? environment = null,
-    TextWriter? errorOutput = null);</pre>
+    TextWriter? errorOutput = null,
+    bool? echo = null);</pre>
     <p>Starts an external tool and returns a <a href="#step"><code>Step</code></a>. It is the only way Isotope starts processes: there is no command string to quote. Only <code>dotnet</code> has shorter calls, in <a href="#dotnet"><code>DotNet</code></a>. Member of the static class <code>Sh</code>, with two shorter forms that take a <a href="#sh-run-cmd"><code>Cmd</code></a>.</p>
     <dl class="members">
       <dt>tool</dt><dd>The executable, looked up on <code>PATH</code>.</dd>
@@ -337,7 +339,8 @@ Console.WriteLine(build.Args.Count); <span class="c">// 3</span></code></pre>
       <dt>workingDirectory</dt><dd>Optional; the current directory when <code>null</code>.</dd>
       <dt>output</dt><dd>Where each stdout line is written as it arrives; <code>Console.Out</code> when <code>null</code>.</dd>
       <dt>environment</dt><dd>Optional changes to the tool's environment, which is otherwise the build's: each entry sets a variable, and a <code>null</code> value removes one. The build's own environment never changes, so parallel targets cannot see each other's. Use it for a secret, which a command line would show to <code>ps</code> and to logs.</dd>
-      <dt>errorOutput</dt><dd>Where each stderr line is written; <code>output</code> when <code>null</code>. Give it its own writer to read stdout alone, as when a target parses what <code>git</code> prints.</dd>
+      <dt>errorOutput</dt><dd>Where each stderr line is written; <code>output</code> when <code>null</code>. Give it its own writer to read stdout alone, as when a target parses what <code>git</code> prints, or use <a href="#sh-capture"><code>Sh.Capture</code></a>.</dd>
+      <dt>echo</dt><dd>Writes <code>&gt; tool arg1 arg2</code> to <code>output</code> before the tool starts, so a CI log says which command printed the lines under it (an empty argument or one with a space is shown in quotes). <code>null</code>, the default, echoes when <code>output</code> is the console, as for a <a href="#cmd"><code>Cmd</code></a> target, and not into a writer you pass, which gets only the tool's lines. The echo is not part of a failure's tail. Never pass a secret as an argument: the echo prints it, as <code>ps</code> shows it; give it through <code>environment</code>.</dd>
     </dl>
     <div class="table-wrap">
       <table>
@@ -366,7 +369,7 @@ Console.WriteLine(build.Args.Count); <span class="c">// 3</span></code></pre>
       <li><strong>A script named in full</strong> (<code>gradlew.bat</code>) takes anything except <code>" &amp; | &lt; &gt; ^ % ! ( )</code> and control characters such as a line break. So <code>-Pversion=1.2</code> works. A script that reads <code>%1</code> still sees <code>a=b</code>, <code>a,b</code> and <code>a;b</code> as two arguments, as in a terminal. A name such as <code>npm.cmd</code> is looked up in the absolute <code>PATH</code> folders only, never in the current folder or <code>workingDirectory</code>. Write <code>./gradlew.bat</code> for a script in the current folder. A path such as <code>tools/x.cmd</code> starts from the current folder of the build, as <code>tools/x</code> does, even when you set <code>workingDirectory</code>. The commands a script runs itself can still be found in <code>workingDirectory</code>.</li>
       <li><strong>The path of a script</strong> may not hold <code>" ^ % !</code> or a control character, however it is named. Once the script is found, the check covers its full path, so the current folder too when the path is relative.</li>
       <li><strong>A script never starts in a network folder</strong> (<code>\\server\share</code>, or any other folder that starts with <code>\\</code>), however it is named: <code>cmd.exe</code> would move to <code>C:\Windows</code> and run it there. The result is <code>CheckFailed</code>. A script stored on a network folder is fine when <code>workingDirectory</code> is a local one.</li>
-      <li><strong>Limits.</strong> Output is streamed, not returned; only the 20-line tail of a failed run is kept.</li>
+      <li><strong>Limits.</strong> Output is streamed, not returned; only the 20-line tail of a failed run is kept. <a href="#sh-capture"><code>Sh.Capture</code></a> returns stdout.</li>
     </ul>
 <pre data-label="Example"><code>using var cts = new CancellationTokenSource();
 var ct = cts.Token;
@@ -404,6 +407,22 @@ Step several = await Sh.Run([new Cmd("dotnet", "restore"), new Cmd("dotnet", "bu
 
 Step none = await Sh.Run([]);
 Console.WriteLine(none.Value); <span class="c">// CheckFailed { Reason = no command to run }</span></code></pre>
+
+    <h3 id="sh-capture"><code>Sh.Capture</code></h3>
+<pre class="sig">public static Task&lt;(Step Step, IReadOnlyList&lt;string&gt; Lines)&gt; Capture(
+    string tool,
+    IReadOnlyList&lt;string&gt; args,
+    CancellationToken ct = default,
+    TimeSpan? timeout = null,
+    string? workingDirectory = null,
+    IReadOnlyDictionary&lt;string, string?&gt;? environment = null,
+    TextWriter? errorOutput = null);</pre>
+    <p>Runs a tool as <a href="#sh-run"><code>Sh.Run</code></a> does, with no echo, and returns what it printed on stdout: one string per line, blank lines dropped. Stderr goes to <code>errorOutput</code>, <code>Console.Error</code> by default, never into the lines. The step is returned as it is, so a non-zero exit is a <code>ToolFailed</code> whose <code>ExitCode</code> you read, not a failed target: <code>git describe --exact-match</code> exits 128 on an untagged commit.</p>
+<pre data-label="Example"><code>var (step, lines) = await Sh.Capture("git", ["describe", "--tags", "--exact-match"]);
+var tag = step.Value is Ok ? lines[0] : null;              <span class="c">// null: no tag on HEAD</span>
+
+var (_, head) = await Sh.Capture("git", ["rev-parse", "--short", "HEAD"]);
+Console.WriteLine(tag ?? head.FirstOrDefault());</code></pre>
 
     <!-- ====================================================== Planner.Plan -->
     <h2 id="planner-plan"><code>Planner.Plan</code></h2>

@@ -2,6 +2,7 @@ using System.Buffers;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Isotope;
@@ -52,7 +53,10 @@ public static partial class Sh
     /// removes it when its value is <see langword="null"/>; the build's own environment never changes.
     /// Stdin is closed, so a tool waiting for input sees EOF instead of hanging. When
     /// <paramref name="timeout"/> elapses or <paramref name="ct"/> is cancelled, the whole process tree
-    /// is killed and <see cref="ToolTimedOut"/> or <see cref="Cancelled"/> is returned.
+    /// is killed and <see cref="ToolTimedOut"/> or <see cref="Cancelled"/> is returned. With <paramref name="echo"/>
+    /// (by default, when <paramref name="output"/> is the console), <c>&gt; tool arg1 arg2</c> is written to the output
+    /// before the tool starts, so a log says which command printed the lines under it: never pass a secret as an
+    /// argument, use <paramref name="environment"/>. A writer you pass gets only the tool's lines unless you ask.
     /// </summary>
     /// <exception cref="DirectoryNotFoundException"><paramref name="workingDirectory"/> does not exist.</exception>
     /// <remarks>
@@ -80,7 +84,8 @@ public static partial class Sh
         string? workingDirectory = null,
         TextWriter? output = null,
         IReadOnlyDictionary<string, string?>? environment = null,
-        TextWriter? errorOutput = null)
+        TextWriter? errorOutput = null,
+        bool? echo = null)
     {
         ArgumentNullException.ThrowIfNull(tool);
         ArgumentNullException.ThrowIfNull(args);
@@ -109,6 +114,14 @@ public static partial class Sh
 
         var writer = output ?? Console.Out;
         var errorWriter = errorOutput ?? writer;
+        if (echo ?? output is null)
+        {
+            lock (writer)
+            {
+                writer.WriteLine("> " + string.Join(' ', args.Prepend(tool).Select(arg => arg.Length == 0 || arg.Any(char.IsWhiteSpace) ? $"\"{arg}\"" : arg)));
+            }
+        }
+
         var startInfo = new ProcessStartInfo(tool)
         {
             RedirectStandardInput = true,
@@ -262,7 +275,30 @@ public static partial class Sh
     }
 
     /// <summary>
-    /// Runs <paramref name="command"/> as <see cref="Run(string, IReadOnlyList{string}, CancellationToken, TimeSpan?, string?, TextWriter?, IReadOnlyDictionary{string, string?}?, TextWriter?)"/>
+    /// Runs <paramref name="tool"/> as <see cref="Run(string, IReadOnlyList{string}, CancellationToken, TimeSpan?, string?, TextWriter?, IReadOnlyDictionary{string, string?}?, TextWriter?, bool?)"/>
+    /// does, without echoing it, and returns its stdout as lines, blank ones dropped, with its step: a non-zero exit is a
+    /// <see cref="ToolFailed"/> to read, not a failure of the caller. Stderr goes to <paramref name="errorOutput"/>
+    /// (default <see cref="Console.Error"/>), never into the lines.
+    /// </summary>
+    /// <exception cref="DirectoryNotFoundException"><paramref name="workingDirectory"/> does not exist.</exception>
+    [SuppressMessage("Design", "CA1068:CancellationToken parameters must come last",
+        Justification = "As Sh.Run: Sh.Capture(tool, args, ct); the rarer options follow as named arguments.")]
+    public static async Task<(Step Step, IReadOnlyList<string> Lines)> Capture(
+        string tool,
+        IReadOnlyList<string> args,
+        CancellationToken ct = default,
+        TimeSpan? timeout = null,
+        string? workingDirectory = null,
+        IReadOnlyDictionary<string, string?>? environment = null,
+        TextWriter? errorOutput = null)
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
+        var step = await Run(tool, args, ct, timeout, workingDirectory, output, environment, errorOutput ?? Console.Error, echo: false).ConfigureAwait(false);
+        return (step, [.. output.ToString().Split('\n').Where(line => !string.IsNullOrWhiteSpace(line))]);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="command"/> as <see cref="Run(string, IReadOnlyList{string}, CancellationToken, TimeSpan?, string?, TextWriter?, IReadOnlyDictionary{string, string?}?, TextWriter?, bool?)"/>
     /// does, with its default options.
     /// </summary>
     public static Task<Step> Run(Cmd command, CancellationToken ct = default)

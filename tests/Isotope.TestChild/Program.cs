@@ -6,6 +6,8 @@ using Isotope.Mcp;
 // Modes used by ShTests:
 //   exit <n>            exit with code n
 //   echo-args <a>...    print each argument as [arg] on its own line
+//   lines <a>...        print each argument as it is on its own line
+//   run-lines <a>...    Sh.Run itself in `lines` mode, to the console
 //   sleep <ms>          sleep, then exit 0
 //   spam <bytes> [n]    write ~bytes of numbered lines, alternating stdout/stderr, then exit n
 //   spawn-and-sleep     start a grandchild (sleep 60000), print its PID, sleep 60000
@@ -31,6 +33,14 @@ switch (args[0])
             Console.WriteLine($"[{arg}]");
         }
         return 0;
+    case "lines":
+        foreach (var arg in args.Skip(1))
+        {
+            Console.WriteLine(arg);
+        }
+        return 0;
+    case "run-lines":
+        return (await Sh.Run(Environment.ProcessPath!, ["lines", .. args.Skip(1)])).Value is Ok ? 0 : 1;
     case "sleep":
         Thread.Sleep(Int(args[1]));
         return 0;

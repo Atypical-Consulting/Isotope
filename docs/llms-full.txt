@@ -129,7 +129,7 @@ Targets:
   publish (depends on: test, pack)
 ```
 
-Name the targets after `--`, then the options. Each tool streams its own output as it runs, then the build prints one line per target:
+Name the targets after `--`, then the options. Each tool streams its own output as it runs, under a `> tool args` line naming the command, then the build prints one line per target:
 
 ```bash title="Shell"
 dotnet run build.cs -- publish
@@ -555,7 +555,8 @@ public static Task<Step> Run(
     string? workingDirectory = null,
     TextWriter? output = null,
     IReadOnlyDictionary<string, string?>? environment = null,
-    TextWriter? errorOutput = null);
+    TextWriter? errorOutput = null,
+    bool? echo = null);
 ```
 
 Starts an external tool and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). It is the only way Isotope starts processes: there is no command string to quote. Only `dotnet` has shorter calls, in [`DotNet`](https://atypical-consulting.github.io/Isotope/api.html#dotnet). Member of the static class `Sh`, with two shorter forms that take a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#sh-run-cmd).
@@ -567,7 +568,8 @@ Starts an external tool and returns a [`Step`](https://atypical-consulting.githu
 - `workingDirectory`: Optional; the current directory when `null`.
 - `output`: Where each stdout line is written as it arrives; `Console.Out` when `null`.
 - `environment`: Optional changes to the tool's environment, which is otherwise the build's: each entry sets a variable, and a `null` value removes one. The build's own environment never changes, so parallel targets cannot see each other's. Use it for a secret, which a command line would show to `ps` and to logs.
-- `errorOutput`: Where each stderr line is written; `output` when `null`. Give it its own writer to read stdout alone, as when a target parses what `git` prints.
+- `errorOutput`: Where each stderr line is written; `output` when `null`. Give it its own writer to read stdout alone, as when a target parses what `git` prints, or use [`Sh.Capture`](https://atypical-consulting.github.io/Isotope/api.html#sh-capture).
+- `echo`: Writes `> tool arg1 arg2` to `output` before the tool starts, so a CI log says which command printed the lines under it (an empty argument or one with a space is shown in quotes). `null`, the default, echoes when `output` is the console, as for a [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd) target, and not into a writer you pass, which gets only the tool's lines. The echo is not part of a failure's tail. Never pass a secret as an argument: the echo prints it, as `ps` shows it; give it through `environment`.
 
 | Situation | Result |
 | --- | --- |
@@ -590,7 +592,7 @@ Starts an external tool and returns a [`Step`](https://atypical-consulting.githu
 - **A script named in full** (`gradlew.bat`) takes anything except `" & | < > ^ % ! ( )` and control characters such as a line break. So `-Pversion=1.2` works. A script that reads `%1` still sees `a=b`, `a,b` and `a;b` as two arguments, as in a terminal. A name such as `npm.cmd` is looked up in the absolute `PATH` folders only, never in the current folder or `workingDirectory`. Write `./gradlew.bat` for a script in the current folder. A path such as `tools/x.cmd` starts from the current folder of the build, as `tools/x` does, even when you set `workingDirectory`. The commands a script runs itself can still be found in `workingDirectory`.
 - **The path of a script** may not hold `" ^ % !` or a control character, however it is named. Once the script is found, the check covers its full path, so the current folder too when the path is relative.
 - **A script never starts in a network folder** (`\\server\share`, or any other folder that starts with `\\`), however it is named: `cmd.exe` would move to `C:\Windows` and run it there. The result is `CheckFailed`. A script stored on a network folder is fine when `workingDirectory` is a local one.
-- **Limits.** Output is streamed, not returned; only the 20-line tail of a failed run is kept.
+- **Limits.** Output is streamed, not returned; only the 20-line tail of a failed run is kept. [`Sh.Capture`](https://atypical-consulting.github.io/Isotope/api.html#sh-capture) returns stdout.
 
 ```csharp title="Example"
 using var cts = new CancellationTokenSource();
@@ -636,6 +638,29 @@ Step several = await Sh.Run([new Cmd("dotnet", "restore"), new Cmd("dotnet", "bu
 
 Step none = await Sh.Run([]);
 Console.WriteLine(none.Value); // CheckFailed { Reason = no command to run }
+```
+
+### `Sh.Capture`
+
+```csharp
+public static Task<(Step Step, IReadOnlyList<string> Lines)> Capture(
+    string tool,
+    IReadOnlyList<string> args,
+    CancellationToken ct = default,
+    TimeSpan? timeout = null,
+    string? workingDirectory = null,
+    IReadOnlyDictionary<string, string?>? environment = null,
+    TextWriter? errorOutput = null);
+```
+
+Runs a tool as [`Sh.Run`](https://atypical-consulting.github.io/Isotope/api.html#sh-run) does, with no echo, and returns what it printed on stdout: one string per line, blank lines dropped. Stderr goes to `errorOutput`, `Console.Error` by default, never into the lines. The step is returned as it is, so a non-zero exit is a `ToolFailed` whose `ExitCode` you read, not a failed target: `git describe --exact-match` exits 128 on an untagged commit.
+
+```csharp title="Example"
+var (step, lines) = await Sh.Capture("git", ["describe", "--tags", "--exact-match"]);
+var tag = step.Value is Ok ? lines[0] : null;              // null: no tag on HEAD
+
+var (_, head) = await Sh.Capture("git", ["rev-parse", "--short", "HEAD"]);
+Console.WriteLine(tag ?? head.FirstOrDefault());
 ```
 
 ## `Planner.Plan`
