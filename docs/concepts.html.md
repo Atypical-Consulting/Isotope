@@ -45,7 +45,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 While this compiles, a source generator in the `Isotope` package reads the attributes and writes the ordinary `Target` list shown above, as C# code added to your class. So the planner, the executor and the rules on this page are the same for both forms. Because it happens at compile time, there is still no reflection, and the build still works as a Native AOT binary.
 
-A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, or the result itself as a `Step` or a `Task<Step>`. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling; `[RunsAfter(...)]` orders a target after another only when both run. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
+A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, the result itself as a `Step` or a `Task<Step>`, or nothing (`Task` or `void`): it succeeds when it returns. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling; `[RunsAfter(...)]` orders a target after another only when both run. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
 
 ## Plan levels and parallelism
 
@@ -100,7 +100,7 @@ static string Describe(Step step) => step switch
 
 The executor reports each target as a `TargetOutcome`, a second flat union: `Succeeded` (with the duration), `Skipped` (with the reason), `Crashed`, and the failure cases of `Step` passed through as they are.
 
-Exceptions are kept for bugs. A missing working directory passed to `Sh.Run` throws, because that is a mistake in the build script, not an outcome of the build. An exception thrown by a target's own code never escapes `Executor.Run`: it is reported as `Crashed`, holding the exception. The one exception is a cancellation: an `OperationCanceledException` thrown after the run's token was cancelled (or an `AggregateException` holding only such exceptions, as a blocking `.Wait()` throws) is reported `Cancelled`, because the target honoured the token rather than failed.
+Exceptions are kept for bugs. A missing working directory passed to `Sh.Run` throws, because that is a mistake in the build script, not an outcome of the build. An exception thrown by a target's own code never escapes `Executor.Run`: it is reported as `Crashed`, holding the exception. The one exception is a cancellation: an `OperationCanceledException` thrown after the run's token was cancelled (or an `AggregateException` holding only such exceptions, as a blocking `.Wait()` throws) is reported `Cancelled`, because the target honoured the token rather than failed. And a helper several calls deep that cannot return its failed step throws it in a [`StepFailedException`](https://atypical-consulting.github.io/Isotope/api.html#stepfailedexception), which is reported as that step.
 
 Two rules keep unions safe:
 

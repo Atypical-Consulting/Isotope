@@ -24,6 +24,12 @@ public class DiagnosticsTests
 
                 [Target, After("Re" + "store", nameof(Restore))]
                 async Task<Step> Push(CancellationToken ct) { await Task.Delay(1, ct); throw null!; }
+
+                [Target]
+                async Task Deploy(CancellationToken ct) => await Task.Delay(1, ct);
+
+                [Target]
+                static void Clean() { }
             }
 
             namespace @namespace.Inner
@@ -238,16 +244,15 @@ public class DiagnosticsTests
 
     [Test]
     [Arguments("int {|ISO003:Bad|}() => 1;")]
-    [Arguments("void {|ISO003:Bad|}() { }")]
     [Arguments("string {|ISO003:Bad|}() => null!;")]
     [Arguments("Cmd? {|ISO003:Bad|}() => null;")]
-    [Arguments("Task {|ISO003:Bad|}() => null!;")]
     [Arguments("Task<Cmd> {|ISO003:Bad|}() => null!;")]
     [Arguments("ValueTask<Step> {|ISO003:Bad|}() => throw null!;")]
     [Arguments("System.Collections.Generic.List<Cmd> {|ISO003:Bad|}() => null!;")]
     [Arguments("Cmd[,] {|ISO003:Bad|}() => null!;")]
     [Arguments("Other.Cmd {|ISO003:Bad|}() => null!;")]
     [Arguments("async void {|ISO003:Bad|}() { await Task.Yield(); }")]
+    [Arguments("Task<int> {|ISO003:Bad|}() => null!;")]
     [Arguments("Cmd {|ISO003:Bad|}(string text) => new(text);")]
     [Arguments("Cmd {|ISO003:Bad|}(CancellationToken ct, int more) => new(\"dotnet\");")]
     [Arguments("Cmd {|ISO003:Bad|}(CancellationToken? ct) => new(\"dotnet\");")]
@@ -330,8 +335,9 @@ public class DiagnosticsTests
         """);
 
     [Test]
-    [Arguments("[Target] int Bad() => 1;", "'Bad' cannot be a target: it returns 'int'; return Cmd, Cmd[], Step or Task<Step>")]
-    [Arguments("[Target] Cmd? Bad() => null;", "'Bad' cannot be a target: it returns 'Isotope.Cmd?'; return Cmd, Cmd[], Step or Task<Step>")]
+    [Arguments("[Target] int Bad() => 1;", "'Bad' cannot be a target: it returns 'int'; return Cmd, Cmd[], Step, Task<Step>, Task or void")]
+    [Arguments("[Target] Cmd? Bad() => null;", "'Bad' cannot be a target: it returns 'Isotope.Cmd?'; return Cmd, Cmd[], Step, Task<Step>, Task or void")]
+    [Arguments("[Target] async void Bad() => await Task.Yield();", "'Bad' cannot be a target: it is async void, so its failure would end the process; return Task")]
     [Arguments("[Target] Cmd Bad(int x) => null!;", "'Bad' cannot be a target: its parameters are not allowed; take nothing or one CancellationToken")]
     [Arguments("[Target] Cmd Bad<T>() => null!;", "'Bad' cannot be a target: it is generic; remove its type parameters")]
     [Arguments("[Target] Cmd Good() => null!; [After(nameof(Good))] Cmd Bad() => null!;", "'Bad' has [After] but is not a target; add [Target], or remove [After]")]

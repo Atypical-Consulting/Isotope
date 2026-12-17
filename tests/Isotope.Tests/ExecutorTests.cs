@@ -72,6 +72,35 @@ public class ExecutorTests
     }
 
     [Test]
+    public async Task Run_action_throws_StepFailedException_gives_its_step()
+    {
+        var failed = new ToolFailed("helm", 1, "Error: release not found");
+
+        var reports = await RunReports(new Target("deploy", _ => throw new StepFailedException(failed)));
+
+        await Assert.That(OutcomeOf(reports, "deploy").Value).IsSameReferenceAs(failed);
+    }
+
+    [Test]
+    public async Task Run_action_task_faults_with_StepFailedException_gives_its_step()
+    {
+        var reports = await RunReports(new Target("deploy", async ct =>
+        {
+            await Task.Yield();
+            throw new StepFailedException(new CheckFailed("no kubeconfig"));
+        }));
+
+        await Assert.That((OutcomeOf(reports, "deploy").Value as CheckFailed)?.Reason).IsEqualTo("no kubeconfig");
+    }
+
+    [Test]
+    public async Task StepFailedException_refuses_Ok_and_default()
+    {
+        await Assert.That(() => new StepFailedException(new Ok())).Throws<ArgumentException>();
+        await Assert.That(() => new StepFailedException(default)).Throws<ArgumentException>();
+    }
+
+    [Test]
     public async Task Run_action_returns_faulted_task_gives_Crashed_with_same_exception()
     {
         var error = new InvalidOperationException("boom");

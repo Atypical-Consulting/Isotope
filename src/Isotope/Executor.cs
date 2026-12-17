@@ -55,18 +55,12 @@ public static class Executor
 #pragma warning disable CA1031 // converting a user action's exception into Crashed is the specified behaviour
         try
         {
-            TargetOutcome outcome = await target.Run(ct).ConfigureAwait(false) switch
-            {
-                Ok => new Succeeded(Stopwatch.GetElapsedTime(start)),
-                Cancelled cancelled => cancelled,
-                ToolFailed failed => failed,
-                ToolTimedOut timedOut => timedOut,
-                ToolNotFound notFound => notFound,
-                MissingParameter missing => missing,
-                CheckFailed check => check,
-                null => new Crashed(new InvalidOperationException($"target '{target.Name}' returned default(Step)")),
-            };
-            return new TargetReport(target, outcome);
+            return new TargetReport(target, Outcome(target, await target.Run(ct).ConfigureAwait(false), start));
+        }
+        catch (StepFailedException failure)
+        {
+            // A helper deep in the work ended the target with a step it could not return.
+            return new TargetReport(target, Outcome(target, failure.Step, start));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -84,6 +78,18 @@ public static class Executor
         }
 #pragma warning restore CA1031
     }
+
+    private static TargetOutcome Outcome(Target target, Step step, long start) => step switch
+    {
+        Ok => new Succeeded(Stopwatch.GetElapsedTime(start)),
+        Cancelled cancelled => cancelled,
+        ToolFailed failed => failed,
+        ToolTimedOut timedOut => timedOut,
+        ToolNotFound notFound => notFound,
+        MissingParameter missing => missing,
+        CheckFailed check => check,
+        null => new Crashed(new InvalidOperationException($"target '{target.Name}' returned default(Step)")),
+    };
 
     private static bool OnlyCancellations(AggregateException error)
     {

@@ -298,17 +298,20 @@ public sealed class BuildGenerator : IIncrementalGenerator
         };
     }
 
-    // The Task<Step> expression of the target's lambda, or null when the method has a wrong shape.
+    // The target's lambda, or null when the method has a wrong shape.
     private static string? Call(IMethodSymbol method, Place place, ImmutableArray<Problem>.Builder problems, ref bool refused)
     {
         // Through `this` or the class, so a target named `ct` or `t0` is not taken for the generated names.
         var owner = method.IsStatic ? method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : "this";
         var call = $"{owner}.@{method.Name}({(method.Parameters.Length == 0 ? "" : "ct")})";
+        const string ok = "new global::Isotope.Step(new global::Isotope.Ok())";
         var run = method.ReturnType.ToDisplayString(Qualified) switch
         {
-            "global::Isotope.Cmd" or "global::Isotope.Cmd[]" => $"global::Isotope.Sh.Run({call}, ct)",
-            "global::Isotope.Step" => $"global::System.Threading.Tasks.Task.FromResult<global::Isotope.Step>({call})",
-            "global::System.Threading.Tasks.Task<global::Isotope.Step>" => call,
+            "global::Isotope.Cmd" or "global::Isotope.Cmd[]" => $"ct => global::Isotope.Sh.Run({call}, ct)",
+            "global::Isotope.Step" => $"ct => global::System.Threading.Tasks.Task.FromResult<global::Isotope.Step>({call})",
+            "global::System.Threading.Tasks.Task<global::Isotope.Step>" => $"ct => {call}",
+            "global::System.Threading.Tasks.Task" => $"async ct => {{ await {call}.ConfigureAwait(false); return {ok}; }}",
+            "void" when !method.IsAsync => $"ct => {{ {call}; return global::System.Threading.Tasks.Task.FromResult<global::Isotope.Step>({ok}); }}",
             _ => null,
         };
 
@@ -333,9 +336,13 @@ public sealed class BuildGenerator : IIncrementalGenerator
         {
             Wrong("it returns a reference; remove 'ref'");
         }
+        else if (method.ReturnsVoid && method.IsAsync)
+        {
+            Wrong("it is async void, so its failure would end the process; return Task");
+        }
         else if (run is null && !IsUnknown(method.ReturnType))
         {
-            Wrong($"it returns '{method.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)}'; return Cmd, Cmd[], Step or Task<Step>");
+            Wrong($"it returns '{method.ReturnType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)}'; return Cmd, Cmd[], Step, Task<Step>, Task or void");
         }
 
         if (method.IsVararg || method.Parameters.Length > 1
@@ -512,7 +519,7 @@ public sealed class BuildGenerator : IIncrementalGenerator
 
         for (var i = 0; i < targets.Count; i++)
         {
-            source.Append($"        var t{i} = new global::Isotope.Target({SymbolDisplay.FormatLiteral(Kebab.From(targets[i].Name!), quote: true)}, ct => {targets[i].Call}");
+            source.Append($"        var t{i} = new global::Isotope.Target({SymbolDisplay.FormatLiteral(Kebab.From(targets[i].Name!), quote: true)}, {targets[i].Call}");
             var dependencies = targets[i].After.Items.Where(dependency => !dependency.OrderOnly).Select(dependency => dependency.Name).Distinct().ToList();
             foreach (var dependency in dependencies)
             {
