@@ -568,6 +568,7 @@ SKIP   test: dependency 'compile' did not succeed</code></pre>
 {
     public Params(IReadOnlyList&lt;string&gt; args, Func&lt;string, string?&gt;? environment = null);
     public IReadOnlyList&lt;string&gt; Targets { get; }
+    public string EnvironmentPrefix { get; init; } = "ISOTOPE_";
     public string? Get(string name);
     public string Get(string name, string fallback);
     public MissingParameter? Require(string name, out string value);
@@ -575,11 +576,13 @@ SKIP   test: dependency 'compile' did not succeed</code></pre>
     <p>Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used. In a <a href="#isotopebuild">build class</a>, <code>Option</code> and <code>Require</code> read the same options for you.</p>
     <dl class="members">
       <dt>Params(args, environment)</dt>
-      <dd>Parses <code>args</code>. <code>environment</code> reads an environment variable; it defaults to <code>Environment.GetEnvironmentVariable</code>. Pass your own, for example in a test.</dd>
+      <dd>Parses <code>args</code>. <code>environment</code> reads an environment variable; it defaults to <code>Environment.GetEnvironmentVariable</code>. Pass your own, for example in a test: it is asked for one name, the upper-case one with <code>_</code> for <code>-</code> (<code>ISOTOPE_NUGET_API_KEY</code>).</dd>
       <dt>Targets</dt>
       <dd>Target names, in command-line order.</dd>
+      <dt>EnvironmentPrefix</dt>
+      <dd>What the name of an option's environment variable starts with: <code>ISOTOPE_</code> by default. Set it to <code>""</code>, in an object initializer, to read the variables CI and deploy scripts already set: <code>GITHUB_TOKEN</code>, <code>BAMBOO_HOST</code>. <code>null</code> throws <code>ArgumentNullException</code>.</dd>
       <dt>Get(name)</dt>
-      <dd>The option <code>--name</code>, else the environment variable <code>ISOTOPE_&lt;NAME&gt;</code> (upper case, <code>-</code> becomes <code>_</code>, so <code>nuget-api-key</code> reads <code>ISOTOPE_NUGET_API_KEY</code>; an empty variable counts as unset), else <code>null</code>.</dd>
+      <dd>The option <code>--name</code>, else its environment variable, else <code>null</code>. The variable is <code>EnvironmentPrefix</code> then the name, compared ignoring case, <code>-</code> and <code>_</code>: <code>nuget-api-key</code> reads <code>ISOTOPE_NUGET_API_KEY</code>, and with the prefix <code>""</code>, <code>git-hub-token</code> reads <code>GITHUB_TOKEN</code> or <code>GitHub_Token</code>. When two variables match, the first in ordinal order wins. A variable that is set but empty counts as unset.</dd>
       <dt>Get(name, fallback)</dt>
       <dd>The same, returning <code>fallback</code> when there is no value.</dd>
       <dt>Require(name, out value)</dt>
@@ -682,7 +685,9 @@ dotnet run build.cs -- Test --skip Restore           <span class="c"># test with
     public IReadOnlyList&lt;Target&gt; Targets { get; }
     public Task&lt;int&gt; Run();
     protected abstract IReadOnlyList&lt;Target&gt; Declare();
+    protected virtual string EnvironmentPrefix =&gt; "ISOTOPE_";
     protected string Option(string fallback, [CallerMemberName] string name = "");
+    protected bool Flag([CallerMemberName] string name = "");
     protected MissingParameter? Require(string name, out string value);
 }</pre>
     <p>A build written as a class. Each method marked <a href="#target-attribute"><code>[Target]</code></a> is a target, and <a href="#after-attribute"><code>[After]</code></a> says what must succeed first. The class must be <code>partial</code>: while your build compiles, a source generator inside the <code>Isotope</code> package writes the other half of it. Nothing is looked up by reflection, so it also works as a Native AOT binary.</p>
@@ -727,6 +732,10 @@ dotnet run build.cs -- pack --configuration Debug</code></pre>
       <dd>Runs the targets named in <code>Args</code>, exactly as <a href="#build-run"><code>Build.Run</code></a> does: same output, same exit codes, same Ctrl+C.</dd>
       <dt>Option(fallback)</dt>
       <dd>Reads the option named after the property that calls it. In the example, <code>Configuration</code> reads <code>--configuration</code>, else the environment variable <code>ISOTOPE_CONFIGURATION</code>, else gives <code>Release</code>. <code>ApiKey</code> would read <code>--api-key</code>. Anywhere other than in a property, give the name yourself: <code>Option("Release", "configuration")</code>.</dd>
+      <dt>Flag()</dt>
+      <dd>Reads a switch named after the property that calls it, where <code>Option</code> looks. <code>bool DryRun =&gt; Flag();</code> is on for <code>--dry-run</code> alone, <code>--dry-run true</code> or a variable that is set; off when there is none or its value is <code>false</code>, in any case.</dd>
+      <dt>EnvironmentPrefix</dt>
+      <dd>What the environment variable of an option starts with, as <a href="#params"><code>Params.EnvironmentPrefix</code></a>: <code>ISOTOPE_</code> by default. Override it with <code>""</code> and a <code>GitHubToken</code> property reads <code>--git-hub-token</code>, else <code>GITHUB_TOKEN</code>: names are compared ignoring case and <code>_</code>. With no prefix, a property named like a system variable (<code>Path</code>, <code>Home</code>) reads that variable.</dd>
       <dt>Require(name, out value)</dt>
       <dd>Reads an option the target cannot run without, with <a href="#params-require">the rules of <code>Params.Require</code></a>. Write the name as on the command line. See <a href="#isotopebuild-required">Required options</a>.</dd>
       <dt>Declare()</dt>
@@ -755,6 +764,19 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
     }
 }</code></pre>
 <pre data-label="Output"><code>FAIL   push: missing parameter 'api-key'</code></pre>
+    <p>A build ported from NUKE keeps the variables its CI already sets:</p>
+<pre data-label="Example"><code>return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    protected override string EnvironmentPrefix =&gt; "";
+
+    string GitHubToken =&gt; Option("");   <span class="c">// --git-hub-token, else GITHUB_TOKEN</span>
+    bool DryRun =&gt; Flag();               <span class="c">// --dry-run, else DRY_RUN</span>
+
+    [Target]
+    Step Release() =&gt; GitHubToken.Length == 0 &amp;&amp; !DryRun ? new MissingParameter("git-hub-token") : new Ok();
+}</code></pre>
 
     <h3 id="isotopebuild-project">With <code>#:project</code></h3>
     <p><code>#:package</code> brings the generator along. <code>#:project</code> does not, so a build that references a clone of Isotope needs this file next to it. Replace <code>&lt;clone&gt;</code> with the path of your clone:</p>
