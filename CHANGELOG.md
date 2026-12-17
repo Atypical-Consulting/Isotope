@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.4.0...v0.5.0) (2026-12-17)
+
+
+### Added
+
+* **cli:** options from unprefixed environment variables, ignoring case and underscores, and Flag() ([#120](https://github.com/Atypical-Consulting/Isotope/issues/120)) ([#125](https://github.com/Atypical-Consulting/Isotope/issues/125)) ([ac00900](https://github.com/Atypical-Consulting/Isotope/commit/ac00900b274035a12511fafb9294c175df1de46b))
+* **core:** targets that return Task or void, and a thrown failure reported as its Step ([#119](https://github.com/Atypical-Consulting/Isotope/issues/119)) ([#122](https://github.com/Atypical-Consulting/Isotope/issues/122)) ([6a68ebe](https://github.com/Atypical-Consulting/Isotope/commit/6a68ebe563b4505d191523e9b9a2e05e05ea25d3))
+* **process:** Sh.Capture for stdout lines, and Sh.Run echoes the command it starts ([#121](https://github.com/Atypical-Consulting/Isotope/issues/121)) ([#126](https://github.com/Atypical-Consulting/Isotope/issues/126)) ([4f03c47](https://github.com/Atypical-Consulting/Isotope/commit/4f03c477e63bd1cdee30e6bfb543fcdc91e3a29a))
+
+
+### Dependencies
+
+* Update dependency TUnit to 1.92.1 ([#124](https://github.com/Atypical-Consulting/Isotope/issues/124)) ([6d29036](https://github.com/Atypical-Consulting/Isotope/commit/6d29036a13820b3da62738a993fcba48adb503b6))
+
 ## [0.4.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.3.1...v0.4.0) (2026-12-16)
 
 
