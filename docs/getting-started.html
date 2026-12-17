@@ -203,7 +203,7 @@ return await Build.Run(args, restore, compile, test, pack, publish);</code></pre
   test (depends on: compile)
   pack (depends on: compile)
   publish (depends on: test, pack)</code></pre>
-    <p>Name the targets after <code>--</code>, then the options. Each tool streams its own output as it runs, then the build prints one line per target:</p>
+    <p>Name the targets after <code>--</code>, then the options. Each tool streams its own output as it runs, under a <code>&gt; tool args</code> line naming the command, then the build prints one line per target:</p>
 <pre data-label="Shell"><code>dotnet run build.cs -- publish
 dotnet run build.cs -- test --configuration Debug</code></pre>
 <pre data-label="Output"><code>OK     restore (0.3 s)

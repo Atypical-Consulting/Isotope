@@ -129,7 +129,7 @@ Targets:
   publish (depends on: test, pack)
 ```
 
-Name the targets after `--`, then the options. Each tool streams its own output as it runs, then the build prints one line per target:
+Name the targets after `--`, then the options. Each tool streams its own output as it runs, under a `> tool args` line naming the command, then the build prints one line per target:
 
 ```bash title="Shell"
 dotnet run build.cs -- publish

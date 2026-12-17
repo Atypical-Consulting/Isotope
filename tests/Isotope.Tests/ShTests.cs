@@ -21,6 +21,58 @@ public class ShTests
     };
 
     [Test]
+    public async Task Run_echo_writes_the_command_before_its_output()
+    {
+        using var output = new StringWriter { NewLine = "\n" };
+
+        await Sh.Run(Child, ["echo-args", "one", "two words", ""], output: output, echo: true);
+
+        await Assert.That(output.ToString()).IsEqualTo($"> {Child} echo-args one \"two words\" \"\"\n[one]\n[two words]\n[]\n");
+    }
+
+    [Test]
+    public async Task Run_to_the_console_echoes_by_default()
+    {
+        var (step, lines) = await Sh.Capture(Child, ["run-lines", "x"]);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+        await Assert.That(lines.Count).IsEqualTo(2);
+        await Assert.That(lines[0]).Matches("^> .*Isotope.TestChild(.exe)? lines x$");
+        await Assert.That(lines[1]).IsEqualTo("x");
+    }
+
+    [Test]
+    public async Task Run_to_a_writer_does_not_echo_by_default()
+    {
+        using var output = new StringWriter { NewLine = "\n" };
+
+        await Sh.Run(Child, ["echo-args", "one"], output: output);
+
+        await Assert.That(output.ToString()).IsEqualTo("[one]\n");
+    }
+
+    [Test]
+    public async Task Capture_returns_stdout_lines_and_the_step()
+    {
+        using var errors = new StringWriter();
+
+        var (step, lines) = await Sh.Capture(Child, ["both", "to-out", "to-err", "5"], errorOutput: errors);
+
+        await Assert.That(Describe(step)).IsEqualTo("failed 5");
+        await Assert.That(string.Join("|", lines)).IsEqualTo("to-out");
+        await Assert.That(errors.ToString().Trim()).IsEqualTo("to-err");
+    }
+
+    [Test]
+    public async Task Capture_drops_blank_lines()
+    {
+        var (step, lines) = await Sh.Capture(Child, ["lines", "a", "", " ", "b c"]);
+
+        await Assert.That(Describe(step)).IsEqualTo("ok");
+        await Assert.That(string.Join("|", lines)).IsEqualTo("a|b c");
+    }
+
+    [Test]
     public async Task Run_exit_zero_returns_Ok()
     {
         var step = await Sh.Run(Child, ["exit", "0"], output: TextWriter.Null);
