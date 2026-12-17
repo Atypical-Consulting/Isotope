@@ -144,7 +144,7 @@ OK     pack (0.3 s)
 OK     publish (0.3 s)
 ```
 
-Options can also come from the environment: `--configuration` falls back to `ISOTOPE_CONFIGURATION`. The first run compiles `build.cs`; later runs reuse the cached build until the file changes.
+Options can also come from the environment: `--configuration` falls back to `ISOTOPE_CONFIGURATION`, and a build class that overrides [`EnvironmentPrefix`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild) with `""` reads `CONFIGURATION`. The first run compiles `build.cs`; later runs reuse the cached build until the file changes.
 
 In CI every job starts cold, so that first run prints nothing while it restores and compiles `build.cs` and what it references: from a few seconds to a minute on GitHub-hosted runners, Windows being the slowest. Run `dotnet build build.cs` as its own step first so the cost shows up, timed, on its own line; the `dotnet run build.cs` step after it reuses the compiled app:
 

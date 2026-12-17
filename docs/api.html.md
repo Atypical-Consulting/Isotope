@@ -512,6 +512,7 @@ public sealed class Params
 {
     public Params(IReadOnlyList<string> args, Func<string, string?>? environment = null);
     public IReadOnlyList<string> Targets { get; }
+    public string EnvironmentPrefix { get; init; } = "ISOTOPE_";
     public string? Get(string name);
     public string Get(string name, string fallback);
     public MissingParameter? Require(string name, out string value);
@@ -520,9 +521,10 @@ public sealed class Params
 
 Target names and options read from the command line, with an environment-variable fallback. No attributes and no reflection: a value is read where it is used. In a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), `Option` and `Require` read the same options for you.
 
-- `Params(args, environment)`: Parses `args`. `environment` reads an environment variable; it defaults to `Environment.GetEnvironmentVariable`. Pass your own, for example in a test.
+- `Params(args, environment)`: Parses `args`. `environment` reads an environment variable; it defaults to `Environment.GetEnvironmentVariable`. Pass your own, for example in a test: it is asked for one name, the upper-case one with `_` for `-` (`ISOTOPE_NUGET_API_KEY`).
 - `Targets`: Target names, in command-line order.
-- `Get(name)`: The option `--name`, else the environment variable `ISOTOPE_<NAME>` (upper case, `-` becomes `_`, so `nuget-api-key` reads `ISOTOPE_NUGET_API_KEY`; an empty variable counts as unset), else `null`.
+- `EnvironmentPrefix`: What the name of an option's environment variable starts with: `ISOTOPE_` by default. Set it to `""`, in an object initializer, to read the variables CI and deploy scripts already set: `GITHUB_TOKEN`, `BAMBOO_HOST`. `null` throws `ArgumentNullException`.
+- `Get(name)`: The option `--name`, else its environment variable, else `null`. The variable is `EnvironmentPrefix` then the name, compared ignoring case, `-` and `_`: `nuget-api-key` reads `ISOTOPE_NUGET_API_KEY`, and with the prefix `""`, `git-hub-token` reads `GITHUB_TOKEN` or `GitHub_Token`. When two variables match, the first in ordinal order wins. A variable that is set but empty counts as unset.
 - `Get(name, fallback)`: The same, returning `fallback` when there is no value.
 - `Require(name, out value)`: Reads an option the target cannot run without. If it has a value, sets `value` and returns `null`. If not, returns a [`MissingParameter`](https://atypical-consulting.github.io/Isotope/api.html#missingparameter) step for your target to return, and `value` is empty. See [the rules](https://atypical-consulting.github.io/Isotope/api.html#params-require).
 
@@ -630,7 +632,9 @@ public abstract class IsotopeBuild(string[] args)
     public IReadOnlyList<Target> Targets { get; }
     public Task<int> Run();
     protected abstract IReadOnlyList<Target> Declare();
+    protected virtual string EnvironmentPrefix => "ISOTOPE_";
     protected string Option(string fallback, [CallerMemberName] string name = "");
+    protected bool Flag([CallerMemberName] string name = "");
     protected MissingParameter? Require(string name, out string value);
 }
 ```
@@ -681,6 +685,8 @@ Targets:
 - `Targets`: The targets of the class: in the order you wrote them, except that a dependency comes before what needs it. Reading this runs no target, and it is always the same list. Use it where a list of [`Target`](https://atypical-consulting.github.io/Isotope/api.html#target) is expected. To serve the build to an agent, see [`IsotopeMcp.Run`](https://atypical-consulting.github.io/Isotope/api.html#isotopemcp-run).
 - `Run()`: Runs the targets named in `Args`, exactly as [`Build.Run`](https://atypical-consulting.github.io/Isotope/api.html#build-run) does: same output, same exit codes, same Ctrl+C.
 - `Option(fallback)`: Reads the option named after the property that calls it. In the example, `Configuration` reads `--configuration`, else the environment variable `ISOTOPE_CONFIGURATION`, else gives `Release`. `ApiKey` would read `--api-key`. Anywhere other than in a property, give the name yourself: `Option("Release", "configuration")`.
+- `Flag()`: Reads a switch named after the property that calls it, where `Option` looks. `bool DryRun => Flag();` is on for `--dry-run` alone, `--dry-run true` or a variable that is set; off when there is none or its value is `false`, in any case.
+- `EnvironmentPrefix`: What the environment variable of an option starts with, as [`Params.EnvironmentPrefix`](https://atypical-consulting.github.io/Isotope/api.html#params): `ISOTOPE_` by default. Override it with `""` and a `GitHubToken` property reads `--git-hub-token`, else `GITHUB_TOKEN`: names are compared ignoring case and `_`. With no prefix, a property named like a system variable (`Path`, `Home`) reads that variable.
 - `Require(name, out value)`: Reads an option the target cannot run without, with [the rules of `Params.Require`](https://atypical-consulting.github.io/Isotope/api.html#params-require). Write the name as on the command line. See [Required options](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild-required).
 - `Declare()`: Written by the generator. You neither write nor call it.
 
@@ -711,6 +717,23 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 ```text title="Output"
 FAIL   push: missing parameter 'api-key'
+```
+
+A build ported from NUKE keeps the variables its CI already sets:
+
+```csharp title="Example"
+return await new MyBuild(args).Run();
+
+partial class MyBuild(string[] args) : IsotopeBuild(args)
+{
+    protected override string EnvironmentPrefix => "";
+
+    string GitHubToken => Option("");   // --git-hub-token, else GITHUB_TOKEN
+    bool DryRun => Flag();               // --dry-run, else DRY_RUN
+
+    [Target]
+    Step Release() => GitHubToken.Length == 0 && !DryRun ? new MissingParameter("git-hub-token") : new Ok();
+}
 ```
 
 ### With `#:project`

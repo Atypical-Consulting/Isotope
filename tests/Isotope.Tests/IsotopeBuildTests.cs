@@ -162,6 +162,19 @@ internal sealed partial class OptionsBuild(string[] args) : IsotopeBuild(args)
     }
 }
 
+internal sealed partial class UnprefixedBuild(string[] args) : IsotopeBuild(args)
+{
+    protected override string EnvironmentPrefix => "";
+
+    // Names no other test reads: the variables set for them cannot change another test's result.
+    public string IsotopeGitHubProbe => Option("unset");
+    public bool IsotopeFlagProbe => Flag();
+    public bool Verbose => Flag();
+
+    [Target]
+    private static Step Nothing() => new Ok();
+}
+
 internal sealed partial class @class(string[] args) : IsotopeBuild(args)
 {
     [Target]
@@ -426,6 +439,47 @@ public class IsotopeBuildTests
         finally
         {
             Environment.SetEnvironmentVariable("ISOTOPE_READ_FROM_ENVIRONMENT", null);
+        }
+    }
+
+    [Test]
+    public async Task Option_reads_an_unprefixed_variable_ignoring_case_and_underscores()
+    {
+        Environment.SetEnvironmentVariable("Isotope_GITHUB_probe", "token");
+        try
+        {
+            await Assert.That(new UnprefixedBuild([]).IsotopeGitHubProbe).IsEqualTo("token");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("Isotope_GITHUB_probe", null);
+        }
+    }
+
+    [Test]
+    [Arguments(new string[0], false)]
+    [Arguments(new[] { "--verbose" }, true)]
+    [Arguments(new[] { "--verbose", "true" }, true)]
+    [Arguments(new[] { "--verbose=TRUE" }, true)]
+    [Arguments(new[] { "--verbose", "false" }, false)]
+    [Arguments(new[] { "--verbose=False" }, false)]
+    public async Task Flag_is_on_unless_missing_or_false(string[] args, bool expected)
+    {
+        await Assert.That(new UnprefixedBuild(args).Verbose).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Flag_reads_the_environment()
+    {
+        Environment.SetEnvironmentVariable("ISOTOPE_FLAG_PROBE", "1");
+        try
+        {
+            await Assert.That(new UnprefixedBuild([]).IsotopeFlagProbe).IsTrue();
+            await Assert.That(new UnprefixedBuild(["--isotope-flag-probe", "false"]).IsotopeFlagProbe).IsFalse();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ISOTOPE_FLAG_PROBE", null);
         }
     }
 

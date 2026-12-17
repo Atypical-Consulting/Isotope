@@ -1,3 +1,5 @@
+using System.Collections;
+
 namespace Isotope;
 
 /// <summary>Target names and options read from the command line, with an environment fallback.</summary>
@@ -14,6 +16,7 @@ public sealed class Params
     // A null value is a bare flag: Get reads it as "true", Require as missing.
     private readonly Dictionary<string, string?> options = new(StringComparer.OrdinalIgnoreCase);
     private readonly Func<string, string?> environment;
+    private readonly bool readsProcess;
 
     /// <summary>Parses <paramref name="args"/>.</summary>
     /// <param name="args">The program's arguments.</param>
@@ -21,6 +24,7 @@ public sealed class Params
     public Params(IReadOnlyList<string> args, Func<string, string?>? environment = null)
     {
         ArgumentNullException.ThrowIfNull(args);
+        readsProcess = environment is null;
         this.environment = environment ?? Environment.GetEnvironmentVariable;
 
         var targets = new List<string>();
@@ -62,8 +66,22 @@ public sealed class Params
     public IReadOnlyList<string> Targets { get; }
 
     /// <summary>
-    /// The value of option <paramref name="name"/>, else the environment variable <c>ISOTOPE_&lt;NAME&gt;</c>
-    /// (upper case, <c>-</c> becomes <c>_</c>; an empty variable counts as unset), else <see langword="null"/>.
+    /// What the name of an option's environment variable starts with: <c>ISOTOPE_</c> by default, so
+    /// <c>--configuration</c> falls back to <c>ISOTOPE_CONFIGURATION</c>. Set it to <c>""</c> to read
+    /// <c>CONFIGURATION</c>.
+    /// </summary>
+    public string EnvironmentPrefix
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(value));
+    } = "ISOTOPE_";
+
+    /// <summary>
+    /// The value of option <paramref name="name"/>, else its environment variable, else <see langword="null"/>.
+    /// The variable is <see cref="EnvironmentPrefix"/> then the name, compared ignoring case, <c>-</c> and <c>_</c>:
+    /// with the prefix <c>""</c>, <c>git-hub-token</c> reads <c>GITHUB_TOKEN</c>. A variable that is set but empty
+    /// counts as unset. A reader given to the constructor is asked for the upper-case name with <c>_</c> for
+    /// <c>-</c> only (<c>ISOTOPE_GIT_HUB_TOKEN</c>); the default one also looks through every variable.
     /// </summary>
     public string? Get(string name)
     {
@@ -73,9 +91,23 @@ public sealed class Params
             return value ?? "true";
         }
 
-        var fromEnvironment = environment("ISOTOPE_" + name.ToUpperInvariant().Replace('-', '_'));
+        var variable = EnvironmentPrefix + name.ToUpperInvariant().Replace('-', '_');
+        var fromEnvironment = environment(variable);
+        if (string.IsNullOrEmpty(fromEnvironment) && readsProcess)
+        {
+            // Ordered, so two variables that differ only in case or underscores always give the same one.
+            var wanted = Squeeze(variable);
+            fromEnvironment = Environment.GetEnvironmentVariables().Cast<DictionaryEntry>()
+                .Where(entry => entry.Value is string { Length: > 0 } && string.Equals(Squeeze((string)entry.Key), wanted, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(entry => (string)entry.Key, StringComparer.Ordinal)
+                .Select(entry => (string?)entry.Value)
+                .FirstOrDefault();
+        }
+
         return string.IsNullOrEmpty(fromEnvironment) ? null : fromEnvironment;
     }
+
+    private static string Squeeze(string name) => name.Replace("_", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal);
 
     /// <summary>Like <see cref="Get(string)"/>, returning <paramref name="fallback"/> when there is no value.</summary>
     public string Get(string name, string fallback) => Get(name) ?? fallback;

@@ -56,6 +56,37 @@ public class ParamsTests
     }
 
     [Test]
+    public async Task Params_environment_prefix_starts_the_name()
+    {
+        string? asked = null;
+        var p = new Params([], name => { asked = name; return null; }) { EnvironmentPrefix = "" };
+
+        p.Get("nuget-api-key");
+
+        await Assert.That(asked).IsEqualTo("NUGET_API_KEY");
+        await Assert.That(() => new Params([]) { EnvironmentPrefix = null! }).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    [Arguments("ISOTOPE_", "ISOTOPE_{0}_GITHUB_TOKEN")]
+    [Arguments("", "{0}_GitHub_Token")]
+    [Arguments("", "{0}GITHUBTOKEN")]
+    public async Task Params_default_environment_ignores_case_and_underscores(string prefix, string variableFormat)
+    {
+        var id = "T" + Guid.NewGuid().ToString("N");
+        var variable = string.Format(System.Globalization.CultureInfo.InvariantCulture, variableFormat, id);
+        Environment.SetEnvironmentVariable(variable, "token");
+        try
+        {
+            await Assert.That(new Params([]) { EnvironmentPrefix = prefix }.Get(id.ToLowerInvariant() + "-git-hub-token")).IsEqualTo("token");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, null);
+        }
+    }
+
+    [Test]
     public async Task Params_empty_environment_variable_uses_fallback()
     {
         await Assert.That(Of([], env: "").Get("configuration", "Release")).IsEqualTo("Release");
