@@ -47,7 +47,7 @@ namespace Isotope.Generator
     /// <param name="Name">Null when it is not an ordinary method, so cannot be named.</param>
     /// <param name="Place">Where its name is.</param>
     /// <param name="IsTarget">False when it has only [After].</param>
-    /// <param name="Call">The Task&lt;Step&gt; expression of the target's lambda, or null when it cannot be called.</param>
+    /// <param name="Call">The target's lambda, or null when it cannot be called.</param>
     /// <param name="After">The names it must run after: its dependencies, and the targets it only waits for.</param>
     /// <param name="Problems">What is wrong with the method alone.</param>
     /// <param name="Refused">True when the compiler itself reports an error on an attribute or a type.</param>

@@ -237,7 +237,7 @@ partial class MyBuild(string[] args) : IsotopeBuild(args)
 
 While this compiles, a source generator in the `Isotope` package reads the attributes and writes the ordinary `Target` list shown above, as C# code added to your class. So the planner, the executor and the rules on this page are the same for both forms. Because it happens at compile time, there is still no reflection, and the build still works as a Native AOT binary.
 
-A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, or the result itself as a `Step` or a `Task<Step>`. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling; `[RunsAfter(...)]` orders a target after another only when both run. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
+A target method returns a `Cmd` (a command to run), several in a `Cmd[]`, the result itself as a `Step` or a `Task<Step>`, or nothing (`Task` or `void`): it succeeds when it returns. Dependencies are names in `[After(nameof(...))]`, so a typo or a loop stops the build from compiling; `[RunsAfter(...)]` orders a target after another only when both run. The details are in the reference: [`IsotopeBuild`](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), [`[Target]`](https://atypical-consulting.github.io/Isotope/api.html#target-attribute), [`[After]`](https://atypical-consulting.github.io/Isotope/api.html#after-attribute) and [`Cmd`](https://atypical-consulting.github.io/Isotope/api.html#cmd).
 
 ## Plan levels and parallelism
 
@@ -292,7 +292,7 @@ static string Describe(Step step) => step switch
 
 The executor reports each target as a `TargetOutcome`, a second flat union: `Succeeded` (with the duration), `Skipped` (with the reason), `Crashed`, and the failure cases of `Step` passed through as they are.
 
-Exceptions are kept for bugs. A missing working directory passed to `Sh.Run` throws, because that is a mistake in the build script, not an outcome of the build. An exception thrown by a target's own code never escapes `Executor.Run`: it is reported as `Crashed`, holding the exception. The one exception is a cancellation: an `OperationCanceledException` thrown after the run's token was cancelled (or an `AggregateException` holding only such exceptions, as a blocking `.Wait()` throws) is reported `Cancelled`, because the target honoured the token rather than failed.
+Exceptions are kept for bugs. A missing working directory passed to `Sh.Run` throws, because that is a mistake in the build script, not an outcome of the build. An exception thrown by a target's own code never escapes `Executor.Run`: it is reported as `Crashed`, holding the exception. The one exception is a cancellation: an `OperationCanceledException` thrown after the run's token was cancelled (or an `AggregateException` holding only such exceptions, as a blocking `.Wait()` throws) is reported `Cancelled`, because the target honoured the token rather than failed. And a helper several calls deep that cannot return its failed step throws it in a [`StepFailedException`](https://atypical-consulting.github.io/Isotope/api.html#stepfailedexception), which is reported as that step.
 
 Two rules keep unions safe:
 
@@ -361,7 +361,7 @@ public IReadOnlyList<Target> RunsAfter { get; init; } // ordering only, empty by
 A named unit of build work and the targets it depends on. In a [build class](https://atypical-consulting.github.io/Isotope/api.html#isotopebuild), you write methods instead and the generator makes these for you.
 
 - `string Name`: What you call the target. Names must be unique within a plan, ignoring case (see [`DuplicateTargetName`](https://atypical-consulting.github.io/Isotope/api.html#duplicatetargetname)).
-- `Func<CancellationToken, Task<Step>> Run`: The work. It receives the run's cancellation token and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). Return a value for every expected failure; an exception is treated as a bug and reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed) by the executor. Honouring the token by throwing `OperationCanceledException` (for example through `Task.Delay(delay, ct)`) is fine: once the run is cancelled, that is reported as [`Cancelled`](https://atypical-consulting.github.io/Isotope/api.html#cancelled), and so is the `AggregateException` a blocking `.Wait()` wraps it in.
+- `Func<CancellationToken, Task<Step>> Run`: The work. It receives the run's cancellation token and returns a [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step). Return a value for every expected failure; an exception is treated as a bug and reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed) by the executor, except a [`StepFailedException`](https://atypical-consulting.github.io/Isotope/api.html#stepfailedexception), reported as the step it carries. Honouring the token by throwing `OperationCanceledException` (for example through `Task.Delay(delay, ct)`) is fine: once the run is cancelled, that is reported as [`Cancelled`](https://atypical-consulting.github.io/Isotope/api.html#cancelled), and so is the `AggregateException` a blocking `.Wait()` wraps it in.
 - `Target(string Name, Func<CancellationToken, Step> Run, ...)`: For work that has nothing to `await`: return the `Step` itself, with no `Task.FromResult`. The work runs when the target runs, not when it is built, and `Run` still returns a `Task<Step>`. Exceptions and cancellation follow the same rules. A call that fits both constructors, such as `ct => throw ...`, uses the first one.
 - `IReadOnlyList<Target> DependsOn`: The targets that must succeed before this one runs. They are references, not names, so a typo does not compile. The target keeps a read-only copy, taken when it is built or set through `with`: changing the array you passed in afterwards changes nothing. So a target can only depend on targets that already exist, and no dependency cycle can be built. `null` throws `ArgumentNullException`. Each target holds its own list, which record equality compares by reference, so compare targets by reference rather than with `==`. Changed from earlier builds: `DependsOn` was the caller's own `Target[]`, a loop could be made by writing into that array, and `Planner.Plan` reported it as `DependencyCycle`. That type is gone from `PlanResult`; use `.Count` where you used `.Length`.
 - `IReadOnlyList<Target> RunsAfter`: The targets this one waits for **when they are in the same run**, without depending on them: they are not added to a run because of this one, and their outcome does not matter, so a failed one still lets this one run. Use it for an order that only holds when both run: `clean` before `restore`, a coverage gate after the test targets it reads, two heavy targets that must not run at once. Set it with an object initializer or `with`; it is empty by default, and copied like `DependsOn`, so it cannot close a loop either. NUKE calls it `TryAfter`. In a build class, write [`[RunsAfter]`](https://atypical-consulting.github.io/Isotope/api.html#runsafter-attribute).
@@ -495,6 +495,34 @@ static Step Gate(double percent, double threshold)
     if (percent < threshold)
         return new CheckFailed(FormattableString.Invariant($"Coverage {percent:F2}% is below the {threshold}% threshold"));
     return new Ok();
+}
+```
+
+## `StepFailedException`
+
+```csharp
+public sealed class StepFailedException : Exception
+{
+    public StepFailedException(Step step);
+    public Step Step { get; }
+}
+```
+
+Ends a target with a failed [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step) from a helper several calls deep, which cannot return it through every caller. [`Executor.Run`](https://atypical-consulting.github.io/Isotope/api.html#executor-run) reports the step it carries (a `ToolFailed` as `ToolFailed`, not `Crashed`), whatever the target returns. Where the target itself sees the failure, return the step instead. `Ok` or `default(Step)` throws `ArgumentException`; the message is the step's text.
+
+```csharp title="C#"
+[Target]
+async Task Deploy(CancellationToken ct)
+{
+    await Helm(["upgrade", "--install", "app", "chart/"], ct);
+    await Helm(["test", "app"], ct);
+}
+
+static async Task Helm(IReadOnlyList<string> args, CancellationToken ct)
+{
+    var step = await Sh.Run("helm", args, ct);
+    if (step.Value is not Ok)
+        throw new StepFailedException(step);   // deploy: helm exited with code 1
 }
 ```
 
@@ -688,7 +716,7 @@ Runs a plan and returns one [`TargetReport`](https://atypical-consulting.github.
 - **Level by level.** Every target of a level starts at once, each on the thread pool; the next level starts when the whole level has finished.
 - **Dependencies must succeed.** A target runs only if every dependency ended `Succeeded`. Otherwise it is `Skipped("dependency '<name>' did not succeed")`, naming its first such dependency. Independent targets keep running after a failure elsewhere.
 - **Step results pass through.** `Ok` becomes `Succeeded` with the action's duration; `Cancelled`, `ToolFailed`, `ToolTimedOut`, `ToolNotFound`, `MissingParameter` and `CheckFailed` are reported as they are.
-- **Exceptions become `Crashed`.** An exception thrown by a target's work, synchronously or from its task, is reported as `Crashed` holding that exception. It never escapes `Executor.Run`. So does a `default(Step)`. The one exception is a cancellation, below.
+- **Exceptions become `Crashed`.** An exception thrown by a target's work, synchronously or from its task, is reported as `Crashed` holding that exception. It never escapes `Executor.Run`. So does a `default(Step)`. The exceptions are a cancellation, below, and a [`StepFailedException`](https://atypical-consulting.github.io/Isotope/api.html#stepfailedexception), reported as the step it carries.
 - **Cancellation.** Once `ct` is cancelled, targets not yet started are reported `Cancelled`. Running targets receive `ct` and decide for themselves: one that returns `Cancelled`, or throws `OperationCanceledException` (or a subclass such as `TaskCanceledException`) while `ct` is cancelled, is reported `Cancelled`. So is an `AggregateException` holding at least one `OperationCanceledException` and nothing else (nested aggregates are flattened), which is how a blocking wait (`.Wait()`, `.Result`) surfaces the same cancellation; one that also holds another exception stays `Crashed`. An `OperationCanceledException` thrown while `ct` is not cancelled, such as the action's own timeout, is still `Crashed`.
 - **Plan order.** Reports come back in plan order, level by level.
 
@@ -766,7 +794,7 @@ The target did not run because a dependency did not succeed. `Reason` names that
 public sealed record Crashed(Exception Error);
 ```
 
-The target's work threw an exception, or returned `default(Step)`. `Error` is the exception. An `OperationCanceledException` thrown after the run's token was cancelled, or an `AggregateException` holding at least one such exception and nothing else, is reported `Cancelled` instead.
+The target's work threw an exception, or returned `default(Step)`. `Error` is the exception. A [`StepFailedException`](https://atypical-consulting.github.io/Isotope/api.html#stepfailedexception) is reported as its step instead. An `OperationCanceledException` thrown after the run's token was cancelled, or an `AggregateException` holding at least one such exception and nothing else, is reported `Cancelled` instead.
 
 ```csharp title="Example"
 Target flaky = new("flaky", ct => throw new InvalidOperationException("bug in build.cs"));
@@ -1058,8 +1086,10 @@ Makes a method of an [`IsotopeBuild`](https://atypical-consulting.github.io/Isot
 | `Cmd[]` | runs the commands one after the other and stops at the first that fails; an empty array fails with `no command to run` |
 | [`Step`](https://atypical-consulting.github.io/Isotope/api.html#step) | is done when the method returns; the step is its result |
 | `Task<Step>` | is done when the task is; the step is its result |
+| `Task` | succeeds when the task completes |
+| `void` | succeeds when the method returns; not `async void` |
 
-The method runs only when its target does. An exception it throws is reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed), as for any target.
+The method runs only when its target does. An exception it throws is reported as [`Crashed`](https://atypical-consulting.github.io/Isotope/api.html#crashed), as for any target, and a [`StepFailedException`](https://atypical-consulting.github.io/Isotope/api.html#stepfailedexception) as the step it carries: that is how a `Task` or `void` target fails.
 
 The target's name is the method's name in lower case, with a dash between words. An acronym stays in one piece, and an underscore stays an underscore:
 
@@ -1174,7 +1204,7 @@ Cmd Test() => new("dotnet", "test");
 
 ### ISO003: the method cannot be a target
 
-A target is an ordinary method that returns `Cmd`, `Cmd[]`, `Step` or `Task<Step>`, takes nothing or one `CancellationToken`, and is not generic. ISO003 is also reported for `[After]` or `[RunsAfter]` without `[Target]`, and for `[Target]` on something else, such as a local function: move it into the class.
+A target is an ordinary method that returns `Cmd`, `Cmd[]`, `Step`, `Task<Step>`, `Task` or `void` (not `async void`), takes nothing or one `CancellationToken`, and is not generic. ISO003 is also reported for `[After]` or `[RunsAfter]` without `[Target]`, and for `[Target]` on something else, such as a local function: move it into the class.
 
 ```csharp title="C#"
 [Target]

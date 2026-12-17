@@ -116,6 +116,29 @@ internal sealed partial class StepsBuild(string[] args) : IsotopeBuild(args)
 
     [Target]
     private Task<Step> WithoutToken() => Task.FromResult<Step>(new Ok());
+
+    [Target]
+    private async Task Awaits(CancellationToken ct)
+    {
+        Received = ct;
+        await Task.Yield();
+        Ran.Add("awaits");
+    }
+
+    [Target]
+    private void Returns() => Ran.Add("returns");
+
+    [Target]
+    private async Task FailsDeep()
+    {
+        await Task.Yield();
+        Helper();
+    }
+
+    [Target]
+    private static void ThrowsFromVoid() => throw new InvalidOperationException("void boom");
+
+    private static void Helper() => throw new StepFailedException(new ToolFailed("kubectl", 1, "forbidden"));
 }
 
 internal sealed partial class OptionsBuild(string[] args) : IsotopeBuild(args)
@@ -286,6 +309,37 @@ public class IsotopeBuildTests
     }
 
     [Test]
+    [Arguments("awaits")]
+    [Arguments("returns")]
+    public async Task Task_and_void_targets_succeed_when_they_return(string name)
+    {
+        var build = new StepsBuild([name]);
+
+        var (code, output) = await Run(build);
+
+        await Assert.That(output).IsEqualTo($"OK     {name}");
+        await Assert.That(code).IsEqualTo(0);
+        await Assert.That(string.Join(" ", build.Ran)).IsEqualTo(name);
+    }
+
+    [Test]
+    public async Task Step_thrown_deep_in_a_task_target_is_reported_as_that_step()
+    {
+        var (code, output) = await Run(new StepsBuild(["fails-deep"]));
+
+        await Assert.That(output).StartsWith("FAIL   fails-deep: kubectl exited with code 1");
+        await Assert.That(code).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Void_target_exception_is_crashed()
+    {
+        var reports = await Crashes("throws-from-void");
+
+        await Assert.That(reports).IsEqualTo("void boom");
+    }
+
+    [Test]
     public async Task Cmd_method_exception_is_crashed()
     {
         var reports = await Crashes("throws-before-the-command");
@@ -321,7 +375,7 @@ public class IsotopeBuildTests
     {
         var build = new StepsBuild([]);
 
-        await Assert.That(build.Targets.Count).IsEqualTo(7);
+        await Assert.That(build.Targets.Count).IsEqualTo(11);
         await Assert.That(build.Ran).IsEmpty();
     }
 
@@ -329,6 +383,7 @@ public class IsotopeBuildTests
     [Arguments("waits")]
     [Arguments("waits-synchronously")]
     [Arguments("command-with-token")]
+    [Arguments("awaits")]
     public async Task Task_step_receives_the_run_token(string name)
     {
         using var cts = new CancellationTokenSource();

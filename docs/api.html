@@ -106,6 +106,7 @@
           <li><a href="#checkfailed">CheckFailed</a></li>
         </ul>
       </li>
+      <li><a href="#stepfailedexception">StepFailedException</a></li>
       <li><a href="#cmd">Cmd</a></li>
       <li><a href="#sh-run">Sh.Run</a>
         <ul>
@@ -183,7 +184,7 @@ public IReadOnlyList&lt;Target&gt; RunsAfter { get; init; } // ordering only, em
       <dt>string Name</dt>
       <dd>What you call the target. Names must be unique within a plan, ignoring case (see <a href="#duplicatetargetname"><code>DuplicateTargetName</code></a>).</dd>
       <dt>Func&lt;CancellationToken, Task&lt;Step&gt;&gt; Run</dt>
-      <dd>The work. It receives the run's cancellation token and returns a <a href="#step"><code>Step</code></a>. Return a value for every expected failure; an exception is treated as a bug and reported as <a href="#crashed"><code>Crashed</code></a> by the executor. Honouring the token by throwing <code>OperationCanceledException</code> (for example through <code>Task.Delay(delay, ct)</code>) is fine: once the run is cancelled, that is reported as <a href="#cancelled"><code>Cancelled</code></a>, and so is the <code>AggregateException</code> a blocking <code>.Wait()</code> wraps it in.</dd>
+      <dd>The work. It receives the run's cancellation token and returns a <a href="#step"><code>Step</code></a>. Return a value for every expected failure; an exception is treated as a bug and reported as <a href="#crashed"><code>Crashed</code></a> by the executor, except a <a href="#stepfailedexception"><code>StepFailedException</code></a>, reported as the step it carries. Honouring the token by throwing <code>OperationCanceledException</code> (for example through <code>Task.Delay(delay, ct)</code>) is fine: once the run is cancelled, that is reported as <a href="#cancelled"><code>Cancelled</code></a>, and so is the <code>AggregateException</code> a blocking <code>.Wait()</code> wraps it in.</dd>
       <dt>Target(string Name, Func&lt;CancellationToken, Step&gt; Run, ...)</dt>
       <dd>For work that has nothing to <code>await</code>: return the <code>Step</code> itself, with no <code>Task.FromResult</code>. The work runs when the target runs, not when it is built, and <code>Run</code> still returns a <code>Task&lt;Step&gt;</code>. Exceptions and cancellation follow the same rules. A call that fits both constructors, such as <code>ct =&gt; throw ...</code>, uses the first one.</dd>
       <dt>IReadOnlyList&lt;Target&gt; DependsOn</dt>
@@ -279,6 +280,28 @@ static Step Gate(double percent, double threshold)
     if (percent &lt; threshold)
         return new CheckFailed(FormattableString.Invariant($"Coverage {percent:F2}% is below the {threshold}% threshold"));
     return new Ok();
+}</code></pre>
+
+    <!-- ============================================== StepFailedException -->
+    <h2 id="stepfailedexception"><code>StepFailedException</code></h2>
+<pre class="sig">public sealed class StepFailedException : Exception
+{
+    public StepFailedException(Step step);
+    public Step Step { get; }
+}</pre>
+    <p>Ends a target with a failed <a href="#step"><code>Step</code></a> from a helper several calls deep, which cannot return it through every caller. <a href="#executor-run"><code>Executor.Run</code></a> reports the step it carries (a <code>ToolFailed</code> as <code>ToolFailed</code>, not <code>Crashed</code>), whatever the target returns. Where the target itself sees the failure, return the step instead. <code>Ok</code> or <code>default(Step)</code> throws <code>ArgumentException</code>; the message is the step's text.</p>
+<pre data-label="C#"><code>[Target]
+async Task Deploy(CancellationToken ct)
+{
+    await Helm(["upgrade", "--install", "app", "chart/"], ct);
+    await Helm(["test", "app"], ct);
+}
+
+static async Task Helm(IReadOnlyList&lt;string&gt; args, CancellationToken ct)
+{
+    var step = await Sh.Run("helm", args, ct);
+    if (step.Value is not Ok)
+        throw new StepFailedException(step);   // deploy: helm exited with code 1
 }</code></pre>
 
     <!-- ============================================================== Cmd -->
@@ -438,7 +461,7 @@ static Task&lt;Step&gt; Done(CancellationToken ct) =&gt; Task.FromResult&lt;Step
       <li><strong>Level by level.</strong> Every target of a level starts at once, each on the thread pool; the next level starts when the whole level has finished.</li>
       <li><strong>Dependencies must succeed.</strong> A target runs only if every dependency ended <code>Succeeded</code>. Otherwise it is <code>Skipped("dependency '&lt;name&gt;' did not succeed")</code>, naming its first such dependency. Independent targets keep running after a failure elsewhere.</li>
       <li><strong>Step results pass through.</strong> <code>Ok</code> becomes <code>Succeeded</code> with the action's duration; <code>Cancelled</code>, <code>ToolFailed</code>, <code>ToolTimedOut</code>, <code>ToolNotFound</code>, <code>MissingParameter</code> and <code>CheckFailed</code> are reported as they are.</li>
-      <li><strong>Exceptions become <code>Crashed</code>.</strong> An exception thrown by a target's work, synchronously or from its task, is reported as <code>Crashed</code> holding that exception. It never escapes <code>Executor.Run</code>. So does a <code>default(Step)</code>. The one exception is a cancellation, below.</li>
+      <li><strong>Exceptions become <code>Crashed</code>.</strong> An exception thrown by a target's work, synchronously or from its task, is reported as <code>Crashed</code> holding that exception. It never escapes <code>Executor.Run</code>. So does a <code>default(Step)</code>. The exceptions are a cancellation, below, and a <a href="#stepfailedexception"><code>StepFailedException</code></a>, reported as the step it carries.</li>
       <li><strong>Cancellation.</strong> Once <code>ct</code> is cancelled, targets not yet started are reported <code>Cancelled</code>. Running targets receive <code>ct</code> and decide for themselves: one that returns <code>Cancelled</code>, or throws <code>OperationCanceledException</code> (or a subclass such as <code>TaskCanceledException</code>) while <code>ct</code> is cancelled, is reported <code>Cancelled</code>. So is an <code>AggregateException</code> holding at least one <code>OperationCanceledException</code> and nothing else (nested aggregates are flattened), which is how a blocking wait (<code>.Wait()</code>, <code>.Result</code>) surfaces the same cancellation; one that also holds another exception stays <code>Crashed</code>. An <code>OperationCanceledException</code> thrown while <code>ct</code> is not cancelled, such as the action's own timeout, is still <code>Crashed</code>.</li>
       <li><strong>Plan order.</strong> Reports come back in plan order, level by level.</li>
     </ul>
@@ -493,7 +516,7 @@ test: skipped: dependency 'compile' did not succeed</code></pre>
 
     <h3 id="crashed"><code>Crashed</code></h3>
 <pre class="sig">public sealed record Crashed(Exception Error);</pre>
-    <p>The target's work threw an exception, or returned <code>default(Step)</code>. <code>Error</code> is the exception. An <code>OperationCanceledException</code> thrown after the run's token was cancelled, or an <code>AggregateException</code> holding at least one such exception and nothing else, is reported <code>Cancelled</code> instead.</p>
+    <p>The target's work threw an exception, or returned <code>default(Step)</code>. <code>Error</code> is the exception. A <a href="#stepfailedexception"><code>StepFailedException</code></a> is reported as its step instead. An <code>OperationCanceledException</code> thrown after the run's token was cancelled, or an <code>AggregateException</code> holding at least one such exception and nothing else, is reported <code>Cancelled</code> instead.</p>
 <pre data-label="Example"><code>Target flaky = new("flaky", ct =&gt; throw new InvalidOperationException("bug in build.cs"));
 
 if (Planner.Plan([flaky]).Value is ExecutionPlan plan)
@@ -756,10 +779,12 @@ public sealed class TargetAttribute : Attribute;</pre>
           <tr><td><code>Cmd[]</code></td><td>runs the commands one after the other and stops at the first that fails; an empty array fails with <code>no command to run</code></td></tr>
           <tr><td><a href="#step"><code>Step</code></a></td><td>is done when the method returns; the step is its result</td></tr>
           <tr><td><code>Task&lt;Step&gt;</code></td><td>is done when the task is; the step is its result</td></tr>
+          <tr><td><code>Task</code></td><td>succeeds when the task completes</td></tr>
+          <tr><td><code>void</code></td><td>succeeds when the method returns; not <code>async void</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p>The method runs only when its target does. An exception it throws is reported as <a href="#crashed"><code>Crashed</code></a>, as for any target.</p>
+    <p>The method runs only when its target does. An exception it throws is reported as <a href="#crashed"><code>Crashed</code></a>, as for any target, and a <a href="#stepfailedexception"><code>StepFailedException</code></a> as the step it carries: that is how a <code>Task</code> or <code>void</code> target fails.</p>
     <p>The target's name is the method's name in lower case, with a dash between words. An acronym stays in one piece, and an underscore stays an underscore:</p>
     <div class="table-wrap">
       <table>
@@ -856,7 +881,7 @@ Cmd Compile() =&gt; new("dotnet", "build");
 Cmd Test() =&gt; new("dotnet", "test");</code></pre>
 
     <h3 id="iso003">ISO003: the method cannot be a target</h3>
-    <p>A target is an ordinary method that returns <code>Cmd</code>, <code>Cmd[]</code>, <code>Step</code> or <code>Task&lt;Step&gt;</code>, takes nothing or one <code>CancellationToken</code>, and is not generic. ISO003 is also reported for <code>[After]</code> or <code>[RunsAfter]</code> without <code>[Target]</code>, and for <code>[Target]</code> on something else, such as a local function: move it into the class.</p>
+    <p>A target is an ordinary method that returns <code>Cmd</code>, <code>Cmd[]</code>, <code>Step</code>, <code>Task&lt;Step&gt;</code>, <code>Task</code> or <code>void</code> (not <code>async void</code>), takes nothing or one <code>CancellationToken</code>, and is not generic. ISO003 is also reported for <code>[After]</code> or <code>[RunsAfter]</code> without <code>[Target]</code>, and for <code>[Target]</code> on something else, such as a local function: move it into the class.</p>
 <pre data-label="C#"><code>[Target]
 int Count() =&gt; 1;                   // ISO003: it returns int
 

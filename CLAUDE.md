@@ -17,7 +17,8 @@ static state, exceptions as control flow, and a single maintainer.
   for bugs; the Executor converts an exception thrown by a user action into a `Crashed` outcome,
   except an `OperationCanceledException` thrown once the run's token is cancelled, or an
   `AggregateException` holding only such exceptions (a blocking `.Wait()`, as `Executor.OnlyCancellations`
-  defines it): that is `Cancelled`.
+  defines it): that is `Cancelled`. A `StepFailedException` is reported as the `Step` it carries: the one
+  way for a helper deep in a target to end it with a failure it cannot return (#119).
 - **Unions stay flat.** A union nested in another does not convert implicitly (CS0029). Never expose
   or rely on `default(SomeUnion)`: its `Value` is null and a switch without a null arm throws
   `SwitchExpressionException` at runtime with no compiler warning.
