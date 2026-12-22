@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- ADR 0001: a library also targets the .NET that is still in support. C# 15 (unions) is not its default. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <LangVersion>15.0</LangVersion>
     <PackageId>Isotope.DotNet</PackageId>
     <Version>0.5.0</Version>
     <RootNamespace>Isotope</RootNamespace>
@@ -12,6 +16,10 @@
     <PackageProjectUrl>https://atypical-consulting.github.io/Isotope/</PackageProjectUrl>
     <PackageTags>build;build-automation;ci;native-aot;dotnet</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Pack fails on an API break against this release (ADR 0044). Renovate bumps it once a release is on
+         nuget.org; the release PR cannot, because the version it names is not published yet. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>0.5.0</PackageValidationBaselineVersion>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Isotope/Isotope.csproj"/>

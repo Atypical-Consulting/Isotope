@@ -81,6 +81,13 @@ run 0 "dotnet publish" dotnet publish build.cs -o out
 [ ! -f out/build.dll ] || fail "the publish is not Native AOT"
 check "Native AOT" ./out/build
 
+# The net10.0 assembly (ADR 0001). As Native AOT, it needs no .NET 10 runtime on this machine. C# 15 is not
+# the default language of net10.0, and a target that returns a Step needs its unions.
+{ head -n 1 build.cs; printf '#:property %s\n' TargetFramework=net10.0 LangVersion=15.0; tail -n +2 build.cs; } > net10.cs
+run 0 "dotnet publish for net10.0" dotnet publish net10.cs -o out10
+[ ! -f out10/net10.dll ] || fail "the net10.0 publish is not Native AOT"
+check "Native AOT on net10.0" ./out10/net10
+
 # Isotope.Mcp alone brings Isotope in, and the generator with it. The nuspec of a package that depends on
 # Isotope says exclude="Analyzers", yet the SDK loads the generator: this fails the day it stops.
 [ -f "$feed/Isotope.Mcp.$version.nupkg" ] || fail "no Isotope.Mcp.$version.nupkg in $feed"

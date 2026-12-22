@@ -20,6 +20,31 @@
         "Microsoft.CodeAnalysis.CSharp"
       ],
       "enabled": false
+    },
+    {
+      "description": "The release that package validation compares with (ADR 0044). On its own and as a 'chore:' commit, which release-please does not release: a 'deps:' one would start a new release after each release.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "Isotope",
+        "Isotope.*"
+      ],
+      "groupName": "package validation baseline",
+      "commitMessagePrefix": "chore:"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "PackageValidationBaselineVersion of each package follows its last release on nuget.org.",
+      "managerFilePatterns": [
+        "/^src/.+\\.csproj$/"
+      ],
+      "matchStrings": [
+        "<PackageId>(?<depName>[^<]+)</PackageId>[\\s\\S]*?<PackageValidationBaselineVersion>(?<currentValue>[^<]+)</PackageValidationBaselineVersion>"
+      ],
+      "datasourceTemplate": "nuget"
     }
   ]
 }

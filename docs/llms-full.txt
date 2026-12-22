@@ -17,11 +17,12 @@ File-based apps (`dotnet run file.cs` and the `#:` directives) ship with the SDK
 
 ### Projects on an older .NET
 
-Only `build.cs` needs .NET 11. Your projects keep their target framework, such as `net10.0` or `net8.0`, and you do not edit your project files. Know three things before you start:
+Only `build.cs` needs the .NET 11 SDK. Your projects keep their target framework, such as `net10.0` or `net8.0`, and you do not edit your project files. Know four things before you start:
 
 - **SDK 11 also builds your projects.** When `build.cs` calls `dotnet build`, `dotnet test` or `dotnet pack`, it uses that same SDK. Your tests still run on the older .NET runtime, so CI must install that too.
-- **`global.json` must not choose an older SDK.** With SDK 10, `build.cs` does not build (`NU1202: Package Isotope … is not compatible with net10.0`). Ask for `11.0.100` or later. To keep a 10.0 version in the file, set `"rollForward": "latestMajor"`. With any other `rollForward` value, SDK 10 is used if it is installed.
+- **`global.json` must not choose an older SDK.** With SDK 10, a target that returns a `Step` does not build (`CS8652`: C# 15 unions are a preview there), and Isotope 0.5.0 or earlier does not restore (`NU1202`). Ask for `11.0.100` or later. To keep a 10.0 version in the file, set `"rollForward": "latestMajor"`. With any other `rollForward` value, SDK 10 is used if it is installed.
 - **Built files can differ a little from an SDK 10 build.** The newer compiler changes the bytes of the `.dll` and `.pdb` files. `deps.json` can gain `localPath` entries, and some metadata in the `.nupkg` changes. This matters only if you compare release files byte for byte.
+- **`build.cs` can run on .NET 10 too.** After version 0.5.0, the packages also target `net10.0`. Add `#:property TargetFramework=net10.0` and `#:property LangVersion=15.0` to `build.cs`. The SDK that builds it is still .NET 11.
 
 On GitHub Actions, for projects and tests on `net10.0`:
 
