@@ -6,6 +6,8 @@
     <IsAotCompatible>false</IsAotCompatible>
     <!-- Not a package of its own: Isotope.csproj packs the DLL under analyzers/dotnet/cs. -->
     <IsPackable>false</IsPackable>
+    <!-- An analyzer: no lib/ assembly, so the target frameworks of ADR 0001 do not apply to it. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <!-- RS2008 wants an analyzer release log per diagnostic id. The changelog is that log here. -->

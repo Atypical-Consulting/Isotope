@@ -9,4 +9,13 @@
     <IsAotCompatible>true</IsAotCompatible>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
+  <!-- What every package carries (ADRs 0027, 0045, 0046, 0047). Directory.Build.targets packs the icon. -->
+  <PropertyGroup>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <!-- CI only: a local build keeps its local paths for debugging. -->
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
 </Project>

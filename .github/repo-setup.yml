@@ -126,6 +126,7 @@ settings:
 # its source, and never disables it.
 #
 topics:
+  - developer-tools   # the family topic (ADR 0043)
   - dotnet
   - csharp
   - build-automation

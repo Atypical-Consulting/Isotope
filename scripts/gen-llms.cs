@@ -13,7 +13,9 @@ using System.Text.RegularExpressions;
 const string Site = "https://atypical-consulting.github.io/Isotope/";
 string[] pages = ["getting-started.html", "concepts.html", "api.html", "agents.html"];
 
-var docs = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(ScriptPath())!)!, "docs");
+// Set by `dotnet run`. [CallerFilePath] would be /_/scripts/gen-llms.cs in CI (ContinuousIntegrationBuild).
+var scripts = (string)AppContext.GetData("EntryPointFileDirectoryPath")!;
+var docs = Path.Combine(Path.GetDirectoryName(scripts)!, "docs");
 var index = new StringBuilder("""
     # Isotope
 
@@ -110,8 +112,6 @@ index.Append($"""
 File.WriteAllText(Path.Combine(docs, "llms.txt"), index.ToString());
 File.WriteAllText(Path.Combine(docs, "llms-full.txt"), full.ToString());
 return 0;
-
-static string ScriptPath([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
 /// <summary>
 /// Converts the docs pages' own HTML subset (headings, paragraphs, lists, definition lists, tables,

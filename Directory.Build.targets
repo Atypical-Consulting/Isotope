@@ -8,4 +8,8 @@
   <ItemGroup Condition="'$(FileBasedProgram)' == 'true'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src/Isotope.Generator/Isotope.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <!-- The site's icon, packed as the PackageIcon that Directory.Build.props names (ADR 0047). -->
+  <ItemGroup Condition="'$(IsPackable)' != 'false' and '$(FileBasedProgram)' != 'true'">
+    <None Include="$(MSBuildThisFileDirectory)docs/assets/apple-touch-icon.png" Pack="true" PackagePath="icon.png" Visible="false" />
+  </ItemGroup>
 </Project>

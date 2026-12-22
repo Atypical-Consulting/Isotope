@@ -6,7 +6,7 @@ date: 2026-12-06
 deciders:
 - Philippe Matray
 tags:
-- subject:dotnet
+- subject:build
 ---
 
 # Target .NET 11

@@ -4,6 +4,9 @@ Isotope is a build automation library for .NET 11 / C# 15. It is a from-scratch 
 to NUKE, designed to avoid what killed NUKE: a huge surface (99k lines of tool wrappers), reflection,
 static state, exceptions as control flow, and a single maintainer.
 
+The three packages also target `net10.0` (ADR 0001): `src/Isotope/UnionPolyfill.cs` gives that build the two
+types C# 15 unions need. An API that only .NET 11 has does not compile there.
+
 ## Hard rules
 
 - **No reflection, no runtime code generation.** The library is `IsAotCompatible`; tests also run
@@ -29,6 +32,9 @@ static state, exceptions as control flow, and a single maintainer.
   the rest through `extra`. A new parameter needs two repositories that pass it through `extra`, and an
   issue. Every other tool goes through `Sh.Run(tool, args)` or `Cmd`, with
   `ProcessStartInfo.ArgumentList`, never a command string.
+- **Pack compares the API with the last release** (ADR 0044) and fails on a break. Record a deliberate one
+  in `CompatibilitySuppressions.xml`, with `dotnet pack <project> -p:GenerateCompatibilitySuppressionFile=true`,
+  and mark the commit as breaking (`!`).
 - **Smallest scope that works.** Every new public member needs an issue that justifies it.
 
 ## Documentation ships with the feature
