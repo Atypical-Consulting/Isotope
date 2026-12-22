@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.5.0...v0.6.0) (2026-12-22)
+
+
+### Added
+
+* target net10.0 too, and align the packages with the portfolio ADRs ([#129](https://github.com/Atypical-Consulting/Isotope/issues/129)) ([4604686](https://github.com/Atypical-Consulting/Isotope/commit/4604686c8fe7c71a6df83ff76d8e2da4107730be))
+
+
+### Dependencies
+
+* Update non-major dependencies ([#127](https://github.com/Atypical-Consulting/Isotope/issues/127)) ([ed786c9](https://github.com/Atypical-Consulting/Isotope/commit/ed786c97307c13386f2129f1ab55e7df1ef03c7f))
+* Update non-major dependencies ([#130](https://github.com/Atypical-Consulting/Isotope/issues/130)) ([567ae2d](https://github.com/Atypical-Consulting/Isotope/commit/567ae2d7f662f0763fd9199656fd38a65bb9325c))
+
 ## [0.5.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.4.0...v0.5.0) (2026-12-17)
 
 

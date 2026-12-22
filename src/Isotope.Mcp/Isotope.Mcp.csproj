@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- ADR 0001: a library also targets the .NET that is still in support. C# 15 (unions) is not its default. -->
-    <TargetFramework></TargetFramework>
+    <TargetFramework/>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <LangVersion>15.0</LangVersion>
     <PackageId>Isotope.Mcp</PackageId>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <Description>Serves an Isotope build's targets to agents over the Model Context Protocol (stdio).</Description>
     <Authors>Atypical Consulting</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
