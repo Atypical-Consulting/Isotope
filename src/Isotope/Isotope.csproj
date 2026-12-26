@@ -5,7 +5,7 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <LangVersion>15.0</LangVersion>
     <PackageId>Isotope</PackageId>
-    <Version>0.6.0</Version>
+    <Version>0.6.1</Version>
     <Description>A small, AOT-friendly build automation library for C#: targets as code, failures as values.</Description>
     <Authors>Atypical Consulting</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

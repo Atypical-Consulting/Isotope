@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/Atypical-Consulting/Isotope/compare/v0.6.0...v0.6.1) (2026-12-26)
+
+
+### Dependencies
+
+* Update dependency TUnit to 1.95.10 ([#131](https://github.com/Atypical-Consulting/Isotope/issues/131)) ([0de11ed](https://github.com/Atypical-Consulting/Isotope/commit/0de11edf0072f87bd4bedb722d0be6e72ea6fc63))
+
 ## [0.6.0](https://github.com/Atypical-Consulting/Isotope/compare/v0.5.0...v0.6.0) (2026-12-22)
 
 
